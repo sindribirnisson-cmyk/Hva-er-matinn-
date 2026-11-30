@@ -1,0 +1,154 @@
+// Gagnalag. Sama viðmót fyrir prufuham (localStorage) og Supabase,
+// svo restin af appinu þarf ekki að vita hvort er í notkun.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+
+export const uid = () =>
+  (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID()
+  : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+    });
+
+export async function createStore() {
+  if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+    try { return await supabaseStore(); }
+    catch (e) { console.warn("Supabase tókst ekki, nota prufuham", e); }
+  }
+  return localStore();
+}
+
+/* =================== Prufuhamur =================== */
+function localStore() {
+  const KEY = "km-local-v1";
+  const listeners = new Set();
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
+  let mem = read();
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {}
+    try { bc && bc.postMessage("changed"); } catch (e) {}
+    setTimeout(() => listeners.forEach(f => f()), 0);
+  };
+  let bc = null;
+  try { bc = new BroadcastChannel("km-local"); bc.onmessage = () => { mem = read(); listeners.forEach(f => f()); }; } catch (e) {}
+
+  const blank = () => ({ household: null, members: [], entries: {}, routines: {}, meta: {}, ideas: {}, wishes: {} });
+
+  return {
+    mode: "local",
+    householdId: () => mem && mem.household ? mem.household.id : null,
+    async load(dates, today) {
+      if (!mem || !mem.household) return null;
+      const entries = {}, meta = {};
+      dates.forEach(d => { if (mem.meta[d]) meta[d] = mem.meta[d]; });
+      Object.values(mem.entries).forEach(e => { if (dates.includes(e.date)) entries[e.member_id + "_" + e.date] = e; });
+      return {
+        household: mem.household,
+        members: mem.members.filter(m => !m.archived),
+        entries, meta,
+        routines: { ...mem.routines },
+        ideas: Object.values(mem.ideas).filter(i => !i.archived),
+        wishes: Object.values(mem.wishes).filter(w => w.date === today)
+      };
+    },
+    subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
+    async createHousehold(name, members) {
+      const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+      mem = blank();
+      mem.household = { id: uid(), name, invite_code: code };
+      mem.members = members.map(m => ({ ...m, household_id: mem.household.id, archived: false }));
+      save();
+      return mem.household.id;
+    },
+    async joinHousehold() { throw new Error("Í prufuham er ekki hægt að ganga í heimili. Tengdu Supabase fyrst."); },
+    leave() { try { localStorage.removeItem(KEY); } catch (e) {} mem = null; },
+    async upsertEntry(e) { mem.entries[e.member_id + "_" + e.date] = { ...e }; save(); },
+    async upsertRoutine(r) { mem.routines[r.member_id + "_" + r.weekday] = { ...r }; save(); },
+    async upsertMeta(m) { mem.meta[m.date] = { ...m }; save(); },
+    async insertIdea(i) { mem.ideas[i.id] = { last_cooked: null, archived: false, ...i }; save(); },
+    async updateIdea(id, patch) { if (mem.ideas[id]) Object.assign(mem.ideas[id], patch); save(); },
+    async upsertWish(w) { mem.wishes[w.idea_id + "_" + w.member_id + "_" + w.date] = { ...w }; save(); },
+    async clearWishes(ideaId, date) {
+      Object.values(mem.wishes).forEach(w => { if (w.idea_id === ideaId && w.date === date) w.active = false; });
+      save();
+    }
+  };
+}
+
+/* =================== Supabase =================== */
+async function supabaseStore() {
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+  let { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    const { data, error } = await sb.auth.signInAnonymously();
+    if (error) throw error;
+    session = data.session;
+  }
+
+  const HH_KEY = "km-household";
+  let hid = null;
+  try { hid = localStorage.getItem(HH_KEY); } catch (e) {}
+  if (!hid) {
+    const { data } = await sb.from("household_users").select("household_id").limit(1);
+    if (data && data.length) hid = data[0].household_id;
+  }
+  const setHid = id => { hid = id; try { localStorage.setItem(HH_KEY, id); } catch (e) {} };
+
+  const ok = ({ error }) => { if (error) throw error; };
+  let channel = null;
+
+  return {
+    mode: "supabase",
+    householdId: () => hid,
+    async load(dates, today) {
+      if (!hid) return null;
+      const q = t => sb.from(t).select("*").eq("household_id", hid);
+      const [h, m, e, r, dm, i, w] = await Promise.all([
+        sb.from("households").select("*").eq("id", hid).maybeSingle(),
+        q("members").eq("archived", false).order("seat"),
+        q("entries").in("date", dates),
+        q("routines"),
+        q("day_meta").in("date", dates),
+        q("ideas").eq("archived", false).limit(500),
+        q("idea_wishes").eq("date", today)
+      ]);
+      for (const res of [h, m, e, r, dm, i, w]) if (res.error) throw res.error;
+      if (!h.data) { hid = null; try { localStorage.removeItem(HH_KEY); } catch (x) {} return null; }
+      const entries = {}, routines = {}, meta = {};
+      e.data.forEach(x => entries[x.member_id + "_" + x.date] = x);
+      r.data.forEach(x => routines[x.member_id + "_" + x.weekday] = x);
+      dm.data.forEach(x => meta[x.date] = x);
+      return { household: h.data, members: m.data, entries, routines, meta, ideas: i.data, wishes: w.data };
+    },
+    subscribe(cb) {
+      if (!hid) return () => {};
+      if (channel) sb.removeChannel(channel);
+      channel = sb.channel("hh-" + hid);
+      ["members", "entries", "routines", "day_meta", "ideas", "idea_wishes"].forEach(table =>
+        channel.on("postgres_changes", { event: "*", schema: "public", table, filter: "household_id=eq." + hid }, () => cb())
+      );
+      channel.subscribe();
+      return () => { sb.removeChannel(channel); channel = null; };
+    },
+    async createHousehold(name, members) {
+      const { data, error } = await sb.rpc("create_household", { p_name: name, p_members: members });
+      if (error) throw error;
+      setHid(data.household_id);
+      return data.household_id;
+    },
+    async joinHousehold(code) {
+      const { data, error } = await sb.rpc("join_household", { p_code: code });
+      if (error) throw new Error(error.message || "Kóðinn fannst ekki");
+      setHid(data);
+      return data;
+    },
+    leave() { hid = null; try { localStorage.removeItem(HH_KEY); } catch (e) {} },
+    async upsertEntry(x) { ok(await sb.from("entries").upsert({ ...x, updated_at: new Date().toISOString() }, { onConflict: "member_id,date" })); },
+    async upsertRoutine(x) { ok(await sb.from("routines").upsert(x, { onConflict: "member_id,weekday" })); },
+    async upsertMeta(x) { ok(await sb.from("day_meta").upsert(x, { onConflict: "household_id,date" })); },
+    async insertIdea(x) { ok(await sb.from("ideas").upsert(x, { onConflict: "household_id,slug" })); },
+    async updateIdea(id, patch) { ok(await sb.from("ideas").update(patch).eq("id", id)); },
+    async upsertWish(x) { ok(await sb.from("idea_wishes").upsert(x, { onConflict: "idea_id,member_id,date" })); },
+    async clearWishes(ideaId, date) { ok(await sb.from("idea_wishes").update({ active: false }).eq("idea_id", ideaId).eq("date", date)); }
+  };
+}

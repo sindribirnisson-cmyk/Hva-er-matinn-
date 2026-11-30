@@ -1,0 +1,17 @@
+{
+  "name": "Kvöldmatur",
+  "short_name": "Kvöldmatur",
+  "description": "Hver er í mat í kvöld? Skráning, hringborð og óskalisti fyrir fjölskylduna.",
+  "lang": "is",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFCD7",
+  "theme_color": "#63001F",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
