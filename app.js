@@ -1,4 +1,5 @@
 import { createStore, uid } from "./data.js";
+import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar } from "./avatar.js";
 
 /* ---------- Dagsetningar og texti ---------- */
 const WD = ["Sun","Mán","Þri","Mið","Fim","Fös","Lau"];
@@ -37,6 +38,16 @@ const slug = t => t.toLowerCase().trim()
   .replace(/[áàâä]/g,"a").replace(/[éèë]/g,"e").replace(/[íì]/g,"i").replace(/[óòöô]/g,"o")
   .replace(/[úùü]/g,"u").replace(/ý/g,"y").replace(/þ/g,"th").replace(/ð/g,"d").replace(/æ/g,"ae")
   .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80) || "hugmynd";
+
+/* ---------- Ljós / dökkur hamur ---------- */
+// "auto" fylgir símanum. Valið er geymt á tækinu.
+function applyTheme(t) {
+  const r = document.documentElement;
+  if (t === "light" || t === "dark") r.dataset.theme = t; else delete r.dataset.theme;
+  const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? "#14161F" : "#F7F7FA"));
+}
+applyTheme(ls.get("km-theme", "auto"));
 
 /* ---------- Staða ---------- */
 let store = null;
@@ -108,7 +119,7 @@ const THANKS = {
   late: ["Takk! Við geymum disk handa þér 🕖", "Ekkert mál, sjáumst á eftir 👋"],
   out:  ["Takk fyrir að láta vita 👍", "Allt í lagi, sjáumst næst 👋"]
 };
-const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉" };
+const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨" };
 let lastPress = null;
 function celebrate(kind) {
   const list = THANKS[kind];
@@ -161,12 +172,12 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "week"].includes(UI.view)) {
+    if (!["main", "table", "wish", "week", "avatar", "stats"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
     }
-    if (UI.view === "table") return; // ekki trufla ritilinn
+    if (UI.view === "table" || UI.view === "avatar") return; // ekki trufla ritlana
     render();
   } catch (e) {
     console.error(e);
@@ -193,6 +204,8 @@ function render() {
     UI.view === "table"   ? tableEditorHTML() :
     UI.view === "wish"    ? wishScreenHTML() :
     UI.view === "week"    ? weekHTML() :
+    UI.view === "avatar"  ? avatarHTML() :
+    UI.view === "stats"   ? statsHTML() :
     mainHTML();
 
   if (fk) {
@@ -279,6 +292,14 @@ function whenTxt(k) {
 const adminId = () => { const ppl = D.members.filter(m => m.kind !== "child"); return (ppl.find(p => p.is_admin) || ppl[0] || {}).id; };
 const hasAdmin = () => true;
 const isAdminMe = () => !!UI.me && UI.me === adminId();
+// Fígúra ef hún er til, annars upphafsstafir.
+function avHTML(p, cls = "", inner = "") {
+  if (p && p.avatar) return `<span class="av fig ${cls}">${avatarSVG(p.avatar, 64)}${inner}</span>`;
+  return `<span class="av ${cls}">${esc(p ? p.initials : "?")}${inner}</span>`;
+}
+function miniAv(p, me) {
+  return p.avatar ? `<i class="mini fig${me ? " me" : ""}" title="${esc(p.name)}">${avatarSVG(p.avatar, 22)}</i>` : `<i class="${me ? "me" : ""}">${esc(p.initials)}</i>`;
+}
 const ICON = {
   in:   `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   late: `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
@@ -299,7 +320,7 @@ function headerHTML(title, sub) {
           ${ppl.map(p => `<option value="${p.id}" ${p.id === UI.me ? "selected" : ""}>${esc(p.name)}${p.id === adminId() ? " ★" : ""}</option>`).join("")}
         </select></label>
       <button class="iconbtn" data-act="settings" aria-label="Stillingar">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
       </button>
     </div>
   </header>`;
@@ -347,7 +368,7 @@ function mainHTML() {
   if (!me) return headerHTML("Kvöldmatur", D.household.name) + daysHTML(k) + dinnerHTML(k) + hero + `<section class="card">
       <h2>Hver ert þú?</h2>
       <p class="lede">Veldu nafnið þitt. Síminn man það.</p>
-      <div class="who-grid">${ppl.map(p => `<button type="button" class="who-btn" data-act="pickme" data-id="${p.id}"><span class="av">${esc(p.initials)}</span>${esc(p.name)}</button>`).join("")}</div>
+      <div class="who-grid">${ppl.map(p => `<button type="button" class="who-btn" data-act="pickme" data-id="${p.id}">${avHTML(p)}${esc(p.name)}</button>`).join("")}</div>
     </section>` + (UI.settings ? settingsHTML() : "");
 
   // Mitt svar
@@ -356,7 +377,9 @@ function mainHTML() {
   const myNudge = e.src !== "day" ? nudgesFor(me.id, k).filter(n => !n.seen).at(-1) : null;
   const nudgeFrom = myNudge && memberById(myNudge.from_id);
   const mine = (myNudge ? `<div class="nudge-banner" role="status"><span class="bell">🔔</span><span><b>${esc(nudgeFrom ? nudgeFrom.name : "Einhver")} minnir þig á að svara</b><small>Ertu í mat ${whenTxt(k)}? Sent kl. ${hhmm(myNudge.created_at)}</small></span><button type="button" class="xbtn" data-act="nudgeok" aria-label="Loka">✕</button></div>` : "") + `<section class="card mycard${e.src === "none" ? " ask" : ""}">
-    <h2>Hæ ${esc(me.name)}! Ert þú í mat ${whenTxt(k)}?</h2>
+    <div class="hi"><button type="button" class="avbtn big" data-act="openavatar" aria-label="Breyta fígúrunni minni">${avHTML(me, "", me.avatar ? "" : `<i class="plus">+</i>`)}</button>
+    <h2>Hæ ${esc(me.name)}! Ert þú í mat ${whenTxt(k)}?</h2></div>
+    ${me.avatar ? "" : `<button type="button" class="linkbtn" data-act="openavatar" style="margin:0 0 8px">✨ Búðu til þína eigin fígúru</button>`}
     ${e.src === "plan" ? `<div class="planbox"><span><small>Samkvæmt vikuplani</small><b>${esc(planTxt)}</b></span><button type="button" class="btn sm" data-act="confirm" data-p="${me.id}">Staðfesta</button></div>
       <p class="hint">Þú ert skráð/ur sjálfkrafa. Breyttu ef eitthvað annað gildir.</p>`
       : e.src === "day" ? `<p class="hint ok">✓ Takk, þú ert búin/n að svara</p>` : `<p class="hint">Eitt ýtt og búið.</p>`}
@@ -371,10 +394,15 @@ function mainHTML() {
   const wishes = all.reduce((n, i) => n + i.w.length, 0);
   const myWeek = [1, 2, 3, 4, 5, 6, 0].map(w => D.routines[me.id + "_" + w]?.status || "none");
   const tiles = `<div class="tiles">
+    <button type="button" class="tile stats-tile" data-act="openstats">
+      <span class="emo"><i>🏆</i><i>⭐</i><i>⚡</i></span>
+      <b>Fjölskyldutölur</b>
+      <small>Hver er óskastjarnan?</small>
+    </button>
     <button type="button" class="tile wish-tile" data-act="openwish">
       <span class="emo">${(all.filter(i => i.w.length).length ? all.filter(i => i.w.length) : all).slice(0, 3).map(i => `<i>${dishPic(i)}</i>`).join("") || "<i>🍽️</i>"}</span>
       <b>Óskalisti</b>
-      <small>${wishes ? wishes + (wishes === 1 ? " ósk" : " óskir") + " í dag" : "Hvað viltu borða?"}</small>
+      <small>${wishes ? wishes + (wishes === 1 ? " ósk " : " óskir ") + whenTxt(k) : "Hvað viltu borða?"}</small>
     </button>
     <button type="button" class="tile week-tile" data-act="openweek">
       <span class="dots big" aria-hidden="true">${myWeek.map(s => `<i class="${s}"></i>`).join("")}</span>
@@ -392,7 +420,7 @@ function mainHTML() {
       ${miss.length ? `<p class="lede small">Ýttu á manneskju til að senda henni áminningu.</p>
       <div class="nudge-grid">${miss.map(({ p, e: x }) => { const ln = lastNudge(p.id, k);
         return `<button type="button" class="nudge-btn${ln ? " sent" : ""}" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á að svara">
-          <span class="av ${x.src === "plan" ? x.s + " plan" : "none"}">${esc(p.initials)}${ln ? `<i class="nb">🔔</i>` : ""}</span>
+          ${avHTML(p, x.src === "plan" ? x.s + " plan" : "none", ln ? `<i class="nb">🔔</i>` : "")}
           <b>${esc(p.name)}</b>
           <small>${ln ? "Minnt kl. " + hhmm(ln.created_at) + (ln.seen ? " · séð" : "") : x.src === "plan" ? "Óstaðfest plan" : "Ýttu til að minna"}</small>
         </button>`; }).join("")}</div>
@@ -404,7 +432,7 @@ function mainHTML() {
       <div class="shead"><h2>Allir</h2>${sm.none.length ? `<span class="badge">${sm.none.length} ósvarað</span>` : `<span class="badge ok">Allir svarað</span>`}</div>
       <ul class="plist">${others.map(p => { const x = eff(p.id, k);
         return `<li class="prow2">
-          ${x.src !== "day" ? `<button type="button" class="av ${x.s}${x.src === "plan" ? " plan" : ""} tap" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á">${x.s === "none" ? "?" : esc(p.initials)}</button>` : `<span class="av ${x.s}">${esc(p.initials)}</span>`}
+          ${x.src !== "day" ? `<button type="button" class="avbtn" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á">${p.avatar ? avHTML(p, x.s + (x.src === "plan" ? " plan" : "") + " tap") : `<span class="av ${x.s}${x.src === "plan" ? " plan" : ""} tap">${x.s === "none" ? "?" : esc(p.initials)}</span>`}</button>` : avHTML(p, x.s)}
           <span class="pn">${esc(p.name)}<small>${x.s === "none" ? "Hefur ekki svarað" : LBLLONG[x.s] + (x.s === "late" && x.t ? " kl. " + esc(x.t) : "") + (x.n ? " · " + esc(x.n) : "")}${x.src === "plan" ? ` <span class="ptag">plan</span>` : x.s !== "none" ? ` <span class="ptag ok">✓</span>` : ""}</small></span>
           ${segHTML("st", `data-p="${p.id}"`, x.s)}
         </li>`; }).join("")}</ul>
@@ -442,16 +470,15 @@ function plateLine(sm) {
 function dinnerHTML(k) {
   const meta = D.meta[k] || {};
   if (!meta.menu) {
-    if (DATES.indexOf(k) !== 0) return "";
     const a = memberById(adminId()), me = isAdminMe();
     return `<button type="button" class="dinner empty" data-act="openwish">
       <span class="plate">🤔</span>
-      <div class="dtxt"><small>Í matinn í kvöld</small><b>Ekki ákveðið enn</b>
+      <div class="dtxt"><small>Í matinn ${whenTxt(k)}</small><b>Ekki ákveðið enn</b>
       <span>${me ? "Kíktu á óskirnar og veldu rétt" : (a ? esc(a.name) + " á eftir að velja. " : "") + "Óskaðu þér einhvers!"}</span></div>
     </button>`;
   }
   const idea = D.ideas.find(i => i.slug === slug(meta.menu));
-  const wishers = idea && DATES.indexOf(k) === 0 ? wantsOf(idea.id) : [];
+  const wishers = idea ? wantsOf(idea.id, k) : [];
   const mine = UI.me && wishers.includes(UI.me);
   const seenKey = "km-seen-" + k + "-" + slug(meta.menu), fresh = ls.get(seenKey) !== "1";
   if (fresh) ls.set(seenKey, "1");
@@ -507,14 +534,140 @@ function weekHTML() {
   </section>`;
 }
 
+/* ----- Fígúran mín ----- */
+const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["mouth", "Munnur"], ["acc", "Aukahlutur"], ["shirt", "Bolur"], ["bg", "Bakgrunnur"]];
+function avatarHTML() {
+  const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
+  const colorTab = ["hairColor", "skin", "shirt", "bg"].includes(t);
+  const opts = AV[t].map((v, i) => {
+    const val = colorTab ? i : v, on = a[t] === val;
+    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : avatarSVG({ ...a, [t]: v }, 56);
+    const lbl = colorTab ? "" : `<span>${AV_LABEL[t][v]}</span>`;
+    return `<button type="button" class="avopt${colorTab ? " color" : ""}" role="radio" aria-checked="${on}" data-act="avset" data-f="${t}" data-v="${val}" aria-label="${colorTab ? "Litur " + (i + 1) : AV_LABEL[t][v]}">${face}${lbl}</button>`;
+  }).join("");
+  return subHeader("Fígúran mín", me ? me.name : "") + `
+  <section class="card avedit">
+    <div class="avbig">${avatarSVG(a, 168)}</div>
+    <button type="button" class="btn ghost sm" data-act="avrand">🎲 Koma mér á óvart</button>
+  </section>
+  <nav class="avtabs" role="tablist" aria-label="Hvað viltu breyta?">
+    ${AV_TABS.map(([k, l]) => `<button type="button" role="tab" class="chip" data-act="avtab" data-t="${k}" aria-selected="${t === k}" aria-pressed="${t === k}">${l}</button>`).join("")}
+  </nav>
+  <section class="card"><div class="avopts" role="radiogroup">${opts}</div></section>
+  <div class="actions">
+    <button class="btn" data-act="avsave">Vista fígúruna</button>
+    <button class="btn ghost" data-act="back">Hætta við</button>
+  </div>`;
+}
+
+/* ----- Fjölskyldutölur ----- */
+// Allt jákvætt og í gríni: allir geta unnið titil, enginn er "verstur".
+const STAT_DAYS = 30;
+async function loadStats() {
+  const d = fromKey(TODAY); d.setDate(d.getDate() - (STAT_DAYS - 1));
+  try { UI.hist = await store.loadHistory(keyOf(d), TODAY); }
+  catch (e) { console.error(e); UI.hist = { error: true }; }
+  if (UI.view === "stats") render();
+}
+function computeStats(H) {
+  const ppl = persons(), ideaById = {}, bySlug = {};
+  [...(H.ideas || []), ...D.ideas].forEach(i => { ideaById[i.id] = i; bySlug[i.slug] = i; });
+  const menuOn = {}; (H.meta || []).forEach(m => { if (m.menu) menuOn[m.date] = slug(m.menu); });
+  const P = {}; ppl.forEach(p => P[p.id] = { p, dinners: 0, late: 0, wishes: 0, granted: 0, kinds: new Set(), fav: {}, times: [] });
+  (H.entries || []).forEach(e => {
+    const x = P[e.member_id]; if (!x || !e.status) return;
+    if (isIn(e.status)) x.dinners++;
+    if (e.status === "late") x.late++;
+    if (e.updated_at && keyOf(new Date(e.updated_at)) === e.date) { const t = new Date(e.updated_at); x.times.push(t.getHours() * 60 + t.getMinutes()); }
+  });
+  (H.wishes || []).forEach(w => {
+    const x = P[w.member_id], i = ideaById[w.idea_id]; if (!x || !i) return;
+    x.wishes++; x.kinds.add(i.id); x.fav[i.id] = (x.fav[i.id] || 0) + 1;
+    if (menuOn[w.date] === i.slug) x.granted++;
+  });
+  const L = Object.values(P);
+  L.forEach(x => {
+    x.avgTime = x.times.length >= 3 ? x.times.reduce((a, b) => a + b, 0) / x.times.length : null;
+    const f = Object.entries(x.fav).sort((a, b) => b[1] - a[1])[0];
+    x.favIdea = f ? ideaById[f[0]] : null; x.favN = f ? f[1] : 0;
+  });
+  const best = (fn, min = 1, low) => {
+    const c = L.filter(x => fn(x) != null && (low || fn(x) >= min));
+    if (!c.length) return null;
+    const v = low ? Math.min(...c.map(fn)) : Math.max(...c.map(fn));
+    return { who: c.filter(x => fn(x) === v), v };
+  };
+  const clock = m => pad(Math.floor(m / 60)) + ":" + pad(Math.round(m % 60) === 60 ? 59 : Math.round(m % 60));
+  const awards = [
+    { emo: "⭐", title: "Óskastjarnan", sub: "Flestar óskir sem rættust", r: best(x => x.granted), txt: v => v + (v === 1 ? " ósk rættist" : " óskir rættust") },
+    { emo: "🧭", title: "Ævintýrakokkurinn", sub: "Fjölbreyttustu óskirnar", r: best(x => x.kinds.size, 2), txt: v => "Óskaði sér " + v + " ólíkra rétta" },
+    { emo: "⚡", title: "Eldingin", sub: "Fyrst til að svara", r: best(x => x.avgTime, 0, true), txt: v => "Svarar yfirleitt um kl. " + clock(v) },
+    { emo: "🪑", title: "Fastagesturinn", sub: "Oftast við borðið", r: best(x => x.dinners), txt: v => "Í mat " + v + " kvöld" },
+    { emo: "😋", title: "Sælkerinn", sub: "Flestar óskir", r: best(x => x.wishes, 2), txt: v => v + " óskir" },
+    { emo: "💛", title: "Tryggðatröllið", sub: "Veit hvað það vill", r: best(x => x.favN, 3), txt: (v, x) => "Uppáhaldið: " + (x.favIdea ? x.favIdea.name : "?") + " (" + v + " óskir)" },
+    { emo: "🦉", title: "Næturuglan", sub: "Kemur seint en kemur alltaf", r: best(x => x.late, 2), txt: v => "Kom seint " + v + " sinnum, og það er í lagi!" }
+  ].filter(a => a.r);
+  // Fjölskyldan saman
+  const days = {}; (H.entries || []).forEach(e => { if (isIn(e.status) && P[e.member_id]) days[e.date] = (days[e.date] || 0) + 1; });
+  const together = Object.values(days).filter(n => n >= 2).length;
+  const plates = Object.values(days).reduce((a, b) => a + b, 0);
+  const cooked = {}; Object.values(menuOn).forEach(sl => cooked[sl] = (cooked[sl] || 0) + 1);
+  const topDish = Object.entries(cooked).sort((a, b) => b[1] - a[1])[0];
+  const granted = L.reduce((a, x) => a + x.granted, 0);
+  return { L, awards, together, plates, granted, topDish: topDish ? { idea: bySlug[topDish[0]] || { name: topDish[0] }, n: topDish[1] } : null };
+}
+function statsHTML() {
+  const H = UI.hist;
+  const head = subHeader("Fjölskyldutölur", "Síðustu " + STAT_DAYS + " dagar");
+  if (!H) return head + `<p class="loading" style="padding:20vh 0">Tel saman…</p>`;
+  if (H.error) return head + `<section class="card"><p class="empty">Náði ekki í tölurnar núna 😕</p></section>`;
+  const S = computeStats(H);
+  if (!S.plates && !S.awards.length) return head + `<section class="card"><p class="empty">Engar tölur enn 📊<br><small>Þegar fjölskyldan hefur svarað í nokkra daga og óskað sér rétta birtast titlar og skemmtilegar tölur hér.</small></p></section>`;
+  const me = S.L.find(x => x.p.id === UI.me);
+  const who = r => r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("");
+  return head + `
+  <section class="card fam">
+    <div class="famgrid">
+      <div><b>${S.together}</b><span>kvöld saman</span></div>
+      <div><b>${S.plates}</b><span>diskar á borði</span></div>
+      <div><b>${S.granted}</b><span>óskir rættust</span></div>
+    </div>
+    ${S.topDish ? `<p class="famtop"><span class="emo-sm">${dishPic(S.topDish.idea)}</span><span>Vinsælasti rétturinn: <b>${esc(S.topDish.idea.name)}</b> (${S.topDish.n} sinnum)</span></p>` : ""}
+  </section>
+  <h2 class="sec">Titlar</h2>
+  <div class="awards">${S.awards.map(a => `<section class="award">
+    <span class="aw-emo">${a.emo}</span>
+    <div class="aw-main"><b class="aw-title">${a.title}</b><small>${a.sub}</small>
+      <div class="aw-whos">${who(a.r)}</div>
+      <span class="aw-txt">${esc(a.txt(a.r.v, a.r.who[0]))}</span></div>
+  </section>`).join("")}</div>
+  ${me ? `<section class="card mine-stats">
+    <div class="hi">${avHTML(me.p)}<h2>Þínar tölur</h2></div>
+    <div class="famgrid">
+      <div><b>${me.dinners}</b><span>kvöld í mat</span></div>
+      <div><b>${me.wishes}</b><span>óskir</span></div>
+      <div><b>${me.granted}</b><span>rættust</span></div>
+    </div>
+    ${me.favIdea ? `<p class="lede small">Uppáhaldið þitt: <b>${esc(me.favIdea.name)}</b> ${dishPic(me.favIdea).startsWith("<") ? "" : dishPic(me.favIdea)}</p>` : ""}
+  </section>` : ""}
+  <p class="lede small" style="text-align:center">Tölurnar uppfærast jafnóðum. Hver nær næsta titli? 😉</p>`;
+}
+
 function segHTML(act, attrs, s) {
   return `<div class="seg" role="group">` + ["in", "late", "out"].map(v =>
     `<button type="button" data-act="${act}" ${attrs} data-s="${v}" aria-pressed="${s === v}">${LBL[v]}</button>`).join("") + `</div>`;
 }
 
 function settingsHTML() {
+  const th = ls.get("km-theme", "auto");
   return `<div class="sheet" data-act="closesettings"><div class="card" data-stop>
-    <h2>Bjóða fjölskyldunni</h2>
+    <h2>Útlit</h2>
+    <div class="chips" role="radiogroup" aria-label="Útlit">
+      ${[["auto", "📱 Eins og síminn"], ["light", "☀️ Ljóst"], ["dark", "🌙 Dökkt"]].map(([v, l]) => `<button type="button" class="chip" role="radio" data-act="theme" data-v="${v}" aria-checked="${th === v}" aria-pressed="${th === v}">${l}</button>`).join("")}
+    </div>
+    ${UI.me ? `<h2 style="margin-top:22px">Fígúran mín</h2>
+    <button class="btn ghost" data-act="openavatar">✨ Breyta fígúrunni minni</button>` : ""}
+    <h2 style="margin-top:22px">Bjóða fjölskyldunni</h2>
     ${store.mode === "local"
       ? `<p class="lede">Í prufuham er ekki hægt að bjóða öðrum. Tengdu Supabase (sjá README) og þá færðu boðskóða hér.</p>`
       : `<p class="lede">Sendu þennan kóða og hlekkinn á appið. Fólk velur „Ganga í heimili“ og slær hann inn.</p>
@@ -814,7 +967,8 @@ app.addEventListener("pointerup", endDrag);
 app.addEventListener("pointercancel", endDrag);
 
 /* ----- Óskalisti (eigin skjár) ----- */
-const wantsOf = id => D.wishes.filter(w => w.idea_id === id && w.active && w.date === TODAY).map(w => w.member_id);
+// Óskir gilda fyrir einn dag í einu: daginn sem er valinn efst.
+const wantsOf = (id, k = UI.sel) => D.wishes.filter(w => w.idea_id === id && w.active && w.date === k).map(w => w.member_id);
 // Myndir af réttum. Emoji er bráðabirgða; seinna koma alvöru teikningar.
 const DISH_EMOJI = [
   [/hambor|borgar/, "🍔"], [/pizz|flatbak/, "🍕"], [/taco|burrit|mexi/, "🌮"], [/lasagn|spag|pasta|hakk/, "🍝"],
@@ -857,18 +1011,18 @@ function wishScreenHTML() {
   const today = all.filter(i => i.w.length).sort((a, b) => b.w.length - a.w.length || a.name.localeCompare(b.name, "is"));
   const menu = [...all].sort((a, b) => (!!b.id - !!a.id) || a.name.localeCompare(b.name, "is"));
   const admin = isAdminMe();
-  return subHeader("Óskalisti", "Hvað langar þig í?") + `
+  return subHeader("Óskalisti", "Hvað langar þig í " + whenTxt(UI.sel) + "?") + daysHTML(UI.sel) + `
   <section class="card todaywish">
-    <div class="shead"><h2>Óskir dagsins</h2>${today.length ? `<span class="badge">${today.reduce((n, i) => n + i.w.length, 0)}</span>` : ""}</div>
+    <div class="shead"><h2>Óskir ${whenTxt(UI.sel)}</h2>${today.length ? `<span class="badge">${today.reduce((n, i) => n + i.w.length, 0)}</span>` : ""}</div>
     ${today.length ? `<ul class="tw-list">${today.map((i, ix) => { const mine = UI.me && i.w.includes(UI.me);
       return `<li class="${ix === 0 ? "top" : ""}">
         <span class="emo-sm">${dishPic(i)}</span>
-        <span class="tw-main"><b>${esc(i.name)}${ix === 0 && i.w.length > 1 && (!today[1] || today[1].w.length < i.w.length) ? ` <span class="ptag hot">Vinsælast</span>` : ""}${(D.meta[UI.sel] || {}).menu && slug(D.meta[UI.sel].menu) === i.slug ? ` <span class="ptag ok">Í matinn ✓</span>` : ""}</b><span class="whos">${i.w.map(pid => { const p = memberById(pid); return p ? `<i class="${pid === UI.me ? "me" : ""}">${esc(p.initials)}</i>` : ""; }).join("")}</span>${i.last_cooked ? `<small class="last">${agoTxt(i.last_cooked)}</small>` : ""}</span>
+        <span class="tw-main"><b>${esc(i.name)}${ix === 0 && i.w.length > 1 && (!today[1] || today[1].w.length < i.w.length) ? ` <span class="ptag hot">Vinsælast</span>` : ""}${(D.meta[UI.sel] || {}).menu && slug(D.meta[UI.sel].menu) === i.slug ? ` <span class="ptag ok">Í matinn ✓</span>` : ""}</b><span class="whos">${i.w.map(pid => { const p = memberById(pid); return p ? miniAv(p, pid === UI.me) : ""; }).join("")}</span>${i.last_cooked ? `<small class="last">${agoTxt(i.last_cooked)}</small>` : ""}</span>
         <span class="votes" aria-label="${i.w.length} atkvæði">♥ ${i.w.length}</span>
         ${mine ? `<button type="button" class="xbtn" data-act="wantdish" data-id="${i.id}" aria-label="Taka ósk mína af ${esc(i.name)}">✕</button>` : ""}
         ${admin ? `<button type="button" class="btn sm" data-act="cook" data-id="${i.id}">Elda</button>` : ""}
       </li>`; }).join("")}</ul>`
-      : `<p class="empty">Engar óskir enn í dag 🍽️<br><small>Pikkaðu á rétt hér fyrir neðan og hann birtist hér.</small></p>`}
+      : `<p class="empty">Engar óskir ${whenTxt(UI.sel)} enn 🍽️<br><small>Pikkaðu á rétt hér fyrir neðan og hann birtist hér.</small></p>`}
   </section>
   <h2 class="sec">Réttir</h2>
   <div class="dish-grid">
@@ -904,9 +1058,9 @@ function toggleWish(id, forceOn) {
   if (!UI.me) { toast("Veldu fyrst hver þú ert."); return; }
   const cur = wantsOf(id).includes(UI.me), on = forceOn ? true : !cur;
   if (forceOn && cur) return;
-  const w = { household_id: D.household.id, idea_id: id, member_id: UI.me, date: TODAY, active: on };
+  const k = UI.sel, w = { household_id: D.household.id, idea_id: id, member_id: UI.me, date: k, active: on };
   write("w:" + id + UI.me, d => {
-    d.wishes = d.wishes.filter(x => !(x.idea_id === id && x.member_id === UI.me && x.date === TODAY)); d.wishes.push({ ...w });
+    d.wishes = d.wishes.filter(x => !(x.idea_id === id && x.member_id === UI.me && x.date === k)); d.wishes.push({ ...w });
   }, () => store.upsertWish(w));
 }
 async function addIdea() {
@@ -954,6 +1108,27 @@ async function seedDemo() {
   const hid = store.householdId(), w = (n, m) => store.upsertWish({ household_id: hid, idea_id: ids[n], member_id: ms[m].id, date: TODAY, active: true });
   w("Hamborgari", 1); w("Hamborgari", 4); w("Tacos", 5);
   const ago = n => { const d = fromKey(TODAY); d.setDate(d.getDate() - n); return keyOf(d); };
+  // Sýnisaga síðustu vikna svo fjölskyldutölurnar séu ekki tómar.
+  const names6 = ["Hamborgari", "Tacos", "Lasagna", "Plokkfiskur", "Kjötsúpa", "Pizza"];
+  const R = (() => { let x = 7; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); })();
+  const favs = [[3, 4], [0, 0, 0, 1], [5, 2, 1], [1, 2, 3, 4, 5, 0], [0, 5], [1, 1, 2], [0, 5, 2]];
+  const early = [8, 15, 10, 12, 16, 13, 14];
+  await store.bulk(mem => {
+    [0, 1, 2, 4, 5].forEach(i => { const m = mem.members.find(x => x.id === ms[i].id); if (m) m.avatar = randomAvatar("demo-" + names[i]); });
+    for (let d = 1; d <= 26; d++) {
+      const date = ago(d), dish = names6[Math.floor(R() * names6.length)];
+      if (R() < 0.85) mem.meta[date] = { household_id: hid, date, menu: dish, dinner_time: "18:30" };
+      ms.slice(0, 7).forEach((m, i) => {
+        const r = R(), st = r < 0.68 ? "in" : r < 0.8 + (i === 1 ? 0.08 : 0) ? "late" : "out";
+        const t = new Date(fromKey(date)); t.setHours(early[i] + Math.floor(R() * 3), Math.floor(R() * 60));
+        mem.entries[m.id + "_" + date] = { household_id: hid, member_id: m.id, date, status: st, late_time: st === "late" ? "19:00" : "", note: "", updated_at: t.toISOString() };
+        if (R() < 0.6) {
+          const f = favs[i], n = names6[f[Math.floor(R() * f.length)]];
+          mem.wishes[ids[n] + "_" + m.id + "_" + date] = { household_id: hid, idea_id: ids[n], member_id: m.id, date, active: true };
+        }
+      });
+    }
+  });
   store.updateIdea(ids.Plokkfiskur, { last_cooked: ago(12) }); store.updateIdea(ids.Pizza, { last_cooked: ago(3) }); store.updateIdea(ids.Lasagna, { last_cooked: ago(1) });
   store.upsertRoutine({ household_id: hid, member_id: ms[1].id, weekday: 2, status: "late", late_time: "19:00", note: "Æfing" });
   store.upsertRoutine({ household_id: hid, member_id: ms[1].id, weekday: 4, status: "late", late_time: "19:00", note: "Æfing" });
@@ -1053,6 +1228,20 @@ app.addEventListener("click", async ev => {
       return;
     }
     case "nudge": sendNudge(id); render(); return;
+    case "theme": ls.set("km-theme", b.dataset.v); applyTheme(b.dataset.v); render(); return;
+    case "openavatar": {
+      if (!UI.me) { toast("Veldu fyrst hver þú ert."); return; }
+      const m = memberById(UI.me); UI.av = fixAvatar(m.avatar || randomAvatar()); UI.avTab = "hair"; UI.settings = false; UI.view = "avatar"; render(); return;
+    }
+    case "avtab": UI.avTab = b.dataset.t; render(); return;
+    case "avset": { const f = b.dataset.f, v = b.dataset.v; UI.av[f] = /^\d+$/.test(v) ? +v : v; render(); return; }
+    case "avrand": UI.av = randomAvatar(); render(); celebrate("avatar"); return;
+    case "avsave": {
+      const av = { ...UI.av }, mid = UI.me;
+      write("av:" + mid, d => { const m = d.members.find(x => x.id === mid); if (m) m.avatar = av; }, () => store.setAvatar(mid, av));
+      UI.view = "main"; render(); toast("Flott fígúra! ✨"); lastPress = null; celebrate("avatar"); return;
+    }
+    case "openstats": UI.view = "stats"; UI.hist = null; render(); loadStats(); return;
     case "nudgeall": { const n = missingList(UI.sel).filter(x => sendNudge(x.p.id, true)).length;
       toast(n ? "🔔 Áminning send til " + n + (n === 1 ? " manneskju" : " manns") : "Þú varst að minna alla 🙂"); if (n) celebrate("nudge"); render(); return; }
     case "nudgeok": markNudgesSeen(UI.me, UI.sel); render(); return;
@@ -1081,7 +1270,7 @@ app.addEventListener("click", async ev => {
     case "rclear": setRoutine(b.dataset.p, b.dataset.wd, { status: null, late_time: "", note: "" }); render(); return;
     case "wantdish": {
       if (!UI.me) { toast("Veldu fyrst hver þú ert."); return; }
-      if (id) { const on = !wantsOf(id).includes(UI.me); toggleWish(id); render(); if (on) { toast("Komið í óskir dagsins ♥"); celebrate("wish"); } return; }
+      if (id) { const on = !wantsOf(id).includes(UI.me); toggleWish(id); render(); if (on) { toast("Komið í óskirnar " + whenTxt(UI.sel) + " ♥"); celebrate("wish"); } return; }
       UI.newIdea = b.dataset.name; addIdea(); return;
     }
     case "wishtoggle": UI.wishOpen = !UI.wishOpen; ls.set("km-wish", UI.wishOpen ? "1" : "0"); render(); return;
