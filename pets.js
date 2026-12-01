@@ -271,5 +271,3 @@ export function petLine(pet, st) {
   return pet.kind === "pot" ? "Ég er Potti! Hverjir koma í mat? 🍲" : `${s}${nm} bíður spennt eftir kvöldinu!`;
 }
 
-// Lukkufígúra: fjölskyldur án gæludýrs fá sinn eigin karakter (ekki dýr) sem má stokka upp með 🎲
-export const MASCOT_NAMES = ["Lúlli", "Bína", "Gógó", "Kalli kokkur", "Dúddi", "Fía", "Mosi", "Lóa", "Bubbi", "Sóla", "Tumi", "Rúna", "Pési", "Gulla", "Nonni", "Dísa", "Bósi", "Mæja", "Skotta", "Halli"];
