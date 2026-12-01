@@ -654,3 +654,22 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .pet.mascot small{margin-top:4px}
 .petlinks{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .rc-pet{display:flex;justify-content:center;gap:4px}
+
+/* Krúttkarakterar: vagga, blikka og veifa */
+.mascot-svg.anim .mbody{transform-box:view-box;transform-origin:50px 96px;animation:mbob 2.8s ease-in-out infinite}
+.mascot-svg.anim .peye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.mascot-svg.anim .marm{transform-box:fill-box;transform-origin:0 100%;animation:mwave 1.4s ease-in-out infinite alternate}
+.mascot-svg.anim .mwing{transform-box:fill-box;transform-origin:100% 50%;animation:mflap .6s ease-in-out infinite alternate}
+.mascot-svg.anim .mwing.r{transform-origin:0 50%}
+.mascot-svg.anim .mtail{transform-box:fill-box;transform-origin:0 50%;animation:wag 1.2s ease-in-out infinite alternate}
+.mascot-svg.anim .psteam path{animation:steam 2.4s ease-in-out infinite}
+.mascot-svg.anim .psteam path:nth-child(2){animation-delay:.8s}
+.mascot-svg.anim .plid{transform-box:fill-box;transform-origin:center bottom;animation:lid 2.6s ease-in-out infinite}
+.mascot-svg.anim .mspark{animation:mtwinkle 1.6s ease-in-out infinite alternate}
+.mascot-svg.anim .mrain{animation:mtwinkle 1.2s ease-in-out infinite alternate}
+@keyframes mbob{0%,100%{transform:none}50%{transform:translateY(-3px) scale(1.03,.97)}}
+@keyframes mwave{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
+@keyframes mflap{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes mtwinkle{from{opacity:.35}to{opacity:1}}
+.pet.mascot small{margin-top:-2px}
+@media (prefers-reduced-motion:reduce){.mascot-svg *{animation:none!important}}
