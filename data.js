@@ -30,7 +30,7 @@ function localStore() {
   let bc = null;
   try { bc = new BroadcastChannel("km-local"); bc.onmessage = () => { mem = read(); listeners.forEach(f => f()); }; } catch (e) {}
 
-  const blank = () => ({ household: null, members: [], entries: {}, routines: {}, meta: {}, ideas: {}, wishes: {}, nudges: {} });
+  const blank = () => ({ household: null, members: [], entries: {}, routines: {}, meta: {}, ideas: {}, wishes: {}, nudges: {}, pets: {} });
 
   return {
     mode: "local",
@@ -47,7 +47,8 @@ function localStore() {
         routines: { ...mem.routines },
         ideas: Object.values(mem.ideas).filter(i => !i.archived),
         wishes: Object.values(mem.wishes).filter(w => dates.includes(w.date)),
-        nudges: Object.values(mem.nudges || {}).filter(n => dates.includes(n.date))
+        nudges: Object.values(mem.nudges || {}).filter(n => dates.includes(n.date)),
+        pets: Object.values(mem.pets || {}).filter(p => !p.archived)
       };
     },
     subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
@@ -75,6 +76,8 @@ function localStore() {
     // Margar færslur í einu (sýnisaga), vistað einu sinni.
     async bulk(fn) { fn(mem); save(); },
     async setAvatar(id, av) { const m = mem.members.find(x => x.id === id); if (m) { m.avatar = av; save(); } },
+    // Gæludýr fjölskyldunnar. Aldrei eytt, bara merkt archived.
+    async upsertPet(p) { (mem.pets ||= {})[p.id] = { ...p }; save(); },
     async upsertRoutine(r) { mem.routines[r.member_id + "_" + r.weekday] = { ...r }; save(); },
     async upsertMeta(m) { mem.meta[m.date] = { ...m }; save(); },
     async insertIdea(i) { mem.ideas[i.id] = { last_cooked: null, archived: false, ...i }; save(); },
@@ -144,13 +147,15 @@ async function supabaseStore() {
       dm.data.forEach(x => meta[x.date] = x);
       // Áminningar þurfa supabase/004_aminningar_og_rettir.sql. Ef taflan er ekki til heldur appið samt áfram.
       const n = await q("nudges").in("date", dates);
-      return { household: h.data, members: m.data, entries, routines, meta, ideas: i.data, wishes: w.data, nudges: n.error ? [] : n.data };
+      // Gæludýr þurfa supabase/006_gaeludyr.sql. Ef taflan er ekki til er listinn tómur.
+      const pt = await q("pets").eq("archived", false);
+      return { household: h.data, members: m.data, entries, routines, meta, ideas: i.data, wishes: w.data, nudges: n.error ? [] : n.data, pets: pt.error ? [] : pt.data };
     },
     subscribe(cb) {
       if (!hid) return () => {};
       if (channel) sb.removeChannel(channel);
       channel = sb.channel("hh-" + hid);
-      ["members", "entries", "routines", "day_meta", "ideas", "idea_wishes", "nudges"].forEach(table =>
+      ["members", "entries", "routines", "day_meta", "ideas", "idea_wishes", "nudges", "pets"].forEach(table =>
         channel.on("postgres_changes", { event: "*", schema: "public", table, filter: "household_id=eq." + hid }, () => cb())
       );
       channel.subscribe();
@@ -185,6 +190,7 @@ async function supabaseStore() {
     },
     // Þarf supabase/005_figurur.sql (dálkurinn avatar).
     async setAvatar(id, av) { ok(await sb.from("members").update({ avatar: av }).eq("id", id)); },
+    async upsertPet(p) { ok(await sb.from("pets").upsert(p)); },
     // Þarf supabase/004_aminningar_og_rettir.sql. Seinna sendir Supabase-fall (Edge Function)
     // alvöru tilkynningu í símann þegar ný lína kemur í nudges-töfluna; appið sjálft breytist ekki.
     async sendNudge(n) { ok(await sb.from("nudges").insert(n)); },
