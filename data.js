@@ -30,7 +30,7 @@ function localStore() {
   let bc = null;
   try { bc = new BroadcastChannel("km-local"); bc.onmessage = () => { mem = read(); listeners.forEach(f => f()); }; } catch (e) {}
 
-  const blank = () => ({ household: null, members: [], entries: {}, routines: {}, meta: {}, ideas: {}, wishes: {} });
+  const blank = () => ({ household: null, members: [], entries: {}, routines: {}, meta: {}, ideas: {}, wishes: {}, nudges: {} });
 
   return {
     mode: "local",
@@ -46,7 +46,8 @@ function localStore() {
         entries, meta,
         routines: { ...mem.routines },
         ideas: Object.values(mem.ideas).filter(i => !i.archived),
-        wishes: Object.values(mem.wishes).filter(w => w.date === today)
+        wishes: Object.values(mem.wishes).filter(w => w.date === today),
+        nudges: Object.values(mem.nudges || {}).filter(n => dates.includes(n.date))
       };
     },
     subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
@@ -71,6 +72,9 @@ function localStore() {
       save();
     },
     async setAdmin(id) { mem.members.forEach(m => m.is_admin = m.id === id); save(); },
+    // Áminningar ("Hverja vantar?"). Í prufuham birtast þær bara í þessum vafra.
+    async sendNudge(n) { (mem.nudges ||= {})[n.id] = { ...n }; save(); },
+    async seenNudge(id) { if (mem.nudges && mem.nudges[id]) { mem.nudges[id].seen = true; save(); } },
     // Lögun borðsins og hvar hver situr (seats: [{ id, seat, seat_pos }]).
     async saveTable(shape, color, seats) {
       mem.household.table_shape = shape; mem.household.table_color = color;
@@ -125,13 +129,15 @@ async function supabaseStore() {
       e.data.forEach(x => entries[x.member_id + "_" + x.date] = x);
       r.data.forEach(x => routines[x.member_id + "_" + x.weekday] = x);
       dm.data.forEach(x => meta[x.date] = x);
-      return { household: h.data, members: m.data, entries, routines, meta, ideas: i.data, wishes: w.data };
+      // Áminningar þurfa supabase/004_aminningar_og_rettir.sql. Ef taflan er ekki til heldur appið samt áfram.
+      const n = await q("nudges").in("date", dates);
+      return { household: h.data, members: m.data, entries, routines, meta, ideas: i.data, wishes: w.data, nudges: n.error ? [] : n.data };
     },
     subscribe(cb) {
       if (!hid) return () => {};
       if (channel) sb.removeChannel(channel);
       channel = sb.channel("hh-" + hid);
-      ["members", "entries", "routines", "day_meta", "ideas", "idea_wishes"].forEach(table =>
+      ["members", "entries", "routines", "day_meta", "ideas", "idea_wishes", "nudges"].forEach(table =>
         channel.on("postgres_changes", { event: "*", schema: "public", table, filter: "household_id=eq." + hid }, () => cb())
       );
       channel.subscribe();
@@ -157,6 +163,10 @@ async function supabaseStore() {
     async updateIdea(id, patch) { ok(await sb.from("ideas").update(patch).eq("id", id)); },
     async upsertWish(x) { ok(await sb.from("idea_wishes").upsert(x, { onConflict: "idea_id,member_id,date" })); },
     async clearWishes(ideaId, date) { ok(await sb.from("idea_wishes").update({ active: false }).eq("idea_id", ideaId).eq("date", date)); },
+    // Þarf supabase/004_aminningar_og_rettir.sql. Seinna sendir Supabase-fall (Edge Function)
+    // alvöru tilkynningu í símann þegar ný lína kemur í nudges-töfluna; appið sjálft breytist ekki.
+    async sendNudge(n) { ok(await sb.from("nudges").insert(n)); },
+    async seenNudge(id) { ok(await sb.from("nudges").update({ seen: true }).eq("id", id)); },
     // Þarf supabase/003_stjornandi.sql (dálkurinn is_admin).
     async setAdmin(id) {
       ok(await sb.from("members").update({ is_admin: false }).eq("household_id", hid).neq("id", id));
