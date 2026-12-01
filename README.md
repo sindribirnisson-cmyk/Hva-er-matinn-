@@ -11,7 +11,7 @@ Appið virkar strax í **prufuham** (gögn bara í einum vafra). Til að öll fj
 | Skrá | Hvað hún gerir |
 |---|---|
 | `index.html` | Upphafssíðan |
-| `styles.css` | Útlit og litapallettan (Grape, Olive, Blood Orange, Strawberry Gelato, White Wine) |
+| `styles.css` | Útlit og litapallettan (björt: fjólublár, grænn, blár, appelsínugulur, kórall) |
 | `app.js` | Allt viðmótið: hringborð, skráning, óskalisti, föst vika, uppsetning heimilis |
 | `data.js` | Gagnalag. Notar Supabase ef það er tengt, annars localStorage |
 | `config.js` | Hér fara Supabase-lyklarnir |

@@ -69,6 +69,13 @@ function localStore() {
     async clearWishes(ideaId, date) {
       Object.values(mem.wishes).forEach(w => { if (w.idea_id === ideaId && w.date === date) w.active = false; });
       save();
+    },
+    async setAdmin(id) { mem.members.forEach(m => m.is_admin = m.id === id); save(); },
+    // Lögun borðsins og hvar hver situr (seats: [{ id, seat, seat_pos }]).
+    async saveTable(shape, color, seats) {
+      mem.household.table_shape = shape; mem.household.table_color = color;
+      seats.forEach(x => { const m = mem.members.find(y => y.id === x.id); if (m) { m.seat = x.seat; m.seat_pos = x.seat_pos; } });
+      save();
     }
   };
 }
@@ -149,6 +156,16 @@ async function supabaseStore() {
     async insertIdea(x) { ok(await sb.from("ideas").upsert(x, { onConflict: "household_id,slug" })); },
     async updateIdea(id, patch) { ok(await sb.from("ideas").update(patch).eq("id", id)); },
     async upsertWish(x) { ok(await sb.from("idea_wishes").upsert(x, { onConflict: "idea_id,member_id,date" })); },
-    async clearWishes(ideaId, date) { ok(await sb.from("idea_wishes").update({ active: false }).eq("idea_id", ideaId).eq("date", date)); }
+    async clearWishes(ideaId, date) { ok(await sb.from("idea_wishes").update({ active: false }).eq("idea_id", ideaId).eq("date", date)); },
+    // Þarf supabase/003_stjornandi.sql (dálkurinn is_admin).
+    async setAdmin(id) {
+      ok(await sb.from("members").update({ is_admin: false }).eq("household_id", hid).neq("id", id));
+      ok(await sb.from("members").update({ is_admin: true }).eq("id", id));
+    },
+    // Þarf supabase/002_bord.sql (fallið save_table).
+    async saveTable(shape, color, seats) {
+      const { error } = await sb.rpc("save_table", { p_household: hid, p_shape: shape, p_color: color, p_seats: seats });
+      if (error) throw error;
+    }
   };
 }
