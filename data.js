@@ -46,7 +46,7 @@ function localStore() {
         entries, meta,
         routines: { ...mem.routines },
         ideas: Object.values(mem.ideas).filter(i => !i.archived),
-        wishes: Object.values(mem.wishes).filter(w => w.date === today),
+        wishes: Object.values(mem.wishes).filter(w => dates.includes(w.date)),
         nudges: Object.values(mem.nudges || {}).filter(n => dates.includes(n.date))
       };
     },
@@ -61,7 +61,20 @@ function localStore() {
     },
     async joinHousehold() { throw new Error("Í prufuham er ekki hægt að ganga í heimili. Tengdu Supabase fyrst."); },
     leave() { try { localStorage.removeItem(KEY); } catch (e) {} mem = null; },
-    async upsertEntry(e) { mem.entries[e.member_id + "_" + e.date] = { ...e }; save(); },
+    async upsertEntry(e) { mem.entries[e.member_id + "_" + e.date] = { ...e, updated_at: e.updated_at || new Date().toISOString() }; save(); },
+    // Saga fyrir fjölskyldutölur: allt frá og með dagsetningunni "from" til dagsins í dag.
+    async loadHistory(from, today) {
+      const inR = d => d >= from && d <= today;
+      return {
+        entries: Object.values(mem.entries).filter(e => inR(e.date)),
+        wishes: Object.values(mem.wishes).filter(w => inR(w.date) && w.active),
+        meta: Object.values(mem.meta).filter(m => inR(m.date)),
+        ideas: Object.values(mem.ideas)
+      };
+    },
+    // Margar færslur í einu (sýnisaga), vistað einu sinni.
+    async bulk(fn) { fn(mem); save(); },
+    async setAvatar(id, av) { const m = mem.members.find(x => x.id === id); if (m) { m.avatar = av; save(); } },
     async upsertRoutine(r) { mem.routines[r.member_id + "_" + r.weekday] = { ...r }; save(); },
     async upsertMeta(m) { mem.meta[m.date] = { ...m }; save(); },
     async insertIdea(i) { mem.ideas[i.id] = { last_cooked: null, archived: false, ...i }; save(); },
@@ -121,7 +134,7 @@ async function supabaseStore() {
         q("routines"),
         q("day_meta").in("date", dates),
         q("ideas").eq("archived", false).limit(500),
-        q("idea_wishes").eq("date", today)
+        q("idea_wishes").in("date", dates)
       ]);
       for (const res of [h, m, e, r, dm, i, w]) if (res.error) throw res.error;
       if (!h.data) { hid = null; try { localStorage.removeItem(HH_KEY); } catch (x) {} return null; }
@@ -163,6 +176,15 @@ async function supabaseStore() {
     async updateIdea(id, patch) { ok(await sb.from("ideas").update(patch).eq("id", id)); },
     async upsertWish(x) { ok(await sb.from("idea_wishes").upsert(x, { onConflict: "idea_id,member_id,date" })); },
     async clearWishes(ideaId, date) { ok(await sb.from("idea_wishes").update({ active: false }).eq("idea_id", ideaId).eq("date", date)); },
+    async loadHistory(from, today) {
+      const q = t => sb.from(t).select("*").eq("household_id", hid).gte("date", from).lte("date", today);
+      const [e, w, m, i] = await Promise.all([q("entries"), q("idea_wishes").eq("active", true), q("day_meta"),
+        sb.from("ideas").select("*").eq("household_id", hid)]);
+      for (const r of [e, w, m, i]) if (r.error) throw r.error;
+      return { entries: e.data, wishes: w.data, meta: m.data, ideas: i.data };
+    },
+    // Þarf supabase/005_figurur.sql (dálkurinn avatar).
+    async setAvatar(id, av) { ok(await sb.from("members").update({ avatar: av }).eq("id", id)); },
     // Þarf supabase/004_aminningar_og_rettir.sql. Seinna sendir Supabase-fall (Edge Function)
     // alvöru tilkynningu í símann þegar ný lína kemur í nudges-töfluna; appið sjálft breytist ekki.
     async sendNudge(n) { ok(await sb.from("nudges").insert(n)); },
