@@ -378,3 +378,64 @@ h2.sec{margin:6px 0 10px}
 @keyframes serve{0%{transform:translateY(-14px) rotate(-25deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
 @keyframes rise{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes spark{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.2) rotate(45deg)}100%{opacity:.5;transform:scale(1) rotate(90deg)}}
+
+/* ---------- Hverja vantar? og áminningar ---------- */
+.nudge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:12px 0}
+.nudge-btn{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);background:var(--surface);border-radius:18px;padding:12px 6px 10px;cursor:pointer;text-align:center;transition:transform .12s}
+.nudge-btn:active{transform:scale(.95)}
+.nudge-btn .av{width:48px;height:48px;font-size:1rem;position:relative}
+.nudge-btn b{font-weight:800;font-size:.92rem;line-height:1.2}
+.nudge-btn small{font-size:.72rem;font-weight:700;color:var(--muted);line-height:1.2}
+.nudge-btn.sent{border-color:var(--late);background:var(--late-soft)}
+.av .nb{position:absolute;top:-6px;right:-8px;font-style:normal;font-size:1rem;animation:ring 1s ease-in-out 2}
+.av.plan{opacity:.75;border:2px dashed currentColor}
+button.av.tap{border:2px dashed var(--brand);color:var(--brand);background:var(--brand-soft);cursor:pointer;font:800 .85rem var(--display)}
+.seat.tap{cursor:pointer}
+.seat.tap .ch{stroke:var(--brand);animation:nudgeme 2.4s ease-in-out infinite}
+.seat.tap:focus-visible .ch{stroke:var(--blue);stroke-width:5}
+.seat .bell{font-size:14px}
+.nudge-banner{display:flex;align-items:center;gap:12px;background:var(--late-soft);border:2px solid var(--late);border-radius:20px;padding:12px 8px 12px 14px;margin-bottom:12px;animation:rise .4s ease-out both}
+.nudge-banner .bell{font-size:1.8rem;animation:ring 1s ease-in-out 3}
+.nudge-banner > span:nth-child(2){flex:1}
+.nudge-banner b{display:block;font-weight:800}
+.nudge-banner small{color:var(--muted);font-weight:700;font-size:.82rem}
+.mycard.ask{box-shadow:0 0 0 3px var(--brand-soft),0 6px 20px rgba(30,35,64,.06)}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}40%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}80%{transform:rotate(-6deg)}}
+@keyframes nudgeme{0%,100%{stroke-width:3}50%{stroke-width:5}}
+
+/* ---------- Fjöldi á disk ---------- */
+.plateline{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.pl{font-size:.84rem;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--out-soft)}
+.pl.in{background:var(--in-soft)} .pl.late{background:var(--late-soft)} .pl.kid{background:var(--kid-soft);color:var(--kid-ink)}
+.pl b{font-family:var(--display)}
+
+/* ---------- Tómir skjáir ---------- */
+.empty{text-align:center;color:var(--muted);font-weight:800;margin:12px 0 4px;font-size:1rem}
+.empty small{font-weight:700;font-size:.85rem}
+.dinner.empty{width:100%;border:2px dashed var(--line);background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.dinner.empty .plate{font-size:2.4rem;width:64px;height:64px;background:var(--bg)}
+
+/* ---------- Óskalisti: atkvæði, myndir, saga ---------- */
+.dpic{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.emo-big,.emo-sm,.tile .emo i,.dinner .plate{overflow:hidden}
+.votes{font-weight:800;color:var(--accent);white-space:nowrap;font-size:.95rem}
+.ptag.hot{background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent)}
+small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
+.newdish{display:flex;align-items:center;gap:12px;margin-top:10px}
+.newdish .wadd{flex:1;min-width:0}
+.newdish .emo-big{font-size:2.2rem;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--bg);flex:0 0 auto}
+.emopick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.emo-opt{width:42px;height:42px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:1.35rem;display:grid;place-items:center;cursor:pointer;padding:0}
+.emo-opt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.emo-opt.photo{border-style:dashed;border-color:var(--brand)}
+.hist{list-style:none;margin:6px 0 0;padding:0}
+.hist li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.hist b{flex:1;font-weight:800}
+
+/* ---------- Smá líf ---------- */
+.floaty{position:fixed;z-index:30;pointer-events:none;font-size:1.6rem;animation:floatup 1.1s ease-out both}
+@keyframes floatup{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1;transform:translateY(-14px) scale(1.15)}100%{transform:translateY(-90px) scale(.9);opacity:0}}
+.choice button.bump{animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(.9)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.floaty,.choice button.bump,.av .nb,.nudge-banner,.nudge-banner .bell,.seat.tap .ch{animation:none}}
