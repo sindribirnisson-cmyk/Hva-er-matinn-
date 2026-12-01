@@ -1,7 +1,7 @@
 // Service worker: geymir app-skelina svo appið opnast hratt og virkar þótt netið sé slæmt.
-const CACHE = "kvoldmatur-v4";
+const CACHE = "kvoldmatur-v5";
 const SHELL = [
-  "./", "./index.html", "./styles.css", "./app.js", "./data.js", "./avatar.js", "./config.js",
+  "./", "./index.html", "./styles.css", "./app.js", "./data.js", "./avatar.js", "./pets.js", "./history.js", "./config.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "./icons/apple-touch-icon.png", "./icons/favicon-64.png"
 ];

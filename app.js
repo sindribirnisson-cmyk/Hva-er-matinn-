@@ -1,5 +1,7 @@
 import { createStore, uid } from "./data.js";
 import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar } from "./avatar.js";
+import { PET_KINDS, PET_COLORS, PET_PATTERNS, petSVG, petLine } from "./pets.js";
+import { makeFakeHistory, mergeHistory } from "./history.js";
 
 /* ---------- Dagsetningar og texti ---------- */
 const WD = ["Sun","Mán","Þri","Mið","Fim","Fös","Lau"];
@@ -119,9 +121,41 @@ const THANKS = {
   late: ["Takk! Við geymum disk handa þér 🕖", "Ekkert mál, sjáumst á eftir 👋"],
   out:  ["Takk fyrir að láta vita 👍", "Allt í lagi, sjáumst næst 👋"]
 };
-const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨" };
+const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
+// Lítið, mjúkt hljóð (má slökkva í stillingum)
+let actx = null;
+function blip(kind) {
+  if (ls.get("km-sound", "1") !== "1") return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = kind === "party" ? [523, 659, 784, 1047] : kind === "out" ? [440, 392] : [660, 880];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.09;
+      o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.25);
+    });
+  } catch (e) {}
+}
+// Konfetti yfir allan skjáinn
+function confetti(n = 70) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols = ["#6C4DF6", "#13A26B", "#FF6B4A", "#FFC845", "#2F7DF6", "#FF7BB5"];
+  const box = document.createElement("div"); box.className = "confetti";
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("i");
+    c.style.left = Math.random() * 100 + "%"; c.style.background = cols[i % cols.length];
+    c.style.animationDelay = Math.random() * 0.6 + "s"; c.style.animationDuration = 1.6 + Math.random() * 1.4 + "s";
+    c.style.setProperty("--dx", (Math.random() * 160 - 80) + "px"); c.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+    if (i % 3 === 0) c.style.borderRadius = "50%";
+    box.appendChild(c);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 3600);
+}
 function celebrate(kind) {
+  blip(kind === "party" || kind === "cook" ? "party" : kind);
+  if (kind === "party") { confetti(); return; }
   const list = THANKS[kind];
   if (list) toast(list[Math.floor(Math.random() * list.length)]);
   const at = lastPress || { x: innerWidth / 2, y: innerHeight / 2 };
@@ -172,19 +206,59 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "week", "avatar", "stats"].includes(UI.view)) {
+    if (!["main", "table", "wish", "week", "avatar", "stats", "recap", "pet"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
     }
-    if (UI.view === "table" || UI.view === "avatar") return; // ekki trufla ritlana
+    if (UI.view === "table" || UI.view === "avatar" || UI.view === "pet") { loadHist(); return; } // ekki trufla ritlana
     render();
+    loadHist();
   } catch (e) {
     console.error(e);
     if (!D) { UI.view = "error"; UI.err = e.message || String(e); render(); }
   }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && store && UI.view === "main") reload(); });
+
+/* ---------- Saga (fyrir vikuna, tölur og samantekt) ---------- */
+// HIST = raunveruleg saga síðustu 35 daga. Ef "Sýna sýnisögu" er á bætist tilbúin saga við,
+// en bara í minninu: hún vistast hvergi og snertir ekki gögnin ykkar.
+const HIST_DAYS = 35;
+let HIST = null, histT = 0;
+const fakeOn = () => ls.get("km-fakehist", "0") === "1";
+const dayAgo = n => { const d = fromKey(TODAY); d.setDate(d.getDate() - n); return keyOf(d); };
+async function loadHist(force) {
+  if (!force && HIST && Date.now() - histT < 60000) return;
+  try { HIST = await store.loadHistory(dayAgo(HIST_DAYS), TODAY); histT = Date.now(); }
+  catch (e) { console.error(e); HIST = HIST || { entries: [], wishes: [], meta: [], ideas: [] }; }
+  if (!["table", "avatar", "pet"].includes(UI.view)) render();
+}
+let fakeCache = null;
+function history() {
+  const real = HIST || { entries: [], wishes: [], meta: [], ideas: [] };
+  // Dagurinn í dag kemur úr nýjustu gögnunum (svo tölurnar uppfærist strax)
+  const t = { entries: Object.values(D.entries).filter(e => e.date === TODAY && e.status), wishes: D.wishes.filter(w => w.date === TODAY && w.active), meta: D.meta[TODAY] ? [D.meta[TODAY]] : [] };
+  const R = {
+    entries: [...real.entries.filter(e => e.date !== TODAY), ...t.entries],
+    wishes: [...real.wishes.filter(w => w.date !== TODAY), ...t.wishes],
+    meta: [...real.meta.filter(m => m.date !== TODAY), ...t.meta],
+    ideas: [...real.ideas, ...D.ideas]
+  };
+  if (!fakeOn()) return R;
+  const key = TODAY + D.members.length + D.ideas.length;
+  if (!fakeCache || fakeCache.key !== key) fakeCache = { key, h: makeFakeHistory(D.members, D.ideas, TODAY, HIST_DAYS, slug) };
+  return mergeHistory(R, fakeCache.h);
+}
+const inRange = (H, from, to) => ({ ...H, entries: H.entries.filter(e => e.date >= from && e.date <= to), wishes: H.wishes.filter(w => w.date >= from && w.date <= to), meta: H.meta.filter(m => m.date >= from && m.date <= to) });
+// Mánudagur vikunnar sem dagurinn k er í
+const mondayOf = k => { const d = fromKey(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return keyOf(d); };
+const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+// Kvöld saman = a.m.k. tveir í mat. Telur kvöld, ekki óslitna röð: má missa kvöld án þess að neitt tapist.
+function togetherDays(H, from, to) {
+  const c = {}; H.entries.forEach(e => { if (e.date >= from && e.date <= to && isIn(e.status) && memberById(e.member_id) && memberById(e.member_id).kind !== "child") c[e.date] = (c[e.date] || 0) + 1; });
+  return new Set(Object.keys(c).filter(d => c[d] >= 2));
+}
 
 /* ---------- Teikning ---------- */
 function render() {
@@ -206,6 +280,8 @@ function render() {
     UI.view === "week"    ? weekHTML() :
     UI.view === "avatar"  ? avatarHTML() :
     UI.view === "stats"   ? statsHTML() :
+    UI.view === "recap"   ? recapHTML() :
+    UI.view === "pet"     ? petEditHTML() :
     mainHTML();
 
   if (fk) {
@@ -213,6 +289,7 @@ function render() {
     if (el) { el.focus(); try { if (ss != null) el.setSelectionRange(ss, se); } catch (e) {} }
   }
   if (scroll) { const w = document.querySelector(".wscroll"); if (w) w.scrollTop = scroll; }
+  checkAllDone(); checkWishWow();
 }
 
 /* ----- Byrjunarskjár ----- */
@@ -293,12 +370,19 @@ const adminId = () => { const ppl = D.members.filter(m => m.kind !== "child"); r
 const hasAdmin = () => true;
 const isAdminMe = () => !!UI.me && UI.me === adminId();
 // Fígúra ef hún er til, annars upphafsstafir.
-function avHTML(p, cls = "", inner = "") {
-  if (p && p.avatar) return `<span class="av fig ${cls}">${avatarSVG(p.avatar, 64)}${inner}</span>`;
-  return `<span class="av ${cls}">${esc(p ? p.initials : "?")}${inner}</span>`;
+// Allir fá fígúru. Ef hún hefur ekki verið búin til fær manneskjan sjálfgefna (alltaf þá sömu).
+const figOf = p => (p && p.avatar) || randomAvatar(p ? p.id : "x");
+// Kóróna í kvöld: sá sem fékk óskina sína uppfyllta
+function crownFor(id, k = UI.sel) {
+  const menu = (D.meta[k] || {}).menu; if (!menu) return false;
+  const idea = D.ideas.find(i => i.slug === slug(menu));
+  return !!idea && wantsOf(idea.id, k).includes(id);
+}
+function avHTML(p, cls = "", inner = "", mood) {
+  return `<span class="av fig ${cls}">${avatarSVG(figOf(p), 64, { crown: p && crownFor(p.id), mood })}${inner}</span>`;
 }
 function miniAv(p, me) {
-  return p.avatar ? `<i class="mini fig${me ? " me" : ""}" title="${esc(p.name)}">${avatarSVG(p.avatar, 22)}</i>` : `<i class="${me ? "me" : ""}">${esc(p.initials)}</i>`;
+  return `<i class="mini fig${me ? " me" : ""}" title="${esc(p.name)}">${avatarSVG(figOf(p), 22)}</i>`;
 }
 const ICON = {
   in:   `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
@@ -348,6 +432,7 @@ function mainHTML() {
 
   // Hetjan: stór tala og borðið
   const hero = `<section class="hero card" aria-live="polite">
+    ${allAnswered(k) ? `<div class="alldone">🎉 Allir búnir að svara!</div>` : ""}
     <div class="hrow">
       <h1>${heroTitle(k)}<span class="dot">.</span></h1>
       <div class="big"><b>${plates}</b><span>${plural(plates)}${kidTxt ? `<br><em>${esc(kidTxt)}</em>` : ""}</span></div>
@@ -362,6 +447,7 @@ function mainHTML() {
       ${sm.none.length ? `<span><i class="none"></i>${sm.none.length} ósvarað</span>` : ""}
     </div>
     ${(() => { const n = [...sm.in, ...sm.late, ...sm.out].filter(x => x.e.src === "plan").length; return n ? `<p class="plannote">${n} ${n === 1 ? "svar kemur" : "svör koma"} úr vikuplani og ${n === 1 ? "er óstaðfest" : "eru óstaðfest"}</p>` : ""; })()}
+    ${petsHTML(k, sm)}
   </section>`;
 
   // Hver ert þú?
@@ -377,7 +463,7 @@ function mainHTML() {
   const myNudge = e.src !== "day" ? nudgesFor(me.id, k).filter(n => !n.seen).at(-1) : null;
   const nudgeFrom = myNudge && memberById(myNudge.from_id);
   const mine = (myNudge ? `<div class="nudge-banner" role="status"><span class="bell">🔔</span><span><b>${esc(nudgeFrom ? nudgeFrom.name : "Einhver")} minnir þig á að svara</b><small>Ertu í mat ${whenTxt(k)}? Sent kl. ${hhmm(myNudge.created_at)}</small></span><button type="button" class="xbtn" data-act="nudgeok" aria-label="Loka">✕</button></div>` : "") + `<section class="card mycard${e.src === "none" ? " ask" : ""}">
-    <div class="hi"><button type="button" class="avbtn big" data-act="openavatar" aria-label="Breyta fígúrunni minni">${avHTML(me, "", me.avatar ? "" : `<i class="plus">+</i>`)}</button>
+    <div class="hi"><button type="button" class="avbtn big" data-act="openavatar" aria-label="Breyta fígúrunni minni">${avHTML(me, "", me.avatar ? "" : `<i class="plus">✎</i>`)}</button>
     <h2>Hæ ${esc(me.name)}! Ert þú í mat ${whenTxt(k)}?</h2></div>
     ${me.avatar ? "" : `<button type="button" class="linkbtn" data-act="openavatar" style="margin:0 0 8px">✨ Búðu til þína eigin fígúru</button>`}
     ${e.src === "plan" ? `<div class="planbox"><span><small>Samkvæmt vikuplani</small><b>${esc(planTxt)}</b></span><button type="button" class="btn sm" data-act="confirm" data-p="${me.id}">Staðfesta</button></div>
@@ -432,7 +518,7 @@ function mainHTML() {
       <div class="shead"><h2>Allir</h2>${sm.none.length ? `<span class="badge">${sm.none.length} ósvarað</span>` : `<span class="badge ok">Allir svarað</span>`}</div>
       <ul class="plist">${others.map(p => { const x = eff(p.id, k);
         return `<li class="prow2">
-          ${x.src !== "day" ? `<button type="button" class="avbtn" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á">${p.avatar ? avHTML(p, x.s + (x.src === "plan" ? " plan" : "") + " tap") : `<span class="av ${x.s}${x.src === "plan" ? " plan" : ""} tap">${x.s === "none" ? "?" : esc(p.initials)}</span>`}</button>` : avHTML(p, x.s)}
+          ${x.src !== "day" ? `<button type="button" class="avbtn" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á">${avHTML(p, x.s + (x.src === "plan" ? " plan" : "") + " tap")}</button>` : avHTML(p, x.s)}
           <span class="pn">${esc(p.name)}<small>${x.s === "none" ? "Hefur ekki svarað" : LBLLONG[x.s] + (x.s === "late" && x.t ? " kl. " + esc(x.t) : "") + (x.n ? " · " + esc(x.n) : "")}${x.src === "plan" ? ` <span class="ptag">plan</span>` : x.s !== "none" ? ` <span class="ptag ok">✓</span>` : ""}</small></span>
           ${segHTML("st", `data-p="${p.id}"`, x.s)}
         </li>`; }).join("")}</ul>
@@ -453,9 +539,10 @@ function mainHTML() {
 
   return headerHTML("Kvöldmatur", D.household.name)
     + (store.mode === "local" ? `<div class="banner"><b>Prufuhamur.</b> Breytingar vistast bara í þessum vafra.</div>` : "")
+    + recapBanner()
     + daysHTML(k) + dinnerHTML(k)
     + (admin ? hero + missing + mine : mine + hero)
-    + tiles + adminPart
+    + weekStreakHTML() + tiles + adminPart
     + (UI.settings ? settingsHTML() : "");
 }
 // Fjöldi á disk: það sem kokkurinn þarf að vita í einni línu.
@@ -563,12 +650,7 @@ function avatarHTML() {
 /* ----- Fjölskyldutölur ----- */
 // Allt jákvætt og í gríni: allir geta unnið titil, enginn er "verstur".
 const STAT_DAYS = 30;
-async function loadStats() {
-  const d = fromKey(TODAY); d.setDate(d.getDate() - (STAT_DAYS - 1));
-  try { UI.hist = await store.loadHistory(keyOf(d), TODAY); }
-  catch (e) { console.error(e); UI.hist = { error: true }; }
-  if (UI.view === "stats") render();
-}
+function loadStats() { loadHist(true); }
 function computeStats(H) {
   const ppl = persons(), ideaById = {}, bySlug = {};
   [...(H.ideas || []), ...D.ideas].forEach(i => { ideaById[i.id] = i; bySlug[i.slug] = i; });
@@ -617,15 +699,15 @@ function computeStats(H) {
   return { L, awards, together, plates, granted, topDish: topDish ? { idea: bySlug[topDish[0]] || { name: topDish[0] }, n: topDish[1] } : null };
 }
 function statsHTML() {
-  const H = UI.hist;
-  const head = subHeader("Fjölskyldutölur", "Síðustu " + STAT_DAYS + " dagar");
-  if (!H) return head + `<p class="loading" style="padding:20vh 0">Tel saman…</p>`;
-  if (H.error) return head + `<section class="card"><p class="empty">Náði ekki í tölurnar núna 😕</p></section>`;
+  const head = subHeader("Fjölskyldutölur", "Síðustu " + STAT_DAYS + " dagar") + fakeBanner();
+  if (!HIST && !fakeOn()) return head + `<p class="loading" style="padding:20vh 0">Tel saman…</p>`;
+  const H = inRange(history(), dayAgo(STAT_DAYS - 1), TODAY);
   const S = computeStats(H);
   if (!S.plates && !S.awards.length) return head + `<section class="card"><p class="empty">Engar tölur enn 📊<br><small>Þegar fjölskyldan hefur svarað í nokkra daga og óskað sér rétta birtast titlar og skemmtilegar tölur hér.</small></p></section>`;
   const me = S.L.find(x => x.p.id === UI.me);
+  const recapBtn = `<button type="button" class="recap-cta" data-act="openrecap"><span>📬</span><b>Samantekt vikunnar</b><small>Opna</small></button>`;
   const who = r => r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("");
-  return head + `
+  return head + recapBtn + `
   <section class="card fam">
     <div class="famgrid">
       <div><b>${S.together}</b><span>kvöld saman</span></div>
@@ -653,6 +735,164 @@ function statsHTML() {
   <p class="lede small" style="text-align:center">Tölurnar uppfærast jafnóðum. Hver nær næsta titli? 😉</p>`;
 }
 
+
+/* ----- Allir búnir! ----- */
+const allAnswered = k => persons().length > 0 && persons().every(p => eff(p.id, k).src === "day");
+const lastAll = {};
+// Kallað eftir hverja teikningu á aðalskjánum: fagnar þegar síðasti svarar
+function checkAllDone() {
+  if (UI.view !== "main" || !D) return;
+  const k = UI.sel, all = allAnswered(k);
+  if (lastAll[k] === false && all) partyAllDone();
+  lastAll[k] = all;
+}
+function partyAllDone() {
+  celebrate("party");
+  const o = document.createElement("div"); o.className = "bigcheer";
+  o.innerHTML = `<div><div class="cheer-avs">${persons().slice(0, 8).map(p => avatarSVG(figOf(p), 46, { mood: "happy" })).join("")}</div><b>Allir búnir að svara!</b><span>Borðið er klárt 🎉</span></div>`;
+  document.body.appendChild(o); setTimeout(() => o.classList.add("out"), 2600); setTimeout(() => o.remove(), 3200);
+  document.querySelector(".hero")?.classList.add("party");
+}
+
+/* ----- Óskin þín rættist! ----- */
+function checkWishWow() {
+  if (UI.view !== "main" || !D || !UI.me) return;
+  const k = UI.sel, menu = (D.meta[k] || {}).menu; if (!menu) return;
+  const idea = D.ideas.find(i => i.slug === slug(menu));
+  if (!idea || !wantsOf(idea.id, k).includes(UI.me)) return;
+  const key = "km-wow-" + k + "-" + idea.slug + "-" + UI.me;
+  if (ls.get(key) === "1") return;
+  ls.set(key, "1"); showWishWow(idea, k);
+}
+function showWishWow(idea, k) {
+  const me = memberById(UI.me), a = memberById(adminId());
+  const H = history(); let n = 0;
+  const menuOn = {}; H.meta.forEach(m => { if (m.menu) menuOn[m.date] = slug(m.menu); });
+  const ideaById = {}; H.ideas.forEach(i => ideaById[i.id] = i);
+  H.wishes.forEach(w => { if (w.member_id === UI.me && ideaById[w.idea_id] && menuOn[w.date] === ideaById[w.idea_id].slug) n++; });
+  n = Math.max(n, 1);
+  const o = document.createElement("div"); o.className = "wow"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Óskin þín rættist");
+  o.innerHTML = `<div class="wow-card">
+    <div class="wow-rays"></div>
+    <div class="wow-dish">${dishPic(idea)}</div>
+    <div class="wow-me">${avatarSVG(figOf(me), 96, { crown: true, mood: "happy" })}</div>
+    <h2>Óskin þín rættist!</h2>
+    <p>${a && a.id !== UI.me ? esc(a.name) + " eldar" : "Það er"} <b>${esc(idea.name)}</b> ${whenTxt(k)} 😋</p>
+    <p class="wow-n">⭐ Þetta er ${n}. óskin þín sem rætist</p>
+    <p class="wow-crown">👑 Þú berð kórónu í kvöld!</p>
+    <button type="button" class="btn">Jibbí! ❤️</button>
+  </div>`;
+  o.addEventListener("click", e => { if (e.target === o || e.target.closest("button")) { o.classList.add("out"); setTimeout(() => o.remove(), 300); } });
+  document.body.appendChild(o); confetti(90); blip("party");
+}
+
+/* ----- Vikan okkar: kvöld saman ----- */
+const WEEK_GOAL = 5;
+function weekStreakHTML() {
+  if (!HIST && !fakeOn()) return "";
+  const H = history(), mon = mondayOf(TODAY), days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+  const tog = togetherDays(H, mon, TODAY);
+  // Í kvöld telst með ef a.m.k. tveir hafa sagt Í mat
+  if (persons().filter(p => isIn(eff(p.id, TODAY).s)).length >= 2) tog.add(TODAY);
+  const n = tog.size;
+  // Besta vikan síðustu vikur (bara til að gleðjast yfir, aldrei til að skamma)
+  let bestW = 0; for (let w = 1; w <= 4; w++) { const m = addDays(mon, -7 * w); bestW = Math.max(bestW, togetherDays(H, m, addDays(m, 6)).size); }
+  const msg = n >= 7 ? "Öll kvöld vikunnar saman! Ótrúleg fjölskylda 🏆" : n >= WEEK_GOAL ? "Markmiði vikunnar náð! 🎉" : n === 0 ? "Ný vika, ný kvöld saman 🌱" : `${WEEK_GOAL - n} í viðbót og markmiðið næst ✨`;
+  return `<section class="card streak">
+    <div class="shead"><h2><span class="snum">${n}</span> ${n === 1 ? "kvöld" : "kvöld"} saman í þessari viku</h2></div>
+    <div class="sdays">${days.map(d => { const on = tog.has(d), fut = d > TODAY;
+      return `<div class="sday${on ? " on" : ""}${d === TODAY ? " today" : ""}${fut ? " fut" : ""}"><i>${on ? "🍽️" : ""}</i><span>${WD[fromKey(d).getDay()]}</span></div>`; }).join("")}</div>
+    <div class="sbar" role="progressbar" aria-valuemin="0" aria-valuemax="${WEEK_GOAL}" aria-valuenow="${Math.min(n, WEEK_GOAL)}"><i style="width:${Math.min(100, n / WEEK_GOAL * 100)}%"></i></div>
+    <p class="smsg">${msg}${bestW && n > bestW ? " Besta vikan ykkar hingað til!" : ""}</p>
+  </section>`;
+}
+
+/* ----- Gæludýrin ----- */
+const POTTI = { id: "potti", name: "Potti", kind: "pot" };
+function petsHTML(k, sm) {
+  const pets = (D.pets || []).length ? D.pets : [POTTI];
+  const st = { all: allAnswered(k), n: sm.in.length + sm.late.length, menu: (D.meta[k] || {}).menu || "" };
+  const mood = st.all ? "party" : st.n ? "happy" : "idle";
+  return `<div class="petzone ${mood}">
+    <div class="bubble">${esc(petLine(pets[0], st))}</div>
+    <div class="petrow">${pets.slice(0, 4).map((p, i) => `<button type="button" class="pet" data-act="${p.id === "potti" ? "addpet" : "editpet"}" data-id="${p.id}" style="animation-delay:${i * 0.15}s" aria-label="${esc(p.name)}">${petSVG(p, 66)}<small>${esc(p.name)}</small></button>`).join("")}</div>
+    ${!(D.pets || []).length ? `<button type="button" class="linkbtn small" data-act="addpet">🐾 Áttu gæludýr? Bættu því við</button>` : ""}
+  </div>`;
+}
+function petEditHTML() {
+  const P = UI.pet, isNew = !(D.pets || []).some(x => x.id === P.id);
+  return subHeader(isNew ? "Nýtt gæludýr" : P.name || "Gæludýr", "Fjölskyldumeðlimur með fjóra fætur (eða ugga)") + `
+  <section class="card avedit">
+    <div class="petbig">${petSVG(P, 170)}</div>
+    <input class="inp" data-k="petname" value="${esc(P.name)}" placeholder="Nafn, t.d. Snati" maxlength="24" aria-label="Nafn gæludýrs" style="text-align:center;max-width:260px">
+  </section>
+  <section class="card">
+    <h3 class="sm">Hvaða dýr?</h3>
+    <div class="avopts">${Object.entries(PET_KINDS).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${P.kind === k}" data-act="petset" data-f="kind" data-v="${k}">${petSVG({ ...P, kind: k }, 54)}<span>${v.label}</span></button>`).join("")}</div>
+    <h3 class="sm">Litur</h3>
+    <div class="avopts">${PET_COLORS.map(c => `<button type="button" class="avopt color" role="radio" aria-checked="${P.color === c}" data-act="petset" data-f="color" data-v="${c}" aria-label="Litur"><i class="swatch" style="background:${c}"></i></button>`).join("")}</div>
+    <h3 class="sm">Mynstur</h3>
+    <div class="chips">${Object.entries(PET_PATTERNS).map(([k, v]) => `<button type="button" class="chip" data-act="petset" data-f="pattern" data-v="${k}" aria-pressed="${(P.pattern || "none") === k}">${v}</button>`).join("")}</div>
+  </section>
+  <div class="actions">
+    <button class="btn" data-act="petsave">Vista</button>
+    <button class="btn ghost" data-act="back">Hætta við</button>
+    ${isNew ? "" : `<button class="btn ghost" data-act="petarchive">${UI.petDelAsk ? "Ýttu aftur til að fjarlægja" : "Fjarlægja"}</button>`}
+  </div>`;
+}
+
+/* ----- Samantekt vikunnar ----- */
+// Á sunnudegi er það vikan sem er að klárast, aðra daga síðasta heila vika.
+function recapWeek() {
+  const sun = fromKey(TODAY).getDay() === 0;
+  const mon = sun ? mondayOf(TODAY) : addDays(mondayOf(TODAY), -7);
+  return { mon, sun: addDays(mon, 6) };
+}
+function recapBanner() {
+  const W = recapWeek(), key = "km-recap-" + W.mon;
+  const isSun = fromKey(TODAY).getDay() === 0, isMon = fromKey(TODAY).getDay() === 1;
+  if (!(isSun || isMon) || ls.get(key) === "1") return "";
+  return `<button type="button" class="recap-banner" data-act="openrecap"><span class="rb-emo">📬</span><span><b>Samantekt vikunnar er komin!</b><small>Hver fékk titil? Hvað var vinsælast?</small></span><span class="rb-go">${ICON.go}</span></button>`;
+}
+function recapHTML() {
+  const W = recapWeek(), H = inRange(history(), W.mon, W.sun);
+  const S = computeStats(H), tog = togetherDays(H, W.mon, W.sun);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(W.mon, i));
+  const ideaById = {}; H.ideas.forEach(i => ideaById[i.id] = i);
+  const menuOn = {}; H.meta.forEach(m => { if (m.menu) menuOn[m.date] = m.menu; });
+  const granted = H.wishes.filter(w => ideaById[w.idea_id] && menuOn[w.date] && slug(menuOn[w.date]) === ideaById[w.idea_id].slug);
+  const pets = (D.pets || []).length ? D.pets : [POTTI];
+  const range = fmtDate(W.mon).replace(/\.\s.*$/, ".") + "–" + fmtDate(W.sun);
+  const empty = !H.entries.length && !H.meta.length;
+  return subHeader("Samantekt vikunnar", range) + fakeBanner() + (empty ? `<section class="card"><p class="empty">Engin saga fyrir þessa viku enn 📬<br><small>Kveiktu á „Sýna sýnisögu“ í stillingum til að sjá hvernig samantektin lítur út.</small></p></section>` : `
+  <section class="rc rc1">
+    <small>Vikan ykkar</small>
+    <h2>${esc(D.household.name)}</h2>
+    <div class="rc-avs">${persons().map(p => avatarSVG(figOf(p), 52, { mood: "happy" })).join("")}</div>
+    <p>${range}</p>
+  </section>
+  <section class="rc rc2">
+    <b class="rc-big">${tog.size}</b><span>kvöld saman</span>
+    <div class="sdays">${days.map(d => `<div class="sday${tog.has(d) ? " on" : ""}"><i>${tog.has(d) ? "🍽️" : ""}</i><span>${WD[fromKey(d).getDay()]}</span></div>`).join("")}</div>
+    <p>${tog.size >= WEEK_GOAL ? "Markmiðinu náð! 🎉" : tog.size ? "Hvert kvöld saman skiptir máli ❤️" : "Næsta vika verður góð 🌱"}</p>
+  </section>
+  ${S.topDish ? `<section class="rc rc3"><small>Réttur vikunnar</small><div class="rc-dish">${dishPic(S.topDish.idea)}</div><h2>${esc(S.topDish.idea.name)}</h2><p>Eldað ${S.topDish.n} ${S.topDish.n === 1 ? "sinni" : "sinnum"}</p></section>` : ""}
+  ${granted.length ? `<section class="rc rc4"><small>Óskir sem rættust</small><b class="rc-big">${granted.length}</b>
+    <ul class="rc-wishes">${granted.slice(0, 8).map(w => { const p = memberById(w.member_id), i = ideaById[w.idea_id]; return p ? `<li>${avatarSVG(figOf(p), 40, { crown: true })}<span><b>${esc(p.name)}</b> fékk ${esc(i.name)}</span><em>${WD[fromKey(w.date).getDay()]}</em></li>` : ""; }).join("")}</ul></section>` : ""}
+  ${S.awards.length ? `<h2 class="sec">Titlar vikunnar</h2><div class="awards">${S.awards.slice(0, 5).map(a => `<section class="award">
+    <span class="aw-emo">${a.emo}</span>
+    <div class="aw-main"><b class="aw-title">${a.title}</b><small>${a.sub}</small>
+      <div class="aw-whos">${a.r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("")}</div>
+      <span class="aw-txt">${esc(a.txt(a.r.v, a.r.who[0]))}</span></div></section>`).join("")}</div>` : ""}
+  <section class="rc rc5">
+    <div class="rc-pet">${petSVG(pets[0], 110)}</div>
+    <p><b>${esc(pets[0].name)}:</b> Takk fyrir vikuna! Sjáumst við borðið í næstu viku 🐾</p>
+  </section>`) + `<div class="actions"><button class="btn" data-act="back">Loka</button></div>`;
+}
+function fakeBanner() {
+  return fakeOn() ? `<div class="banner fake">🧪 <b>Sýnisaga er í gangi.</b> Tölurnar eru tilbúnar. <button type="button" class="linkbtn" data-act="fakeoff">Slökkva</button></div>` : "";
+}
+
 function segHTML(act, attrs, s) {
   return `<div class="seg" role="group">` + ["in", "late", "out"].map(v =>
     `<button type="button" data-act="${act}" ${attrs} data-s="${v}" aria-pressed="${s === v}">${LBL[v]}</button>`).join("") + `</div>`;
@@ -665,6 +905,17 @@ function settingsHTML() {
     <div class="chips" role="radiogroup" aria-label="Útlit">
       ${[["auto", "📱 Eins og síminn"], ["light", "☀️ Ljóst"], ["dark", "🌙 Dökkt"]].map(([v, l]) => `<button type="button" class="chip" role="radio" data-act="theme" data-v="${v}" aria-checked="${th === v}" aria-pressed="${th === v}">${l}</button>`).join("")}
     </div>
+    <h2 style="margin-top:22px">Hljóð</h2>
+    <div class="chips">${[["1", "🔈 Lítil hljóð"], ["0", "🔇 Ekkert hljóð"]].map(([v, l]) => `<button type="button" class="chip" data-act="sound" data-v="${v}" aria-pressed="${ls.get("km-sound", "1") === v}">${l}</button>`).join("")}</div>
+    <h2 style="margin-top:22px">Gæludýr</h2>
+    <p class="lede">Eigið þið gæludýr? Það fær sæti á forsíðunni og fagnar með ykkur.</p>
+    <div class="chips">${(D.pets || []).map(x => `<button type="button" class="chip petchip" data-act="editpet" data-id="${x.id}">${petSVG(x, 26)} ${esc(x.name)}</button>`).join("")}
+      <button type="button" class="chip" data-act="addpet">＋ Bæta við gæludýri</button></div>
+    <h2 style="margin-top:22px">Sýnisaga</h2>
+    <p class="lede">Sjáðu hvernig vikan, fjölskyldutölurnar og samantektin líta út eftir nokkrar vikur. Tilbúin saga bætist við í þessum síma, en ekkert af ykkar gögnum breytist eða hverfur.</p>
+    <button type="button" class="switch" role="switch" data-act="${fakeOn() ? "fakeoff" : "fakeon"}" aria-checked="${fakeOn()}"><i></i>Sýna sýnisögu</button>
+    <p class="lede small" style="margin-top:12px">Prófa fagnaðarstundirnar:</p>
+    <div class="chips"><button type="button" class="chip" data-act="demoall">🎉 Allir búnir</button><button type="button" class="chip" data-act="demowow">👑 Óskin þín rættist</button><button type="button" class="chip" data-act="openrecap">📬 Samantekt vikunnar</button></div>
     ${UI.me ? `<h2 style="margin-top:22px">Fígúran mín</h2>
     <button class="btn ghost" data-act="openavatar">✨ Breyta fígúrunni minni</button>` : ""}
     <h2 style="margin-top:22px">Bjóða fjölskyldunni</h2>
@@ -822,16 +1073,18 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const [cx, cy, e] = at(shape, t, CH), [px, py] = at(shape, t, -30), [nx, ny] = at(shape, t, NM);
     const anchor = e.nx > 0.45 ? "start" : e.nx < -0.45 ? "end" : "middle";
     const tw = p.name.length * 7.4 + 4;
-    grow(cx - 25, cy - 25, cx + 25, cy + 25);
+    grow(cx - 29, cy - 29, cx + 29, cy + 29);
     grow(anchor === "start" ? nx : anchor === "end" ? nx - tw : nx - tw / 2, ny - 10, anchor === "start" ? nx + tw : anchor === "end" ? nx : nx + tw / 2, ny + 10);
-    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18"/><circle class="dish-in" cx="${px}" cy="${py}" r="11"/></g>`;
+    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18"/><circle class="dish-in" cx="${px}" cy="${py}" r="11"/>${opts.food ? `<text class="food" x="${px}" y="${py}">${opts.food}</text>` : ""}</g>`;
     const tap = !opts.edit && opts.tap && opts.tap(p.id);
     const ed = opts.edit ? ` data-seat="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}. Dragðu eða notaðu örvatakka til að færa."`
       : tap ? ` data-act="nudge" data-id="${p.id}" tabindex="0" role="button" aria-label="Minna ${esc(p.name)} á að svara"` : "";
     const bell = !opts.edit && opts.nudged && s === "none" && opts.nudged(p.id) ? `<text class="bell" x="${cx + 17}" y="${cy - 15}">🔔</text>` : "";
     const drag = opts.drag === p.id ? " dragging" : "";
     const planCls = opts.plan && opts.plan(p.id) ? " plan" : "";
-    seats += `<g class="seat ${opts.edit ? "ed" : s}${planCls}${drag}${tap ? " tap" : ""}"${ed}>${opts.edit ? "" : `<title>${esc(p.name)}: ${LBL[s]}</title>`}<g class="${pop}">${opts.edit ? `<circle class="hit" cx="${cx}" cy="${cy}" r="34"/>` : ""}<circle class="ch" cx="${cx}" cy="${cy}" r="23"/><text class="ini" x="${cx}" y="${cy}">${s === "none" && !opts.edit ? "?" : esc(p.initials)}</text>${bell}</g><text class="nm" x="${nx}" y="${ny}" style="text-anchor:${anchor}">${esc(p.name)}</text></g>`;
+    seats += `<g class="seat ${opts.edit ? "ed" : s}${planCls}${drag}${tap ? " tap" : ""}"${ed}>${opts.edit ? "" : `<title>${esc(p.name)}: ${LBL[s]}</title>`}${opts.edit ? `<circle class="hit" cx="${cx}" cy="${cy}" r="34"/>` : ""}<circle class="ch" cx="${cx}" cy="${cy}" r="${opts.edit ? 26 : 27.5}"/>${
+      opts.edit || isIn(s) ? `<g class="sitter ${pop}">${avatarSVG(figOf(p), 50, { x: cx - 25, y: cy - 25, crown: !opts.edit && opts.crown && opts.crown(p.id), mood: pop ? "happy" : "" })}</g>`
+      : `<text class="ini" x="${cx}" y="${cy}">${s === "none" ? "?" : "💤"}</text>`}${s === "late" && !opts.edit ? `<g class="lateb"><circle cx="${cx + 18}" cy="${cy - 17}" r="9"/><text x="${cx + 18}" y="${cy - 16.5}">🕖</text></g>` : ""}${bell}<text class="nm" x="${nx}" y="${ny}" style="text-anchor:${anchor}">${esc(p.name)}</text></g>`;
   });
 
   kidList.forEach(c => {
@@ -842,7 +1095,7 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const [cx, cy] = at(shape, t, CH + 4), [px, py] = at(shape, t, -18);
     grow(cx - 16, cy - 16, cx + 16, cy + 16);
     if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish" cx="${px}" cy="${py}" r="10"/></g>`;
-    seats += `<g class="seat kid"><title>${esc(c.name)}</title><g class="${pop}"><circle class="ch" cx="${cx}" cy="${cy}" r="14"/><text class="ini" x="${cx}" y="${cy}">${esc(c.initials)}</text></g></g>`;
+    seats += `<g class="seat kid"><title>${esc(c.name)}</title><g class="sitter ${pop}"><circle class="ch" cx="${cx}" cy="${cy}" r="16"/>${avatarSVG(figOf(c), 30, { x: cx - 15, y: cy - 15 })}</g></g>`;
   });
 
   const S = SHAPES[shape], hw = S.kind === "ell" ? S.rx : S.w / 2, hh = S.kind === "ell" ? S.ry : S.h / 2;
@@ -862,6 +1115,8 @@ function tableSVG(k, previewMembers, canNudge) {
   const fresh = preview || prevSeats.day !== k;
   const r = tableInner(shape, ppl, kidList, pos, status, c => preview || kidIn(c, k), { fresh, prev: prevSeats.st, wood, plan: id => !preview && eff(id, k).src === "plan",
     tap: canNudge && !preview ? id => id !== UI.me && eff(id, k).src !== "day" : null,
+    crown: !preview ? id => crownFor(id, k) : null,
+    food: !preview && (D.meta[k] || {}).menu ? dishEmoji(D.meta[k].menu) : "",
     nudged: !preview ? id => !!lastNudge(id, k) : null });
   if (!preview) prevSeats = { day: k, st: r.st };
   const label = preview ? "Sýnishorn af borðinu" :
@@ -1241,7 +1496,33 @@ app.addEventListener("click", async ev => {
       write("av:" + mid, d => { const m = d.members.find(x => x.id === mid); if (m) m.avatar = av; }, () => store.setAvatar(mid, av));
       UI.view = "main"; render(); toast("Flott fígúra! ✨"); lastPress = null; celebrate("avatar"); return;
     }
-    case "openstats": UI.view = "stats"; UI.hist = null; render(); loadStats(); return;
+    case "openstats": UI.view = "stats"; render(); loadStats(); return;
+    case "openrecap": ls.set("km-recap-" + recapWeek().mon, "1"); UI.settings = false; UI.view = "recap"; render(); loadHist(true); return;
+    case "sound": ls.set("km-sound", b.dataset.v); render(); if (b.dataset.v === "1") blip("in"); return;
+    case "fakeon": case "fakeoff": ls.set("km-fakehist", act === "fakeon" ? "1" : "0"); fakeCache = null; render();
+      toast(act === "fakeon" ? "Sýnisaga komin á 🧪" : "Sýnisaga slökkt"); return;
+    case "demoall": UI.settings = false; UI.view = "main"; render(); partyAllDone(); return;
+    case "demowow": {
+      if (!UI.me) { toast("Veldu fyrst hver þú ert."); return; }
+      const menu = (D.meta[UI.sel] || {}).menu, idea = (menu && D.ideas.find(i => i.slug === slug(menu))) || D.ideas[0] || { name: "Pizza", slug: "pizza" };
+      UI.settings = false; UI.view = "main"; render(); showWishWow(idea, UI.sel); return;
+    }
+    case "addpet": UI.pet = { id: uid(), household_id: D.household.id, name: "", kind: "dog", color: PET_COLORS[2], pattern: "none", archived: false };
+      UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return;
+    case "editpet": { const x = (D.pets || []).find(y => y.id === id); if (!x) return; UI.pet = { ...x }; UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return; }
+    case "petset": UI.pet[b.dataset.f] = b.dataset.v; render(); return;
+    case "petsave": {
+      const P = { ...UI.pet, name: (UI.pet.name || "").trim() };
+      if (!P.name) { toast("Gefðu gæludýrinu nafn 🐾"); return; }
+      write("pet:" + P.id, d => { d.pets = (d.pets || []).filter(x => x.id !== P.id); d.pets.push({ ...P }); }, () => store.upsertPet(P));
+      UI.view = "main"; render(); toast(P.name + " er komið á forsíðuna 🐾"); lastPress = null; celebrate("pet"); return;
+    }
+    case "petarchive": {
+      if (!UI.petDelAsk) { UI.petDelAsk = true; render(); return; }
+      const P = { ...UI.pet, archived: true };
+      write("pet:" + P.id, d => { d.pets = (d.pets || []).filter(x => x.id !== P.id); }, () => store.upsertPet(P));
+      UI.view = "main"; render(); return;
+    }
     case "nudgeall": { const n = missingList(UI.sel).filter(x => sendNudge(x.p.id, true)).length;
       toast(n ? "🔔 Áminning send til " + n + (n === 1 ? " manneskju" : " manns") : "Þú varst að minna alla 🙂"); if (n) celebrate("nudge"); render(); return; }
     case "nudgeok": markNudgesSeen(UI.me, UI.sel); render(); return;
@@ -1331,6 +1612,7 @@ app.addEventListener("input", ev => {
   if (k === "hname") { UI.setup.name = v; return; }
   if (k.startsWith("mname:")) { UI.setup.members.find(m => m.id === k.slice(6)).name = v; render(); return; }
   if (k === "newidea") { UI.newIdea = v; render(); return; }
+  if (k === "petname") { UI.pet.name = v; return; }
   if (k === "menu") setMeta(UI.sel, { menu: v }, 700);
   else if (k === "mtime") setMeta(UI.sel, { dinner_time: v }, 400);
   else {

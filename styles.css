@@ -490,3 +490,138 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .aw-who .av{width:30px;height:30px;font-size:.72rem}
 .aw-txt{font-weight:700;font-size:.88rem;color:var(--brand)}
 .mine-stats .hi .av{width:44px;height:44px}
+
+/* ======================================================
+   Fjör: fígúrur við borðið, gæludýr, vikan, samantekt
+   ====================================================== */
+/* Fígúrur sitja við borðið */
+.seat .sitter{transform-box:fill-box;transform-origin:50% 100%}
+.seat .sitter.pop{animation:sitdown .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes sitdown{0%{transform:translateY(-34px) scale(.6);opacity:0}55%{transform:translateY(4px) scale(1.06,.94);opacity:1}75%{transform:translateY(-3px) scale(.98,1.03)}100%{transform:none}}
+.seat.in .ch{fill:var(--in);stroke:var(--surface);stroke-width:2}
+.seat.late .ch{fill:var(--late);stroke:var(--surface);stroke-width:2}
+.seat.plan .sitter{opacity:.55}
+.seat.plan .ch{fill-opacity:.35;stroke-dasharray:4 3}
+.seat.out .ini{font-size:15px}
+.seat.ed .ch{fill:var(--brand)}
+.seat .lateb circle{fill:var(--surface);stroke:var(--late);stroke-width:2}
+.seat .lateb text{font-size:11px;font-family:system-ui;dominant-baseline:central;text-anchor:middle}
+.dish+.dish-in+.food,.food{font-size:15px;text-anchor:middle;dominant-baseline:central;font-family:system-ui}
+.hero.party .seat .sitter{animation:wiggle .5s ease-in-out 3}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) translateY(-2px)}75%{transform:rotate(6deg) translateY(-2px)}}
+.alldone{display:inline-block;background:linear-gradient(90deg,var(--in),#3CCB8F);color:#fff;font-weight:800;border-radius:999px;padding:5px 14px;font-size:.9rem;margin-bottom:8px;animation:rise .4s ease-out both}
+
+/* Konfetti og stór fögnuður */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 2s ease-in forwards}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+.bigcheer{position:fixed;inset:0;z-index:55;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(19,162,107,.18),transparent 70%);animation:fadein .3s ease-out}
+.bigcheer > div{background:var(--surface);border-radius:28px;padding:20px 24px;text-align:center;box-shadow:0 20px 60px rgba(30,35,64,.25);animation:popin .5s cubic-bezier(.3,1.5,.5,1)}
+.bigcheer b{display:block;font:800 1.6rem/1.1 var(--display);margin-top:10px}
+.bigcheer span{color:var(--muted);font-weight:700}
+.cheer-avs{display:flex;justify-content:center}
+.cheer-avs .fig{margin:0 -5px;border-radius:50%;box-shadow:0 0 0 3px var(--surface);animation:hop .6s ease-in-out infinite alternate}
+.cheer-avs .fig:nth-child(2n){animation-delay:.2s}
+.bigcheer.out,.wow.out{opacity:0;transition:opacity .3s}
+@keyframes fadein{from{opacity:0}}
+@keyframes popin{0%{transform:scale(.5);opacity:0}100%{transform:none;opacity:1}}
+@keyframes hop{to{transform:translateY(-8px)}}
+
+/* Óskin þín rættist! */
+.wow{position:fixed;inset:0;z-index:50;background:rgba(30,35,64,.55);display:grid;place-items:center;padding:16px;animation:fadein .3s ease-out}
+.wow-card{position:relative;overflow:hidden;width:min(360px,100%);background:linear-gradient(170deg,#FFF6D6,#FFE3DC 60%,#F1ECFF);color:#1B1E33;border-radius:32px;padding:26px 20px 22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:popin .55s cubic-bezier(.3,1.5,.5,1)}
+.wow-rays{position:absolute;left:50%;top:90px;width:560px;height:560px;margin:-280px 0 0 -280px;background:repeating-conic-gradient(rgba(255,200,69,.28) 0 10deg,transparent 10deg 20deg);animation:spin 18s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+.wow-dish{position:relative;width:120px;height:120px;margin:0 auto;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:4.6rem;box-shadow:0 0 0 8px rgba(255,255,255,.6),0 12px 30px rgba(30,35,64,.18);animation:serve .8s cubic-bezier(.3,1.5,.5,1) both;overflow:hidden}
+.wow-me{position:relative;margin:-26px auto 0;width:96px;animation:hop .5s .6s ease-in-out 4 alternate}
+.wow-me .fig{border-radius:50%;box-shadow:0 0 0 4px #fff}
+.wow h2{position:relative;font:800 2rem/1.05 var(--display);margin:12px 0 6px;color:#E0452A;letter-spacing:-.02em}
+.wow p{position:relative;margin:4px 0;font-weight:700}
+.wow .wow-n{display:inline-block;background:#fff;border-radius:999px;padding:5px 12px;font-size:.9rem;margin-top:8px}
+.wow .wow-crown{font-size:.9rem;color:#8A6A00}
+.wow .btn{position:relative;margin-top:14px;min-width:160px}
+
+/* Gæludýrin */
+.petzone{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px}
+.bubble{position:relative;background:var(--bg);border-radius:16px;padding:8px 14px;font-weight:700;font-size:.88rem;max-width:90%;text-align:center}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--bg);border-bottom:0}
+.petrow{display:flex;gap:6px;justify-content:center;align-items:flex-end}
+.pet{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-weight:800;font-size:.72rem;transform-origin:50% 100%}
+.pet small{margin-top:-4px}
+.petzone.happy .pet{animation:petbob 2.2s ease-in-out infinite}
+.petzone.party .pet{animation:petparty .5s ease-in-out infinite alternate}
+@keyframes petbob{0%,100%{transform:none}50%{transform:translateY(-4px) scale(1.02,.98)}}
+@keyframes petparty{0%{transform:translateY(0) rotate(-6deg)}100%{transform:translateY(-10px) rotate(6deg)}}
+.pet-svg .peye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+.pet-svg .ptail{transform-box:fill-box;transform-origin:0 100%;animation:wag 1s ease-in-out infinite alternate}
+@keyframes wag{to{transform:rotate(12deg)}}
+.pet-svg .plid{transform-box:fill-box;transform-origin:center bottom;animation:lid 2.6s ease-in-out infinite}
+@keyframes lid{0%,80%,100%{transform:none}86%{transform:translateY(-5px) rotate(-4deg)}92%{transform:translateY(-2px) rotate(3deg)}}
+.pet-svg .psteam path{animation:steam 2.4s ease-in-out infinite}
+.pet-svg .psteam path:nth-child(2){animation-delay:.6s} .pet-svg .psteam path:nth-child(3){animation-delay:1.2s}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.pet-svg .pswim{animation:swim 3s ease-in-out infinite}
+@keyframes swim{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px) translateY(-2px)}}
+.petbig .pet-svg{display:block}
+.petchip{display:inline-flex;align-items:center;gap:4px;padding:3px 11px 3px 5px}
+.linkbtn.small{font-size:.82rem;padding-top:2px}
+
+/* Vikan okkar: kvöld saman */
+.streak h2{font-size:1.15rem;margin:0}
+.snum{display:inline-grid;place-items:center;min-width:38px;height:38px;border-radius:12px;background:var(--brand);color:#fff;font:800 1.3rem var(--display);margin-right:4px;vertical-align:middle}
+.sdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0 10px}
+.sday{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sday i{width:100%;max-width:40px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:1.05rem;background:var(--bg);border:2px solid var(--line)}
+.sday.on i{background:var(--in-soft);border-color:var(--in);animation:popin .4s ease-out both}
+.sday.today i{border-color:var(--brand);border-style:dashed}
+.sday.today.on i{border-style:solid}
+.sday.fut i{opacity:.5}
+.sday span{font-size:.72rem;font-weight:800;color:var(--muted)}
+.sbar{height:10px;border-radius:999px;background:var(--bg);overflow:hidden}
+.sbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--in),var(--sun));transition:width .6s}
+.smsg{margin:8px 0 0;font-weight:800;font-size:.92rem;color:var(--ink)}
+
+/* Samantekt vikunnar */
+.recap-banner,.recap-cta{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:22px;padding:14px 16px;margin-bottom:14px;cursor:pointer;text-align:left;font:inherit;color:#1B1E33;background:linear-gradient(110deg,#FFE7A6,#FFD0C2);box-shadow:0 8px 24px rgba(255,107,74,.18);animation:rise .4s ease-out both}
+.rb-emo,.recap-cta > span{font-size:2rem;animation:hop .7s ease-in-out infinite alternate}
+.recap-banner b,.recap-cta b{display:block;font:800 1.05rem/1.2 var(--display)}
+.recap-banner small{font-weight:700;font-size:.82rem;opacity:.8}
+.recap-banner > span:nth-child(2){flex:1}
+.recap-cta small{margin-left:auto;font-weight:800}
+.rc{border-radius:28px;padding:22px 18px;margin-bottom:12px;text-align:center;color:#1B1E33;animation:rise .5s ease-out both}
+.rc small{font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.74rem;opacity:.7}
+.rc h2{font:800 1.8rem/1.1 var(--display);margin:6px 0;letter-spacing:-.02em}
+.rc p{margin:6px 0 0;font-weight:700}
+.rc-big{display:block;font:800 4rem/1 var(--display);letter-spacing:-.04em}
+.rc1{background:linear-gradient(150deg,#EEEAFF,#DCD3FF);}
+.rc2{background:linear-gradient(150deg,#DDF5EA,#BFEBD6);animation-delay:.08s}
+.rc2 .sday i{background:rgba(255,255,255,.6);border-color:transparent}
+.rc2 .sday.on i{background:#fff;border-color:#13A26B}
+.rc2 .sday span{color:#1B1E33}
+.rc3{background:linear-gradient(150deg,#FFF3C4,#FFE0A3);animation-delay:.16s}
+.rc4{background:linear-gradient(150deg,#FFE3DC,#FFC9BB);animation-delay:.24s}
+.rc5{background:linear-gradient(150deg,#E3EEFF,#CFE0FF);display:flex;align-items:center;gap:12px;text-align:left}
+.rc-avs{display:flex;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.rc-avs .fig{margin:0 -4px;border-radius:50%;box-shadow:0 0 0 3px #fff}
+.rc-dish{width:110px;height:110px;margin:10px auto 0;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:4rem;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.rc-wishes{list-style:none;padding:0;margin:12px 0 0;text-align:left}
+.rc-wishes li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.65);border-radius:16px;padding:6px 10px 6px 6px;margin-top:6px}
+.rc-wishes li .fig{border-radius:50%;flex:0 0 auto}
+.rc-wishes li span{flex:1}
+.rc-wishes em{font-style:normal;font-weight:800;font-size:.78rem;opacity:.7}
+.rc-pet{flex:0 0 auto}
+
+/* Rofi */
+.switch{display:inline-flex;align-items:center;gap:10px;border:0;background:none;font-weight:800;cursor:pointer;padding:4px 0}
+.switch i{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch[aria-checked="true"] i{background:var(--in)}
+.switch[aria-checked="true"] i::after{transform:translateX(20px)}
+.banner.fake{background:var(--late-soft);color:var(--ink)}
+.banner.fake .linkbtn{padding:0;margin-left:4px}
+
+@media (prefers-reduced-motion:reduce){
+  .seat .sitter.pop,.hero.party .seat .sitter,.cheer-avs .fig,.wow-rays,.wow-me,.petzone .pet,.pet-svg *,.rb-emo,.recap-cta > span{animation:none!important}
+}
+@media (max-width:440px){.stats-tile small{display:none}}
