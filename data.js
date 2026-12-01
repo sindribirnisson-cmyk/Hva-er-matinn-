@@ -78,6 +78,7 @@ function localStore() {
     async setAvatar(id, av) { const m = mem.members.find(x => x.id === id); if (m) { m.avatar = av; save(); } },
     // Gæludýr fjölskyldunnar. Aldrei eytt, bara merkt archived.
     async upsertPet(p) { (mem.pets ||= {})[p.id] = { ...p }; save(); },
+    async setMascot(m) { mem.household.mascot = m; save(); },
     async upsertRoutine(r) { mem.routines[r.member_id + "_" + r.weekday] = { ...r }; save(); },
     async upsertMeta(m) { mem.meta[m.date] = { ...m }; save(); },
     async insertIdea(i) { mem.ideas[i.id] = { last_cooked: null, archived: false, ...i }; save(); },
@@ -191,6 +192,8 @@ async function supabaseStore() {
     // Þarf supabase/005_figurur.sql (dálkurinn avatar).
     async setAvatar(id, av) { ok(await sb.from("members").update({ avatar: av }).eq("id", id)); },
     async upsertPet(p) { ok(await sb.from("pets").upsert(p)); },
+    // Þarf supabase/007_tegundir_og_lukkufigura.sql
+    async setMascot(m) { const { error } = await sb.rpc("set_mascot", { p_household: hid, p_mascot: m }); if (error) throw error; },
     // Þarf supabase/004_aminningar_og_rettir.sql. Seinna sendir Supabase-fall (Edge Function)
     // alvöru tilkynningu í símann þegar ný lína kemur í nudges-töfluna; appið sjálft breytist ekki.
     async sendNudge(n) { ok(await sb.from("nudges").insert(n)); },

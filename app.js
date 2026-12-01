@@ -1,6 +1,6 @@
 import { createStore, uid } from "./data.js";
 import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar } from "./avatar.js";
-import { PET_KINDS, PET_COLORS, PET_PATTERNS, petSVG, petLine } from "./pets.js";
+import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, MASCOT_NAMES, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
 
 /* ---------- Dagsetningar og texti ---------- */
@@ -378,8 +378,8 @@ function crownFor(id, k = UI.sel) {
   const idea = D.ideas.find(i => i.slug === slug(menu));
   return !!idea && wantsOf(idea.id, k).includes(id);
 }
-function avHTML(p, cls = "", inner = "", mood) {
-  return `<span class="av fig ${cls}">${avatarSVG(figOf(p), 64, { crown: p && crownFor(p.id), mood })}${inner}</span>`;
+function avHTML(p, cls = "", inner = "", mood, anim) {
+  return `<span class="av fig ${cls}">${avatarSVG(figOf(p), 64, { crown: p && crownFor(p.id), mood, anim })}${inner}</span>`;
 }
 function miniAv(p, me) {
   return `<i class="mini fig${me ? " me" : ""}" title="${esc(p.name)}">${avatarSVG(figOf(p), 22)}</i>`;
@@ -391,6 +391,8 @@ const ICON = {
   back: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`,
   go:   `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`
 };
+// Þægilegt tímaval fyrir kvöldmatinn: pikkað, ekkert skrun
+const DINNER_TIMES = ["17:00", "17:15", "17:30", "17:45", "18:00", "18:15", "18:30", "18:45", "19:00", "19:15", "19:30", "19:45", "20:00", "20:15", "20:30", "20:45"];
 const TIMES = ["17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"];
 const NOTES = ["Æfing", "Vinna", "Skóli", "Hjá vini"];
 
@@ -463,7 +465,7 @@ function mainHTML() {
   const myNudge = e.src !== "day" ? nudgesFor(me.id, k).filter(n => !n.seen).at(-1) : null;
   const nudgeFrom = myNudge && memberById(myNudge.from_id);
   const mine = (myNudge ? `<div class="nudge-banner" role="status"><span class="bell">🔔</span><span><b>${esc(nudgeFrom ? nudgeFrom.name : "Einhver")} minnir þig á að svara</b><small>Ertu í mat ${whenTxt(k)}? Sent kl. ${hhmm(myNudge.created_at)}</small></span><button type="button" class="xbtn" data-act="nudgeok" aria-label="Loka">✕</button></div>` : "") + `<section class="card mycard${e.src === "none" ? " ask" : ""}">
-    <div class="hi"><button type="button" class="avbtn big" data-act="openavatar" aria-label="Breyta fígúrunni minni">${avHTML(me, "", me.avatar ? "" : `<i class="plus">✎</i>`)}</button>
+    <div class="hi"><button type="button" class="avbtn big" data-act="openavatar" aria-label="Breyta fígúrunni minni">${avHTML(me, "", me.avatar ? "" : `<i class="plus">✎</i>`, "", true)}</button>
     <h2>Hæ ${esc(me.name)}! Ert þú í mat ${whenTxt(k)}?</h2></div>
     ${me.avatar ? "" : `<button type="button" class="linkbtn" data-act="openavatar" style="margin:0 0 8px">✨ Búðu til þína eigin fígúru</button>`}
     ${e.src === "plan" ? `<div class="planbox"><span><small>Samkvæmt vikuplani</small><b>${esc(planTxt)}</b></span><button type="button" class="btn sm" data-act="confirm" data-p="${me.id}">Staðfesta</button></div>
@@ -525,10 +527,11 @@ function mainHTML() {
     </section>
     <section class="card">
       <h2>Kvöldið</h2>
-      <div class="meta">
-        <div class="field"><label for="menu">Í matinn</label><input id="menu" class="inp" type="text" data-k="menu" placeholder="t.d. fiskur og kartöflur" value="${esc(meta.menu)}" autocomplete="off"></div>
-        <div class="field"><label for="mtime">Matur kl.</label><input id="mtime" class="inp" type="time" step="300" data-k="mtime" value="${esc(meta.dinner_time)}"></div>
-      </div>
+      <div class="field"><label for="menu">Í matinn</label><input id="menu" class="inp" type="text" data-k="menu" placeholder="t.d. fiskur og kartöflur" value="${esc(meta.menu)}" autocomplete="off"></div>
+      <p class="sublabel">Matur kl. ${meta.dinner_time ? `<b class="tpick-cur">${esc(meta.dinner_time)}</b>` : ""}</p>
+      <div class="tgrid" role="radiogroup" aria-label="Matur kl.">${DINNER_TIMES.map(t => `<button type="button" class="tchip${t.endsWith(":00") ? " hour" : ""}" role="radio" data-act="dtime" data-t="${t}" aria-checked="${meta.dinner_time === t}" aria-pressed="${meta.dinner_time === t}">${t}</button>`).join("")}</div>
+      ${meta.dinner_time ? `<button type="button" class="linkbtn" data-act="dtime" data-t="">Hreinsa tíma</button>` : ""}
+      <div style="height:18px"></div>
       <div class="actions">
         <button class="btn ghost" type="button" data-act="copy">Afrita skilaboð fyrir hópinn</button>
         ${UI.copyMsg ? `<span class="copied">${esc(UI.copyMsg)}</span>` : ""}
@@ -622,10 +625,11 @@ function weekHTML() {
 }
 
 /* ----- Fígúran mín ----- */
-const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["mouth", "Munnur"], ["acc", "Aukahlutur"], ["shirt", "Bolur"], ["bg", "Bakgrunnur"]];
+const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["eyeColor", "Augnlitur"], ["brows", "Augabrúnir"], ["nose", "Nef"], ["mouth", "Munnur"], ["cheeks", "Kinnar"], ["beard", "Skegg"], ["glasses", "Gleraugu"], ["hat", "Höfuðföt"], ["extra", "Skraut"], ["outfit", "Föt"], ["shirt", "Fatalitur"], ["bg", "Bakgrunnur"], ["bgPattern", "Mynstur"]];
+const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
-  const colorTab = ["hairColor", "skin", "shirt", "bg"].includes(t);
+  const colorTab = AV_COLOR_TABS.includes(t);
   const opts = AV[t].map((v, i) => {
     const val = colorTab ? i : v, on = a[t] === val;
     const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : avatarSVG({ ...a, [t]: v }, 56);
@@ -634,8 +638,9 @@ function avatarHTML() {
   }).join("");
   return subHeader("Fígúran mín", me ? me.name : "") + `
   <section class="card avedit">
-    <div class="avbig">${avatarSVG(a, 168)}</div>
-    <button type="button" class="btn ghost sm" data-act="avrand">🎲 Koma mér á óvart</button>
+    <div class="avbig">${avatarSVG(a, 168, { anim: true })}</div>
+    <div class="avrow"><button type="button" class="btn ghost sm" data-act="avrand">🎲 Koma mér á óvart</button><button type="button" class="btn ghost sm" data-act="avrand" data-wild="1">🤪 Brjálað</button></div>
+    <p class="lede small">${AV_TABS.length} flokkar og yfir 200 valmöguleikar. Prófaðu þig áfram!</p>
   </section>
   <nav class="avtabs" role="tablist" aria-label="Hvað viltu breyta?">
     ${AV_TABS.map(([k, l]) => `<button type="button" role="tab" class="chip" data-act="avtab" data-t="${k}" aria-selected="${t === k}" aria-pressed="${t === k}">${l}</button>`).join("")}
@@ -775,7 +780,7 @@ function showWishWow(idea, k) {
   o.innerHTML = `<div class="wow-card">
     <div class="wow-rays"></div>
     <div class="wow-dish">${dishPic(idea)}</div>
-    <div class="wow-me">${avatarSVG(figOf(me), 96, { crown: true, mood: "happy" })}</div>
+    <div class="wow-me">${avatarSVG(figOf(me), 96, { crown: true, mood: "happy", anim: true })}</div>
     <h2>Óskin þín rættist!</h2>
     <p>${a && a.id !== UI.me ? esc(a.name) + " eldar" : "Það er"} <b>${esc(idea.name)}</b> ${whenTxt(k)} 😋</p>
     <p class="wow-n">⭐ Þetta er ${n}. óskin þín sem rætist</p>
@@ -808,15 +813,37 @@ function weekStreakHTML() {
 }
 
 /* ----- Gæludýrin ----- */
-const POTTI = { id: "potti", name: "Potti", kind: "pot" };
+// Lukkufígúra: fjölskyldur án gæludýrs fá sinn eigin karakter. Hann má stokka upp með 🎲.
+function hashNum(t) { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function mascotOf() {
+  const h = D.household || {}, m = h.mascot;
+  if (m && m.av) return { id: "mascot", kind: "mascot", name: m.name || "Lúlli", av: m.av };
+  return { id: "mascot", kind: "mascot", name: MASCOT_NAMES[hashNum(h.id || "x") % MASCOT_NAMES.length], av: randomAvatar("mascot-" + (h.id || "x"), true) };
+}
+function newMascot() {
+  const old = mascotOf();
+  let name = old.name; while (name === old.name) name = MASCOT_NAMES[Math.floor(Math.random() * MASCOT_NAMES.length)];
+  return { name, av: randomAvatar(null, true) };
+}
+const livePets = () => (D.pets || []).filter(p => !p.archived);
+// Hver talar í dag? Dýrin skiptast á, eitt á dag.
+const talker = (pets, k) => pets[hashNum(k) % pets.length];
 function petsHTML(k, sm) {
-  const pets = (D.pets || []).length ? D.pets : [POTTI];
+  const pets = livePets();
   const st = { all: allAnswered(k), n: sm.in.length + sm.late.length, menu: (D.meta[k] || {}).menu || "" };
   const mood = st.all ? "party" : st.n ? "happy" : "idle";
+  if (!pets.length) {
+    const M = mascotOf();
+    return `<div class="petzone ${mood}">
+    <div class="bubble">${esc(petLine(M, st))}</div>
+    <div class="petrow"><button type="button" class="pet mascot" data-act="mascotrand" aria-label="${esc(M.name)}: ýttu til að fá nýjan karakter">${avatarSVG(M.av, 70, { anim: true, mood: st.all ? "happy" : "" })}<small>${esc(M.name)}</small></button></div>
+    <div class="petlinks"><button type="button" class="linkbtn small" data-act="mascotrand">🎲 Nýr karakter</button><button type="button" class="linkbtn small" data-act="addpet">🐾 Áttu gæludýr?</button></div>
+  </div>`;
+  }
+  const t = talker(pets, k);
   return `<div class="petzone ${mood}">
-    <div class="bubble">${esc(petLine(pets[0], st))}</div>
-    <div class="petrow">${pets.slice(0, 4).map((p, i) => `<button type="button" class="pet" data-act="${p.id === "potti" ? "addpet" : "editpet"}" data-id="${p.id}" style="animation-delay:${i * 0.15}s" aria-label="${esc(p.name)}">${petSVG(p, 66)}<small>${esc(p.name)}</small></button>`).join("")}</div>
-    ${!(D.pets || []).length ? `<button type="button" class="linkbtn small" data-act="addpet">🐾 Áttu gæludýr? Bættu því við</button>` : ""}
+    <div class="bubble">${esc(petLine(t, st))}</div>
+    <div class="petrow${pets.length > 4 ? " many" : ""}">${pets.map((p, i) => `<button type="button" class="pet${p.id === t.id ? " talk" : ""}" data-act="editpet" data-id="${p.id}" style="animation-delay:${i * 0.15}s" aria-label="${esc(p.name)}">${petSVG(p, pets.length > 4 ? 54 : 66)}<small>${esc(p.name)}</small></button>`).join("")}<button type="button" class="pet addpet" data-act="addpet" aria-label="Bæta við gæludýri"><i>＋</i><small>Bæta við</small></button></div>
   </div>`;
 }
 function petEditHTML() {
@@ -829,6 +856,10 @@ function petEditHTML() {
   <section class="card">
     <h3 class="sm">Hvaða dýr?</h3>
     <div class="avopts">${Object.entries(PET_KINDS).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${P.kind === k}" data-act="petset" data-f="kind" data-v="${k}">${petSVG({ ...P, kind: k }, 54)}<span>${v.label}</span></button>`).join("")}</div>
+    ${PET_BREEDS[P.kind] ? `<h3 class="sm">Tegund</h3>
+    <div class="avopts">${Object.entries(PET_BREEDS[P.kind]).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${breedOf(P) === k}" data-act="petset" data-f="breed" data-v="${k}">${petSVG({ ...P, breed: k, fur: "", color: BREED_COLOR[k] || P.color }, 54)}<span>${v}</span></button>`).join("")}</div>` : ""}
+    ${FUR_KINDS.includes(P.kind) && !["sphynx", "poodle"].includes(breedOf(P)) ? `<h3 class="sm">Feldur</h3>
+    <div class="avopts">${Object.entries(PET_FUR).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${(P.fur || defaultFur(P)) === k}" data-act="petset" data-f="fur" data-v="${k}">${petSVG({ ...P, fur: k }, 54)}<span>${v}</span></button>`).join("")}</div>` : ""}
     <h3 class="sm">Litur</h3>
     <div class="avopts">${PET_COLORS.map(c => `<button type="button" class="avopt color" role="radio" aria-checked="${P.color === c}" data-act="petset" data-f="color" data-v="${c}" aria-label="Litur"><i class="swatch" style="background:${c}"></i></button>`).join("")}</div>
     <h3 class="sm">Mynstur</h3>
@@ -861,7 +892,7 @@ function recapHTML() {
   const ideaById = {}; H.ideas.forEach(i => ideaById[i.id] = i);
   const menuOn = {}; H.meta.forEach(m => { if (m.menu) menuOn[m.date] = m.menu; });
   const granted = H.wishes.filter(w => ideaById[w.idea_id] && menuOn[w.date] && slug(menuOn[w.date]) === ideaById[w.idea_id].slug);
-  const pets = (D.pets || []).length ? D.pets : [POTTI];
+  const pets = livePets().length ? livePets() : [mascotOf()];
   const range = fmtDate(W.mon).replace(/\.\s.*$/, ".") + "–" + fmtDate(W.sun);
   const empty = !H.entries.length && !H.meta.length;
   return subHeader("Samantekt vikunnar", range) + fakeBanner() + (empty ? `<section class="card"><p class="empty">Engin saga fyrir þessa viku enn 📬<br><small>Kveiktu á „Sýna sýnisögu“ í stillingum til að sjá hvernig samantektin lítur út.</small></p></section>` : `
@@ -885,8 +916,8 @@ function recapHTML() {
       <div class="aw-whos">${a.r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("")}</div>
       <span class="aw-txt">${esc(a.txt(a.r.v, a.r.who[0]))}</span></div></section>`).join("")}</div>` : ""}
   <section class="rc rc5">
-    <div class="rc-pet">${petSVG(pets[0], 110)}</div>
-    <p><b>${esc(pets[0].name)}:</b> Takk fyrir vikuna! Sjáumst við borðið í næstu viku 🐾</p>
+    <div class="rc-pet">${pets[0].kind === "mascot" ? avatarSVG(pets[0].av, 110, { anim: true, mood: "happy" }) : pets.slice(0, 3).map(p => petSVG(p, pets.length > 1 ? 86 : 110)).join("")}</div>
+    <p><b>${esc(pets.length > 1 ? pets.slice(0, 3).map(p => p.name).join(" og ") : pets[0].name)}:</b> Takk fyrir vikuna! Sjáumst við borðið í næstu viku 🐾</p>
   </section>`) + `<div class="actions"><button class="btn" data-act="back">Loka</button></div>`;
 }
 function fakeBanner() {
@@ -1083,7 +1114,7 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const drag = opts.drag === p.id ? " dragging" : "";
     const planCls = opts.plan && opts.plan(p.id) ? " plan" : "";
     seats += `<g class="seat ${opts.edit ? "ed" : s}${planCls}${drag}${tap ? " tap" : ""}"${ed}>${opts.edit ? "" : `<title>${esc(p.name)}: ${LBL[s]}</title>`}${opts.edit ? `<circle class="hit" cx="${cx}" cy="${cy}" r="34"/>` : ""}<circle class="ch" cx="${cx}" cy="${cy}" r="${opts.edit ? 26 : 27.5}"/>${
-      opts.edit || isIn(s) ? `<g class="sitter ${pop}">${avatarSVG(figOf(p), 50, { x: cx - 25, y: cy - 25, crown: !opts.edit && opts.crown && opts.crown(p.id), mood: pop ? "happy" : "" })}</g>`
+      opts.edit || isIn(s) ? `<g class="sitter ${pop}">${avatarSVG(figOf(p), 50, { x: cx - 25, y: cy - 25, crown: !opts.edit && opts.crown && opts.crown(p.id), mood: pop ? "happy" : "", anim: true })}</g>`
       : `<text class="ini" x="${cx}" y="${cy}">${s === "none" ? "?" : "💤"}</text>`}${s === "late" && !opts.edit ? `<g class="lateb"><circle cx="${cx + 18}" cy="${cy - 17}" r="9"/><text x="${cx + 18}" y="${cy - 16.5}">🕖</text></g>` : ""}${bell}<text class="nm" x="${nx}" y="${ny}" style="text-anchor:${anchor}">${esc(p.name)}</text></g>`;
   });
 
@@ -1483,6 +1514,7 @@ app.addEventListener("click", async ev => {
       return;
     }
     case "nudge": sendNudge(id); render(); return;
+    case "dtime": setMeta(UI.sel, { dinner_time: b.dataset.t }); render(); if (b.dataset.t) toast("Matur kl. " + b.dataset.t + " 🍽️"); return;
     case "theme": ls.set("km-theme", b.dataset.v); applyTheme(b.dataset.v); render(); return;
     case "openavatar": {
       if (!UI.me) { toast("Veldu fyrst hver þú ert."); return; }
@@ -1490,7 +1522,7 @@ app.addEventListener("click", async ev => {
     }
     case "avtab": UI.avTab = b.dataset.t; render(); return;
     case "avset": { const f = b.dataset.f, v = b.dataset.v; UI.av[f] = /^\d+$/.test(v) ? +v : v; render(); return; }
-    case "avrand": UI.av = randomAvatar(); render(); celebrate("avatar"); return;
+    case "avrand": UI.av = randomAvatar(null, !!b.dataset.wild); render(); celebrate("avatar"); return;
     case "avsave": {
       const av = { ...UI.av }, mid = UI.me;
       write("av:" + mid, d => { const m = d.members.find(x => x.id === mid); if (m) m.avatar = av; }, () => store.setAvatar(mid, av));
@@ -1510,7 +1542,17 @@ app.addEventListener("click", async ev => {
     case "addpet": UI.pet = { id: uid(), household_id: D.household.id, name: "", kind: "dog", color: PET_COLORS[2], pattern: "none", archived: false };
       UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return;
     case "editpet": { const x = (D.pets || []).find(y => y.id === id); if (!x) return; UI.pet = { ...x }; UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return; }
-    case "petset": UI.pet[b.dataset.f] = b.dataset.v; render(); return;
+    case "petset": {
+      const f = b.dataset.f, v = b.dataset.v; UI.pet[f] = v;
+      if (f === "kind") { UI.pet.breed = ""; UI.pet.fur = ""; }
+      if (f === "breed") { UI.pet.fur = ""; if (BREED_COLOR[v]) UI.pet.color = BREED_COLOR[v]; }
+      render(); return;
+    }
+    case "mascotrand": {
+      const m = newMascot();
+      write("mascot", d => { d.household.mascot = m; }, () => store.setMascot(m));
+      render(); celebrate("avatar"); toast("Hæ! Ég heiti " + m.name + " 👋"); return;
+    }
     case "petsave": {
       const P = { ...UI.pet, name: (UI.pet.name || "").trim() };
       if (!P.name) { toast("Gefðu gæludýrinu nafn 🐾"); return; }
