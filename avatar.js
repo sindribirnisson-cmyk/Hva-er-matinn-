@@ -262,7 +262,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   const inner = `${defs}
     <g clip-path="url(#${id})">
       <rect width="100" height="100" fill="url(#${id}b)"/>${pat}
-      <g class="avbody">${outfit}<path d="${torso}" fill="url(#${id}s)"/><ellipse cx="50" cy="81" rx="15" ry="3.2" fill="#000" opacity=".1"/><rect x="44" y="68" width="12" height="14" rx="5" fill="url(#${id}n)"/></g>
+      <g class="avbody">${outfit}<path d="${torso}" fill="url(#${id}s)"/><g fill="none" stroke="#000" stroke-opacity=".1" stroke-width="1.4" stroke-linecap="round"><path d="M27 90 Q31 96 29 104 M73 90 Q69 96 71 104 M42 96 Q46 99 44 104"/></g><ellipse cx="50" cy="81" rx="15" ry="3.2" fill="#000" opacity=".1"/><rect x="44" y="68" width="12" height="14" rx="5" fill="url(#${id}n)"/></g>
       <g class="avhead">
         ${hairG(back)}${back ? `<g mask="url(#${id}mb)" fill="none" stroke-linecap="round"><path d="M25 50 Q22 66 20 82 M75 50 Q78 66 80 82" stroke="${shade(hc, 0.68)}" stroke-opacity=".38" stroke-width="1.1"/><path d="M28 30 Q50 14 72 30" stroke="#fff" stroke-opacity=".22" stroke-width="4"/></g>` : ""}
         <circle cx="23.5" cy="53" r="5.5" fill="url(#${id}e)" ${line}/><circle cx="76.5" cy="53" r="5.5" fill="url(#${id}e)" ${line}/>
@@ -271,7 +271,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
         <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/>
         <ellipse cx="41" cy="33" rx="10" ry="4.6" fill="#fff" opacity=".22" transform="rotate(-12 41 33)"/>
         ${cheeks}${beard}
-        <g class="aveyes">${eyes}</g>${brows}${nose}${mouth}${glasses}
+        <g class="aveyes">${eyes}</g>${brows}${a.nose !== "none" ? `<ellipse cx="50" cy="60.2" rx="4.2" ry="1.6" fill="${skinD}" opacity=".28"/><circle cx="48.6" cy="55.4" r="1.1" fill="#fff" opacity=".45"/>` : ""}${nose}${mouth}${glasses}
         ${top ? `<g clip-path="url(#${id}fc)"><rect width="100" height="100" fill="${shade(skin, 0.62)}" opacity=".32" mask="url(#${id}ms)"/></g>` : ""}
         ${hairG(top)}${top ? `<g mask="url(#${id}mt)" fill="none" stroke-linecap="round"><path d="M47 18 Q38 24 34 37 M58 19 Q66 25 69 36 M52 19 Q49 27 45 33" stroke="${shade(hc, 0.66)}" stroke-opacity=".28" stroke-width="1"/><path d="M27 33 Q38 21 52 21" stroke="#fff" stroke-opacity=".38" stroke-width="3.6"/><path d="M56 21.5 Q64 22.5 70 28" stroke="#fff" stroke-opacity=".22" stroke-width="2.4"/></g>` : ""}
         ${hat}${extra}
