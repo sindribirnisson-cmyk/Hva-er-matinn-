@@ -42,7 +42,7 @@ const ink = "#2B2033";
 // Augu sem blikka (CSS sér um blikkið). col = augnlitur
 const eyes = (x1, x2, y, r = 4.2, col) => `<g class="peye">${[x1, x2].map(x => col
   ? `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.12}" fill="${col}"/><ellipse cx="${x}" cy="${y + r * 0.1}" rx="${r * 0.5}" ry="${r * 0.7}" fill="${ink}"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.36}" fill="#fff"/>`
-  : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.12}" fill="${ink}"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.38}" fill="#fff"/>`).join("")}</g>`;
+  : `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.12}" fill="${ink}"/><ellipse cx="${x}" cy="${y + r * 0.45}" rx="${r * 0.6}" ry="${r * 0.4}" fill="#6B5A8A" opacity=".55"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.38}" fill="#fff"/><circle cx="${x + r * 0.38}" cy="${y + r * 0.4}" r="${r * 0.16}" fill="#fff" opacity=".85"/>`).join("")}</g>`;
 const cheeks = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="4.5" ry="2.8" fill="#FF8FA3" opacity=".55"/><ellipse cx="${x2}" cy="${y}" rx="4.5" ry="2.8" fill="#FF8FA3" opacity=".55"/>`;
 const smile = (x, y) => `<path d="M${x - 4} ${y} Q${x - 2} ${y + 3} ${x} ${y} Q${x + 2} ${y + 3} ${x + 4} ${y}" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 // Sporbaugur, sléttur eða loðinn (lvl 1 = loðinn, 2 = ofurloðinn)
@@ -277,8 +277,14 @@ export function petSVG(p, size = 72) {
         <path d="M45 56 Q50 61 55 56" stroke="${B === "pug" ? "#fff" : ink}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M48 58 Q48 64 50.5 64 Q53 64 52.6 58Z" fill="#FF7B8A"/>`;
     }
   }
-  n++;
-  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="95" rx="28" ry="4" fill="rgba(30,35,64,.12)"/>${body}</svg>`;
+  // Dýpt: hver hluti fær mjúkt ljós ofan frá vinstri og skugga neðst til hægri
+  const id = "pg" + (n++);
+  const grad = (k, col) => `<radialGradient id="${id}${k}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="${shade(col, col === "#FFFFFF" ? 1 : 1.32)}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, col === "#FFFFFF" ? 0.88 : 0.8)}"/></radialGradient>`;
+  const uses2 = c2 !== c && body.includes(`fill="${c2}"`);
+  body = body.split(`fill="${c}"`).join(`fill="url(#${id}a)"`);
+  if (uses2) body = body.split(`fill="${c2}"`).join(`fill="url(#${id}b)"`);
+  const defs = `<defs>${grad("a", c)}${uses2 ? grad("b", c2) : ""}<radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2340" stop-opacity=".22"/><stop offset="1" stop-color="#1E2340" stop-opacity="0"/></radialGradient></defs>`;
+  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<ellipse cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/>${body}</svg>`;
 }
 
 // Hvað segir gæludýrið (eða lukkufígúran)? Alltaf jákvætt.

@@ -26,7 +26,7 @@ function shade(hex, f) {
   return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
 }
 // Stór glansandi augu sem blikka
-const eyes = (x1, x2, y, r = 5) => `<g class="peye">${[x1, x2].map(x => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.15}" fill="${ink}"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.42}" r="${r * 0.42}" fill="#fff"/><circle cx="${x + r * 0.4}" cy="${y + r * 0.45}" r="${r * 0.18}" fill="#fff"/>`).join("")}</g>`;
+const eyes = (x1, x2, y, r = 5) => `<g class="peye">${[x1, x2].map(x => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.15}" fill="${ink}"/><ellipse cx="${x}" cy="${y + r * 0.5}" rx="${r * 0.62}" ry="${r * 0.42}" fill="#6B5A8A" opacity=".55"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.42}" r="${r * 0.42}" fill="#fff"/><circle cx="${x + r * 0.4}" cy="${y + r * 0.45}" r="${r * 0.18}" fill="#fff"/>`).join("")}</g>`;
 const blush = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/><ellipse cx="${x2}" cy="${y}" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/>`;
 const mouth = (x, y, happy) => happy
   ? `<path d="M${x - 5} ${y} Q${x} ${y} ${x + 5} ${y} Q${x + 4.5} ${y + 7} ${x} ${y + 7} Q${x - 4.5} ${y + 7} ${x - 5} ${y}Z" fill="${ink}"/><path d="M${x - 3} ${y + 4.5} Q${x} ${y + 2.5} ${x + 3} ${y + 4.5} Q${x + 2} ${y + 6.5} ${x} ${y + 6.5} Q${x - 2} ${y + 6.5} ${x - 3} ${y + 4.5}Z" fill="#FF7B8A"/>`
@@ -161,7 +161,12 @@ export function mascotSVG(m, size = 72, opts = {}) {
       break;
   }
   const dk = d === "scarf" ? "" : deco(d, top, c);
-  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true"><ellipse cx="50" cy="96" rx="26" ry="3.6" fill="rgba(30,35,64,.12)"/><g class="mbody" id="${id}">${body}${scarf(neck - 4, d === "scarf" && neck)}${dk}</g></svg>`;
+  // Mjúk „tuskudýra“-áferð: hver hluti fær ljós ofan frá vinstri og skugga neðst
+  const white = c === "#FFFFFF";
+  const gr = (k, col, hi, lo) => `<radialGradient id="${id}${k}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${shade(col, hi)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, lo)}"/></radialGradient>`;
+  body = body.split(`fill="${c}"`).join(`fill="url(#${id}g)"`).split(`fill="${cL}"`).join(`fill="url(#${id}l)"`);
+  const mdefs = `<defs>${gr("g", c, white ? 1 : 1.3, white ? 0.86 : 0.8)}${gr("l", cL, 1.15, 0.88)}<radialGradient id="${id}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2340" stop-opacity=".24"/><stop offset="1" stop-color="#1E2340" stop-opacity="0"/></radialGradient></defs>`;
+  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}">${body}${scarf(neck - 4, d === "scarf" && neck)}${dk}</g></svg>`;
 }
 
 export function randomMascot(seed) {

@@ -1151,12 +1151,15 @@ function tableArt(shape, wood) {
   return `<defs>
       <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${W.top}"/><stop offset="1" stop-color="${W.low}"/></linearGradient>
       <clipPath id="${id}c">${tableShapeSVG(shape)}</clipPath>
+      <radialGradient id="${id}sh" cx=".32" cy=".26" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></radialGradient>
     </defs>
     <g class="tshadow" transform="translate(0 7)" fill="rgba(20,22,40,.14)">${tableShapeSVG(shape, -3)}</g>
     <g fill="${W.rim}">${tableShapeSVG(shape)}</g>
     <g fill="url(#${id}g)">${tableShapeSVG(shape, 5)}</g>
     ${grain ? `<g clip-path="url(#${id}c)" fill="none" stroke="${W.grain}" stroke-width="1.3" stroke-linecap="round" opacity=".28">${grain}</g>` : ""}
-    <g fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5">${tableShapeSVG(shape, 7)}</g>`;
+    <g fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5">${tableShapeSVG(shape, 7)}</g>
+    <g fill="url(#${id}sh)">${tableShapeSVG(shape, 5)}</g>
+    <g fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2">${tableShapeSVG(shape, 4)}</g>`;
 }
 function tableShapeSVG(shape, inset) {
   const S = SHAPES[shape], i = inset || 0;
@@ -1176,6 +1179,9 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
   const st = {}, box = [Infinity, Infinity, -Infinity, -Infinity];
   const grow = (x1, y1, x2, y2) => { box[0] = Math.min(box[0], x1); box[1] = Math.min(box[1], y1); box[2] = Math.max(box[2], x2); box[3] = Math.max(box[3], y2); };
   let dishes = "", seats = "";
+  // Postulín: ljós miðja, mjúkur skuggi út við kantinn og glampi
+  const pg = "pl" + (++svgN);
+  const plateDefs = `<defs><radialGradient id="${pg}" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#F7F5F1"/><stop offset="1" stop-color="#E4DFD6"/></radialGradient><radialGradient id="${pg}i" cx=".55" cy=".6" r=".65"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1EEE8"/></radialGradient></defs>`;
 
   ppl.forEach(p => {
     const s = statusOf(p.id), t = pos[p.id]; st[p.id] = s;
@@ -1185,7 +1191,7 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const nm = shortName(p.name), fs = opts.edit ? 12.5 : 11.5, tw = Math.max(32, nm.length * fs * 0.64 + 16), ty = cy + (opts.edit ? 33 : 32);
     grow(cx - 30, cy - 30, cx + 30, cy + 30);
     grow(cx - tw / 2, ty - 9, cx + tw / 2, ty + 9);
-    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18"/><circle class="dish-in" cx="${px}" cy="${py}" r="11.5"/>${opts.food ? `<text class="food" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
+    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18" style="fill:url(#${pg})"/><circle class="dish-in" cx="${px}" cy="${py}" r="11.5" style="fill:url(#${pg}i)"/><path class="dish-hi" d="M${px - 13} ${py - 6} A14 14 0 0 1 ${px - 4} ${py - 13.5}"/>${opts.food ? `<text class="food" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
     const tap = !opts.edit && opts.tap && opts.tap(p.id);
     const ed = opts.edit ? ` data-seat="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}. Dragðu eða notaðu örvatakka til að færa."`
       : tap ? ` data-act="nudge" data-id="${p.id}" tabindex="0" role="button" aria-label="Minna ${esc(p.name)} á að svara"` : "";
@@ -1209,13 +1215,13 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const pop = !fresh && prev["kid:" + c.id] !== "in" ? "pop" : "";
     const [cx, cy] = at(shape, t, CH + 4), [px, py] = at(shape, t, -18);
     grow(cx - 16, cy - 16, cx + 16, cy + 16);
-    if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish kidd" cx="${px}" cy="${py}" r="11"/>${opts.food ? `<text class="food sm" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
+    if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish kidd" cx="${px}" cy="${py}" r="11" style="fill:url(#${pg})"/>${opts.food ? `<text class="food sm" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
     seats += `<g class="seat kid"><title>${esc(c.name)}</title><g class="sitter ${pop}"><circle class="ch" cx="${cx}" cy="${cy}" r="16"/>${avatarSVG(figOf(c), 30, { x: cx - 15, y: cy - 15 })}</g></g>`;
   });
 
   const S = SHAPES[shape], hw = S.kind === "ell" ? S.rx : S.w / 2, hh = S.kind === "ell" ? S.ry : S.h / 2;
   grow(-hw, -hh, hw, hh);
-  const html = `${tableArt(shape, wood)}${dishes}${seats}`;
+  const html = `${plateDefs}${tableArt(shape, wood)}${dishes}${seats}`;
   return { html, st, box };
 }
 const vb = b => { const p = 8; return `${b[0] - p} ${b[1] - p} ${b[2] - b[0] + 2 * p} ${b[3] - b[1] + 2 * p}`; };
