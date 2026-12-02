@@ -871,3 +871,11 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .tiles .wish-tile{background:linear-gradient(150deg,#FFEDE6,#FFE1D6)}
 :root[data-theme="dark"] .tiles .wish-tile{background:color-mix(in srgb,var(--coral) 16%,var(--surface))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tiles .wish-tile{background:color-mix(in srgb,var(--coral) 16%,var(--surface))}}
+
+/* Svarhnappar: litaður hringur utan um táknið svo strax sjáist hvað hver gerir */
+.choice button svg{width:36px;height:36px;padding:8px;border-radius:50%;box-sizing:border-box;transition:background .15s,color .15s}
+.choice .c-in svg{background:var(--in-soft);color:var(--in)}
+.choice .c-late svg{background:var(--late-soft);color:var(--late)}
+.choice .c-out svg{background:var(--out-soft);color:var(--muted)}
+.choice button[aria-pressed="true"] svg{background:rgba(255,255,255,.26);color:inherit}
+.choice.plan button[aria-pressed="true"] svg{background:transparent;color:inherit}
