@@ -322,10 +322,18 @@ function render() {
 }
 
 /* ----- Byrjunarskjár ----- */
+// Sýnisfjölskylda fyrir forsíðuna (bara mynd, ekkert vistað)
+const WELCOME_FAM = [
+  ["Mamma", { skin: 2, hair: "long", hairColor: 3, eyes: "lashes", mouth: "grin", outfit: "lopi", shirt: 4, bg: 4, extra: "earrings" }],
+  ["Pabbi", { skin: 1, hair: "sidepart", hairColor: 5, beard: "beard", glasses: "round", outfit: "hoodie", shirt: 2, bg: 2 }],
+  ["Sigga", { skin: 4, hair: "pigtails", hairColor: 1, eyes: "sparkle", mouth: "teeth", cheeks: "freckles", outfit: "overalls", shirt: 5, bg: 6 }],
+  ["Óli",   { skin: 6, hair: "curly", hairColor: 0, mouth: "gap", hat: "cap", outfit: "jersey", shirt: 1, bg: 1 }],
+  ["Amma",  { skin: 0, hair: "bun", hairColor: 9, glasses: "square", mouth: "smile", outfit: "lopi", shirt: 9, bg: 3 }]
+].map(([name, av], i) => ({ id: "w" + i, name, kind: "person", avatar: fixAvatar(av) }));
 function welcomeHTML() {
   const demo = store.mode === "local";
   return `<section class="hello">
-    <img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:18px">
+    <div class="hello-art" aria-hidden="true">${tableSVG(null, WELCOME_FAM)}<span class="hello-masc">${mascotSVG({ type: "pot" }, 64, { anim: true, happy: true })}</span></div>
     <h1>Hver er í mat <span>í kvöld?</span></h1>
     <p class="lede">Allir skrá sig með einu pikki, mamma sér hversu marga diska á að leggja á borð, og óskalistinn hjálpar við að ákveða hvað er í matinn.</p>
   </section>
@@ -358,9 +366,9 @@ function setupHTML() {
   <div class="card">
     <h2>Fólkið við borðið</h2>
     <p class="lede">Raðaðu í sætaröð, byrjaðu efst við borðið og farðu réttsælis. Börn í barnastól sitja á milli forráðamanna sinna. Einn er stjórnandi: hann sér og breytir öllum og ákveður matinn. Hinir sjá bara sig. Lögun borðsins og nákvæma sætaskipan velurðu seinna í stillingum.</p>
-    ${preview.length ? tableSVG(null, preview) : ""}
+    ${preview.length ? `<div class="setup-prev">${tableSVG(null, preview)}</div>` : ""}
     ${S.members.map((m, i) => `<div class="mrow">
-      <span class="num">${i + 1}</span>
+      <span class="num fig-num">${avatarSVG(figOf(m), 36)}<b>${i + 1}</b></span>
       <input class="inp" data-k="mname:${m.id}" value="${esc(m.name)}" placeholder="Nafn" aria-label="Nafn ${i + 1}">
       <div class="ctl">
         <button type="button" data-act="mup" data-id="${m.id}" aria-label="Færa upp" ${i === 0 ? "disabled" : ""}>↑</button>
@@ -586,12 +594,21 @@ function plateLine(sm) {
   return `<div class="plateline">${parts.join("")}</div>`;
 }
 // "Í matinn í kvöld": birtist öllum þegar stjórnandinn hefur valið rétt.
+// Diskurinn úr tákninu, hugsi: „hvað ætli verði í matinn?“
+const PLATE_THINK = `<svg viewBox="4 6 56 56" width="60" height="60" aria-hidden="true">
+  <circle cx="30" cy="36" r="22" fill="#fff" stroke="#E4DDFF" stroke-width="2"/><circle cx="30" cy="36" r="15.5" fill="#F4F1FF" stroke="#E4DDFF" stroke-width="1.5"/>
+  <g class="peye" fill="#2B2033"><ellipse cx="25" cy="33" rx="2.4" ry="3"/><ellipse cx="35" cy="33" rx="2.4" ry="3"/></g>
+  <circle cx="24.3" cy="31.8" r=".9" fill="#fff"/><circle cx="34.3" cy="31.8" r=".9" fill="#fff"/>
+  <ellipse cx="21" cy="39" rx="3" ry="1.8" fill="#FF8FB8" opacity=".7"/><ellipse cx="39" cy="39" rx="3" ry="1.8" fill="#FF8FB8" opacity=".7"/>
+  <ellipse cx="30" cy="41" rx="2.2" ry="2.6" fill="#2B2033"/>
+  <g class="qmark"><circle cx="52" cy="12" r="9.5" fill="#6C4DF6"/><text x="52" y="12.5" fill="#fff" font-family="Bricolage Grotesque,system-ui" font-weight="800" font-size="13" text-anchor="middle" dominant-baseline="central">?</text></g>
+</svg>`;
 function dinnerHTML(k) {
   const meta = D.meta[k] || {};
   if (!meta.menu) {
     const a = memberById(adminId()), me = isAdminMe();
     return `<button type="button" class="dinner empty" data-act="openwish">
-      <span class="plate">🤔</span>
+      <span class="plate think">${PLATE_THINK}</span>
       <div class="dtxt"><small>Í matinn ${whenTxt(k)}</small><b>Ekki ákveðið enn</b>
       <span>${me ? "Kíktu á óskirnar og veldu rétt" : (a ? esc(a.name) + " á eftir að velja. " : "") + "Óskaðu þér einhvers!"}</span></div>
     </button>`;
@@ -656,12 +673,15 @@ function weekHTML() {
 /* ----- Fígúran mín ----- */
 const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["eyeColor", "Augnlitur"], ["brows", "Augabrúnir"], ["nose", "Nef"], ["mouth", "Munnur"], ["cheeks", "Kinnar"], ["beard", "Skegg"], ["glasses", "Gleraugu"], ["hat", "Höfuðföt"], ["extra", "Skraut"], ["outfit", "Föt"], ["shirt", "Fatalitur"], ["bg", "Bakgrunnur"], ["bgPattern", "Mynstur"]];
 const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
+// Smámyndir í fígúrusmiðnum þysja inn á það sem verið er að velja (augu, nef, munn...)
+const AV_ZOOM = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
+const zoomAv = (svg, t) => AV_ZOOM[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${AV_ZOOM[t]}"`) : svg;
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
   const colorTab = AV_COLOR_TABS.includes(t);
   const opts = AV[t].map((v, i) => {
     const val = colorTab ? i : v, on = a[t] === val;
-    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : avatarSVG({ ...a, [t]: v }, 56);
+    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avatarSVG({ ...a, [t]: v }, 56), t);
     const lbl = colorTab ? "" : `<span>${AV_LABEL[t][v]}</span>`;
     return `<button type="button" class="avopt${colorTab ? " color" : ""}" role="radio" aria-checked="${on}" data-act="avset" data-f="${t}" data-v="${val}" aria-label="${colorTab ? "Litur " + (i + 1) : AV_LABEL[t][v]}">${face}${lbl}</button>`;
   }).join("");

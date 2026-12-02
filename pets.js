@@ -189,20 +189,45 @@ export function petSVG(p, size = 72) {
         <circle cx="76" cy="58" r="15" fill="#9CD68B" stroke="#6FAE5E" stroke-width="1.8"/>${eyes(72, 82, 55, 3.2)}<ellipse cx="70" cy="63" rx="3.4" ry="2" fill="#FF8FA3" opacity=".6"/>${smile(78, 63)}`;
       break;
     case "horse": {
-      const uni = B === "unicorn", pony = B === "pony";
-      const mane = uni
-        ? `<g stroke-linecap="round" fill="none" stroke-width="5">${["#FF7BB5", "#FFC845", "#7BC96F", "#7BD3FF", "#B79CFF"].map((col, i) => `<path d="M${40 + i * 4} 22 Q${34 + i * 3} ${32 + i * 2} ${38 + i * 2} ${44 + i}" stroke="${col}"/>`).join("")}</g>`
+      // Krúttlegur hestur sem situr: stórt höfuð, mjúkt snoppa, fax og tagl
+      const uni = B === "unicorn", pony = B === "pony", isl = B === "icelandic";
+      const mc = uni ? "#B79CFF" : c2, hoof = shade(c, light ? 0.62 : 0.55);
+      const snout = light ? "#F3EEE6" : shade(c, 1.22);
+      const rainbow = ["#FF7BB5", "#FFC845", "#7BC96F", "#7BD3FF", "#B79CFF"];
+      const tail = uni
+        ? `<g class="ptail" fill="none" stroke-linecap="round" stroke-width="4.5">${rainbow.map((col, i) => `<path d="M70 ${76 + i} Q${88 + i} ${70 + i * 2} ${84 + i * 2} ${88 + i}" stroke="${col}"/>`).join("")}</g>`
+        : `<path class="ptail" d="M70 76 Q92 70 86 92" fill="none" stroke="${mc}" stroke-width="${isl ? 11 : 8}" stroke-linecap="round"/>`;
+      // Fax aftan á hálsinum (á bak við höfuðið)
+      const maneBack = uni
+        ? `<g stroke-linecap="round" fill="none" stroke-width="6">${rainbow.map((col, i) => `<path d="M${58 + i * 3} 24 Q${76 + i * 2} ${36 + i * 3} ${70 + i} ${58 + i * 3}" stroke="${col}"/>`).join("")}</g>`
+        : isl
+        ? `<g fill="${mc}">${[[62, 24, 9], [71, 32, 9], [75, 43, 8.5], [74, 54, 8], [70, 63, 7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`
         : pony
-        ? `<g fill="${c2}"><circle cx="42" cy="24" r="7"/><circle cx="50" cy="21" r="7.5"/><circle cx="58" cy="24" r="7"/><circle cx="38" cy="32" r="6"/></g>`
-        : `<path d="M40 22 Q50 10 60 22 Q66 32 58 40 Q60 30 50 28 Q42 34 38 44 Q32 32 40 22Z" fill="${c2}"/><g fill="${c2}"><circle cx="31" cy="44" r="5"/><circle cx="29" cy="54" r="4.5"/><circle cx="69" cy="44" r="5"/></g>`;
-      body = `<path d="M30 58 Q26 30 50 26 Q74 30 70 58 L70 84 Q50 94 30 84Z" fill="${c}" ${ol}/>${spot([[38, 70, 4], [62, 66, 3.4], [56, 78, 3]])}${stripes(["M34 64 L40 66", "M66 64 L60 66"])}
-        <path d="M36 30 L32 ${pony ? 18 : 12} L44 24Z M64 30 L68 ${pony ? 18 : 12} L56 24Z" fill="${c}" ${ol} stroke-linejoin="round"/>
-        ${uni ? `<path d="M46 26 L50 2 L54 26Z" fill="#FFD86B" stroke="#E0A020" stroke-width="1.4" stroke-linejoin="round"/><path d="M47 20 L53 18 M48 13 L52 11" stroke="#E0A020" stroke-width="1.4"/>` : ""}
-        ${mane}
-        ${pat === "patch" ? `<path d="M46 34 L54 34 L52 58 L48 58Z" fill="#fff"/>` : ""}
-        <ellipse cx="50" cy="74" rx="16" ry="12" fill="${shade(c, 0.9)}" ${ol}/><ellipse cx="44" cy="74" rx="2.2" ry="3" fill="${cD}"/><ellipse cx="56" cy="74" rx="2.2" ry="3" fill="${cD}"/>
-        ${eyes(39, 61, 50, uni ? 4.6 : 4)}${cheeks(34, 66, 60)}<path d="M45 80 Q50 84 55 80" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>
-        ${uni ? `<g fill="#FFC845"><path d="M80 20 l1.4 3 l3.2 .4 l-2.4 2.2 l.7 3.2 l-2.9 -1.6 l-2.9 1.6 l.7 -3.2 l-2.4 -2.2 l3.2 -.4Z"/><circle cx="20" cy="30" r="1.8"/><circle cx="84" cy="44" r="1.4"/></g>` : ""}`;
+        ? `<g fill="${mc}">${[[63, 26, 7], [70, 35, 7], [72, 46, 6.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`
+        : `<path d="M58 22 Q80 30 72 62 Q66 48 60 38Z" fill="${mc}"/>`;
+      // Toppur á enninu
+      const forelock = uni
+        ? `<g stroke-linecap="round" fill="none" stroke-width="4">${rainbow.slice(0, 3).map((col, i) => `<path d="M${48 + i * 3} 24 Q${40 + i * 2} 28 ${40 + i * 3} 34" stroke="${col}"/>`).join("")}</g>`
+        : isl
+        ? `<g fill="${mc}"><circle cx="44" cy="27" r="7"/><circle cx="52" cy="25" r="7.5"/><circle cx="58" cy="29" r="5.5"/><circle cx="40" cy="33" r="5"/></g>`
+        : pony
+        ? `<g fill="${mc}"><circle cx="45" cy="27" r="6"/><circle cx="53" cy="26" r="6"/></g>`
+        : `<path d="M44 24 Q52 20 58 26 Q50 26 46 34 Q42 30 44 24Z" fill="${mc}"/>`;
+      body = `${tail}
+        ${blob(50, 79, 22, 14, 0, c, cD)}${spot([[40, 78, 3.6], [60, 82, 3], [56, 74, 2.6]])}${stripes(["M40 70 Q38 78 42 86", "M60 70 Q62 78 58 86"])}
+        <g>${[38, 62].map(x => `<rect x="${x - 6}" y="80" width="12" height="11" rx="5" fill="${c}" ${ol}/><rect x="${x - 6}" y="87" width="12" height="5.5" rx="2.6" fill="${hoof}"/>`).join("")}</g>${sock([[38, 86], [62, 86]])}
+        ${maneBack}
+        <path d="M33 30 L${pony ? 30 : 29} ${pony ? 16 : 10} L44 24Z M67 30 L${pony ? 70 : 71} ${pony ? 16 : 10} L56 24Z" fill="${c}" ${ol} stroke-linejoin="round"/>
+        <path d="M34 26 L32 15 L41 23Z M66 26 L68 15 L59 23Z" fill="#FFB3C7"/>
+        <ellipse cx="50" cy="44" rx="22" ry="20" fill="${c}" ${ol}/>${patch(40, 40)}
+        ${pat === "patch" ? "" : `<path d="M48 30 Q50 28 52 30 L51 40 L49 40Z" fill="#fff" opacity="${light ? 0 : .85}"/>`}
+        <ellipse cx="50" cy="57" rx="15" ry="10.5" fill="${snout}" ${ol}/>
+        <ellipse cx="44.5" cy="56" rx="2" ry="2.6" fill="${shade(snout, 0.6)}"/><ellipse cx="55.5" cy="56" rx="2" ry="2.6" fill="${shade(snout, 0.6)}"/>
+        <path d="M45 61.5 Q50 65 55 61.5" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>
+        ${forelock}
+        ${uni ? `<path d="M46.5 25 L50 3 L53.5 25Z" fill="#FFD86B" stroke="#E0A020" stroke-width="1.4" stroke-linejoin="round"/><path d="M47.5 19 L52.5 17 M48.5 12 L51.5 10.5" stroke="#E0A020" stroke-width="1.4"/>` : ""}
+        ${eyes(40, 60, 42, uni ? 4.6 : 4.2)}${cheeks(31, 69, 50)}
+        ${uni ? `<g fill="#FFC845"><path d="M82 18 l1.4 3 l3.2 .4 l-2.4 2.2 l.7 3.2 l-2.9 -1.6 l-2.9 1.6 l.7 -3.2 l-2.4 -2.2 l3.2 -.4Z"/><circle cx="18" cy="28" r="1.8"/><circle cx="86" cy="44" r="1.4"/></g>` : ""}`;
       break;
     }
     case "pot": // Potti, gamla lukkudýrið
