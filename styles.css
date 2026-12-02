@@ -760,3 +760,11 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .hello-masc{position:absolute;right:-6px;bottom:-4px;filter:drop-shadow(0 4px 6px rgba(30,35,64,.15))}
 .hello{text-align:center}
 .hello .lede{max-width:34ch;margin-inline:auto}
+
+/* Diskurinn hugsi á kortinu „Í matinn“ */
+.dinner .plate.think{background:var(--brand-soft)}
+.dinner .plate.think svg{overflow:visible}
+.dinner .plate.think .peye{transform-box:fill-box;transform-origin:center;animation:blink 4.4s infinite}
+.dinner .plate.think .qmark{transform-box:fill-box;transform-origin:50% 100%;animation:qbob 2.4s ease-in-out infinite}
+@keyframes qbob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.dinner .plate.think *{animation:none!important}}

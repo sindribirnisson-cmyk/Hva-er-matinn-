@@ -594,12 +594,21 @@ function plateLine(sm) {
   return `<div class="plateline">${parts.join("")}</div>`;
 }
 // "Í matinn í kvöld": birtist öllum þegar stjórnandinn hefur valið rétt.
+// Diskurinn úr tákninu, hugsi: „hvað ætli verði í matinn?“
+const PLATE_THINK = `<svg viewBox="4 6 56 56" width="60" height="60" aria-hidden="true">
+  <circle cx="30" cy="36" r="22" fill="#fff" stroke="#E4DDFF" stroke-width="2"/><circle cx="30" cy="36" r="15.5" fill="#F4F1FF" stroke="#E4DDFF" stroke-width="1.5"/>
+  <g class="peye" fill="#2B2033"><ellipse cx="25" cy="33" rx="2.4" ry="3"/><ellipse cx="35" cy="33" rx="2.4" ry="3"/></g>
+  <circle cx="24.3" cy="31.8" r=".9" fill="#fff"/><circle cx="34.3" cy="31.8" r=".9" fill="#fff"/>
+  <ellipse cx="21" cy="39" rx="3" ry="1.8" fill="#FF8FB8" opacity=".7"/><ellipse cx="39" cy="39" rx="3" ry="1.8" fill="#FF8FB8" opacity=".7"/>
+  <ellipse cx="30" cy="41" rx="2.2" ry="2.6" fill="#2B2033"/>
+  <g class="qmark"><circle cx="52" cy="12" r="9.5" fill="#6C4DF6"/><text x="52" y="12.5" fill="#fff" font-family="Bricolage Grotesque,system-ui" font-weight="800" font-size="13" text-anchor="middle" dominant-baseline="central">?</text></g>
+</svg>`;
 function dinnerHTML(k) {
   const meta = D.meta[k] || {};
   if (!meta.menu) {
     const a = memberById(adminId()), me = isAdminMe();
     return `<button type="button" class="dinner empty" data-act="openwish">
-      <span class="plate">🤔</span>
+      <span class="plate think">${PLATE_THINK}</span>
       <div class="dtxt"><small>Í matinn ${whenTxt(k)}</small><b>Ekki ákveðið enn</b>
       <span>${me ? "Kíktu á óskirnar og veldu rétt" : (a ? esc(a.name) + " á eftir að velja. " : "") + "Óskaðu þér einhvers!"}</span></div>
     </button>`;
