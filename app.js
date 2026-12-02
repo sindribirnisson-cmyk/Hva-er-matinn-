@@ -530,7 +530,7 @@ function mainHTML() {
       <small>${wishes ? wishes + (wishes === 1 ? " ósk " : " óskir ") + whenTxt(k) : "Hvað viltu borða?"}</small>
     </button>
     <button type="button" class="tile week-tile" data-act="openweek">
-      <span class="dots big" aria-hidden="true">${myWeek.map(s => `<i class="${s}"></i>`).join("")}</span>
+      <span class="minical" aria-hidden="true">${myWeek.map((s, i) => `<i class="${s}${i === (new Date().getDay() + 6) % 7 ? " today" : ""}">${"MÞMFFLS"[i]}</i>`).join("")}</span>
       <b>${admin && hasAdmin() ? "Vikan" : "Vikan mín"}</b>
       <small>${myWeek.some(s => s !== "none") ? "Gildir sjálfkrafa" : "Æfingar og fastir dagar"}</small>
     </button>
@@ -772,7 +772,7 @@ function statsHTML() {
   </section>
   <h2 class="sec">Titlar</h2>
   <div class="awards">${S.awards.map(a => `<section class="award">
-    <span class="aw-emo">${a.emo}</span>
+    <span class="aw-emo medal" aria-hidden="true"><i>${a.emo}</i></span>
     <div class="aw-main"><b class="aw-title">${a.title}</b><small>${a.sub}</small>
       <div class="aw-whos">${who(a.r)}</div>
       <span class="aw-txt">${esc(a.txt(a.r.v, a.r.who[0]))}</span></div>
@@ -988,7 +988,7 @@ function recapHTML() {
   ${granted.length ? `<section class="rc rc4"><small>Óskir sem rættust</small><b class="rc-big">${granted.length}</b>
     <ul class="rc-wishes">${granted.slice(0, 8).map(w => { const p = memberById(w.member_id), i = ideaById[w.idea_id]; return p ? `<li>${avatarSVG(figOf(p), 40, { crown: true })}<span><b>${esc(p.name)}</b> fékk ${esc(i.name)}</span><em>${WD[fromKey(w.date).getDay()]}</em></li>` : ""; }).join("")}</ul></section>` : ""}
   ${S.awards.length ? `<h2 class="sec">Titlar vikunnar</h2><div class="awards">${S.awards.slice(0, 5).map(a => `<section class="award">
-    <span class="aw-emo">${a.emo}</span>
+    <span class="aw-emo medal" aria-hidden="true"><i>${a.emo}</i></span>
     <div class="aw-main"><b class="aw-title">${a.title}</b><small>${a.sub}</small>
       <div class="aw-whos">${a.r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("")}</div>
       <span class="aw-txt">${esc(a.txt(a.r.v, a.r.who[0]))}</span></div></section>`).join("")}</div>` : ""}
