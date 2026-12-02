@@ -47,11 +47,27 @@ const cheeks = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="4.5" ry="2.8" f
 const smile = (x, y) => `<path d="M${x - 4} ${y} Q${x - 2} ${y + 3} ${x} ${y} Q${x + 2} ${y + 3} ${x + 4} ${y}" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 // Sporbaugur, sléttur eða loðinn (lvl 1 = loðinn, 2 = ofurloðinn)
 function blob(cx, cy, rx, ry, lvl, fill, stroke) {
-  if (!lvl) return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>`;
-  const k = lvl === 2 ? 18 : 15, r = lvl === 2 ? 7 : 4.6;
-  const pts = Array.from({ length: k }, (_, i) => { const t = i / k * 2 * Math.PI + 0.2; return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]; });
-  const cs = st => pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"${st}/>`).join("");
-  return `<g fill="${fill}" data-blob="1">${cs(` stroke="${stroke}" stroke-width="1.8"`)}${cs("")}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></g>`;
+  const f = n => n.toFixed(1);
+  // Feldlínur innan á: dökkar í skugga (neðst og til hægri), ljósar þar sem birtan skín (efst til vinstri)
+  const hairs = (n, inset, len, sw, op = 1) => Array.from({ length: n }, (_, i) => {
+    const t = i / n * 2 * Math.PI + 0.35, c = Math.cos(t), s = Math.sin(t);
+    const x = cx + c * rx * inset, y = cy + s * ry * inset, lit = c < 0.2 && s < 0.25;
+    const ex = x + c * len, ey = y + s * len, mx = x + c * len * 0.5 - s * 1.6, my = y + s * len * 0.5 + c * 1.6;
+    return `<path d="M${f(x)} ${f(y)} Q${f(mx)} ${f(my)} ${f(ex)} ${f(ey)}" stroke="${lit ? "#fff" : stroke}" stroke-opacity="${(lit ? .38 : .42) * op}" stroke-width="${sw}" fill="none" stroke-linecap="round"/>`;
+  }).join("");
+  if (!lvl) return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/><g data-fur="1">${hairs(Math.round((rx + ry) / 3.2), 0.86, 2.2, 0.9)}</g>`;
+  // Loðinn: oddhvassir, örlítið sveigðir brúskar út frá brúninni í stað hringja
+  const k = Math.round((rx + ry) * (lvl === 2 ? 0.62 : 0.55)), len = lvl === 2 ? 8 : 5.2;
+  const per = 2 * Math.PI * Math.sqrt((rx * rx + ry * ry) / 2) / k, w = per * 0.62;
+  const tufts = st => Array.from({ length: k }, (_, i) => {
+    const t = i / k * 2 * Math.PI + 0.2, c = Math.cos(t), s = Math.sin(t);
+    const px = cx + c * rx * 0.94, py = cy + s * ry * 0.94, nx = c, ny = s, tx = -s, ty = c;
+    const bend = (i % 2 ? 0.32 : -0.22), L = len * (i % 3 ? 1 : 1.25);
+    const tipx = px + (nx + tx * bend) * L, tipy = py + (ny + ty * bend) * L;
+    const b1x = px - tx * w, b1y = py - ty * w, b2x = px + tx * w, b2y = py + ty * w;
+    return `<path d="M${f(b1x)} ${f(b1y)} Q${f(b1x + nx * L * 0.75)} ${f(b1y + ny * L * 0.75)} ${f(tipx)} ${f(tipy)} Q${f(b2x + nx * L * 0.55)} ${f(b2y + ny * L * 0.55)} ${f(b2x)} ${f(b2y)}Z"${st}/>`;
+  }).join("");
+  return `<g fill="${fill}" data-blob="1">${tufts(` stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"`)}${tufts("")}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></g><g data-fur="1">${hairs(k, 0.8, lvl === 2 ? 5 : 3.6, 1.1)}${hairs(Math.round(k * 0.4), 0.58, 2.6, 0.9, 0.6)}</g>`;
 }
 export function breedOf(p) { const b = PET_BREEDS[p.kind]; return b && b[p.breed] ? p.breed : b ? Object.keys(b)[0] : ""; }
 function furOf(p, B) {
