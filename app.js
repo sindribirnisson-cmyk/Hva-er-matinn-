@@ -366,9 +366,9 @@ function setupHTML() {
   <div class="card">
     <h2>Fólkið við borðið</h2>
     <p class="lede">Raðaðu í sætaröð, byrjaðu efst við borðið og farðu réttsælis. Börn í barnastól sitja á milli forráðamanna sinna. Einn er stjórnandi: hann sér og breytir öllum og ákveður matinn. Hinir sjá bara sig. Lögun borðsins og nákvæma sætaskipan velurðu seinna í stillingum.</p>
-    ${preview.length ? tableSVG(null, preview) : ""}
+    ${preview.length ? `<div class="setup-prev">${tableSVG(null, preview)}</div>` : ""}
     ${S.members.map((m, i) => `<div class="mrow">
-      <span class="num">${i + 1}</span>
+      <span class="num fig-num">${avatarSVG(figOf(m), 36)}<b>${i + 1}</b></span>
       <input class="inp" data-k="mname:${m.id}" value="${esc(m.name)}" placeholder="Nafn" aria-label="Nafn ${i + 1}">
       <div class="ctl">
         <button type="button" data-act="mup" data-id="${m.id}" aria-label="Færa upp" ${i === 0 ? "disabled" : ""}>↑</button>

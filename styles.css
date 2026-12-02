@@ -768,3 +768,19 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .dinner .plate.think .qmark{transform-box:fill-box;transform-origin:50% 100%;animation:qbob 2.4s ease-in-out infinite}
 @keyframes qbob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.dinner .plate.think *{animation:none!important}}
+
+/* Stofna heimili: hver manneskja fær strax sína fígúru */
+.mrow .num.fig-num{position:relative;width:40px;height:40px;background:none}
+.mrow .fig-num .fig{border-radius:50%;width:40px;height:40px;box-shadow:0 0 0 2px var(--surface),0 2px 6px rgba(30,35,64,.12)}
+.mrow .fig-num b{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--brand);color:#fff;font:800 .68rem/18px var(--display);text-align:center;box-shadow:0 0 0 2px var(--surface)}
+
+/* Stillingar: handfang efst og skil á milli kafla */
+.sheet .card{position:relative;padding-top:28px}
+.sheet .card::before{content:"";position:absolute;top:10px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--line)}
+.sheet .card > h2:not(:first-of-type){border-top:2px solid var(--bg);padding-top:18px}
+.setup-prev .table{max-width:260px;margin:4px auto 10px}
+
+/* Fjölskyldutölur-flísin: hlýr gulur í ljósu, mildari í dökku (var ólífugræn) */
+.tiles .stats-tile{background:linear-gradient(110deg,color-mix(in srgb,var(--sun) 38%,var(--surface)),color-mix(in srgb,var(--coral) 18%,var(--surface)))}
+:root[data-theme="dark"] .tiles .stats-tile{background:linear-gradient(110deg,color-mix(in srgb,var(--sun) 13%,var(--surface)),color-mix(in srgb,var(--coral) 12%,var(--surface)));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sun) 28%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tiles .stats-tile{background:linear-gradient(110deg,color-mix(in srgb,var(--sun) 13%,var(--surface)),color-mix(in srgb,var(--coral) 12%,var(--surface)));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sun) 28%,transparent)}}
