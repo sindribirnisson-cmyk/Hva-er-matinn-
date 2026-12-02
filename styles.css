@@ -803,3 +803,11 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.petbig::before,.petbig::after{animation:none}}
 .dish-hi{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;opacity:.9}
 .dish-in{stroke:rgba(120,100,70,.14)}
+
+/* Líflegri hreyfingar: fígúrur líta stundum til hliðar, dýrin anda rólega */
+.fig.anim .avlook,.figin.anim .avlook{animation:avlook 9s ease-in-out infinite}
+.figin.anim .avlook{animation-delay:var(--d,2.5s)}
+@keyframes avlook{0%,62%,100%{transform:translate(0,0)}66%,74%{transform:translate(-1.6px,.3px)}78%,86%{transform:translate(1.4px,-.2px)}90%{transform:translate(0,0)}}
+.pet-svg .pbreath{transform-box:view-box;transform-origin:50px 94px;animation:pbreath 3.6s ease-in-out infinite}
+@keyframes pbreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.028)}}
+@media (prefers-reduced-motion:reduce){.fig .avlook,.figin .avlook,.pet-svg .pbreath{animation:none!important}}
