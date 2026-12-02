@@ -842,6 +842,8 @@ function showWishWow(idea, k) {
 
 /* ----- Vikan okkar: kvöld saman ----- */
 const WEEK_GOAL = 5;
+// Lítill brosandi diskur (sami og í tákninu) fyrir kvöld sem fjölskyldan borðaði saman
+const MINI_PLATE = `<svg class="mplate" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff" stroke="rgba(30,35,64,.12)" stroke-width="1.5"/><circle cx="20" cy="20" r="12" fill="#F4F1FF"/><circle cx="16" cy="18.5" r="1.9" fill="#2B2033"/><circle cx="24" cy="18.5" r="1.9" fill="#2B2033"/><ellipse cx="13" cy="22.5" rx="2.2" ry="1.3" fill="#FF8FB8" opacity=".75"/><ellipse cx="27" cy="22.5" rx="2.2" ry="1.3" fill="#FF8FB8" opacity=".75"/><path d="M17 22.5 Q20 26 23 22.5" fill="none" stroke="#2B2033" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 function weekStreakHTML() {
   if (!HIST && !fakeOn()) return "";
   const H = history(), mon = mondayOf(TODAY), days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
@@ -855,7 +857,7 @@ function weekStreakHTML() {
   return `<section class="card streak">
     <div class="shead"><h2><span class="snum">${n}</span> ${n === 1 ? "kvöld" : "kvöld"} saman í þessari viku</h2></div>
     <div class="sdays">${days.map(d => { const on = tog.has(d), fut = d > TODAY;
-      return `<div class="sday${on ? " on" : ""}${d === TODAY ? " today" : ""}${fut ? " fut" : ""}"><i>${on ? "🍽️" : ""}</i><span>${WD[fromKey(d).getDay()]}</span></div>`; }).join("")}</div>
+      return `<div class="sday${on ? " on" : ""}${d === TODAY ? " today" : ""}${fut ? " fut" : ""}"><i>${on ? MINI_PLATE : ""}</i><span>${WD[fromKey(d).getDay()]}</span></div>`; }).join("")}</div>
     <div class="sbar" role="progressbar" aria-valuemin="0" aria-valuemax="${WEEK_GOAL}" aria-valuenow="${Math.min(n, WEEK_GOAL)}"><i style="width:${Math.min(100, n / WEEK_GOAL * 100)}%"></i></div>
     <p class="smsg">${msg}${bestW && n > bestW ? " Besta vikan ykkar hingað til!" : ""}</p>
   </section>`;
@@ -979,7 +981,7 @@ function recapHTML() {
   </section>
   <section class="rc rc2">
     <b class="rc-big">${tog.size}</b><span>kvöld saman</span>
-    <div class="sdays">${days.map(d => `<div class="sday${tog.has(d) ? " on" : ""}"><i>${tog.has(d) ? "🍽️" : ""}</i><span>${WD[fromKey(d).getDay()]}</span></div>`).join("")}</div>
+    <div class="sdays">${days.map(d => `<div class="sday${tog.has(d) ? " on" : ""}"><i>${tog.has(d) ? MINI_PLATE : ""}</i><span>${WD[fromKey(d).getDay()]}</span></div>`).join("")}</div>
     <p>${tog.size >= WEEK_GOAL ? "Markmiðinu náð! 🎉" : tog.size ? "Hvert kvöld saman skiptir máli ❤️" : "Næsta vika verður góð 🌱"}</p>
   </section>
   ${S.topDish ? `<section class="rc rc3"><small>Réttur vikunnar</small><div class="rc-dish">${dishPic(S.topDish.idea)}</div><h2>${esc(S.topDish.idea.name)}</h2><p>Eldað ${S.topDish.n} ${S.topDish.n === 1 ? "sinni" : "sinnum"}</p></section>` : ""}
