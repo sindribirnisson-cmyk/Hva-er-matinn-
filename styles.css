@@ -1,16 +1,16 @@
 /* Litapalletta: björt og hlý. Grunnur: hlýr ljós bakgrunnur.
-   Áherslur: Fjólublár (aðaltakkar), Grænn (í mat), Appelsínugulur (seint),
-   Blár og Lilla (börn, merki), Kórall (punktar og áherslur). */
+   Áherslur: Smaragðsgrænn (aðaltakkar og í mat), Grænn (í mat), Appelsínugulur (seint),
+   Himinblár (börn, merki), Kórall (punktar og áherslur). */
 :root{
-  --purple:#6C4DF6; --green:#13A26B; --blue:#2F7DF6; --lilac:#D9CCFF; --coral:#FF6B4A; --sun:#FFC845;
+  --purple:#8F7BF7; --green:#13A26B; --blue:#2F7DF6; --lilac:#CDE4FF; --coral:#FF6B4A; --sun:#FFC845;
 
   --bg:#F7F7FA; --surface:#FFFFFF; --ink:#1B1E33; --muted:#666B80; --line:#E7E8EF;
-  --accent:#FF6B4A; --brand:#6C4DF6; --brand-deep:#4A2FD0; --brand-soft:#EEEAFF;
+  --accent:#FF6B4A; --brand:#0E9467; --brand-deep:#08704C; --brand-soft:#E0F5EB;
   --in:#13A26B; --in-soft:#DDF5EA; --in-ink:#FFFFFF;
   --late:#F08A1C; --late-soft:#FFEFD9; --late-ink:#FFFFFF;
   --out:#A9A6BD; --out-soft:#EEEDF4;
-  --btn:#6C4DF6; --btn-ink:#FFFFFF; --btn-shadow:#4A2FD0;
-  --kid:#D9CCFF; --kid-ink:#3D2A99; --kid-soft:#F1ECFF;
+  --btn:#0E9467; --btn-ink:#FFFFFF; --btn-shadow:#08613F;
+  --kid:#CDE4FF; --kid-ink:#1D4E89; --kid-soft:#EAF3FF;
   --soft:#EAF2FF; --soft-ink:#1E4FB0;
   --table:#F6E6CF; --table-rim:#E2C49C; --plate:#FFFFFF;
   --tab-on:#1E2340; --tab-on-ink:#FFFFFF;
@@ -23,12 +23,12 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#14161F; --surface:#1F2230; --ink:#F5F2EC; --muted:#A9AEC4; --line:#30344A;
-    --accent:#FF8A6E; --brand:#9B85FF; --brand-deep:#6C4DF6; --brand-soft:#2B2650;
+    --accent:#FF8A6E; --brand:#45D19B; --brand-deep:#13A26B; --brand-soft:#183A2E;
     --in:#3CCB8F; --in-soft:#173A2C; --in-ink:#0E1A14;
     --late:#FFA94D; --late-soft:#3D2A14; --late-ink:#1E1407;
     --out:#6F7390; --out-soft:#262939;
-    --btn:#8A70FF; --btn-ink:#FFFFFF; --btn-shadow:#4A2FD0;
-    --kid:#B9A6FF; --kid-ink:#221659; --kid-soft:#2B2650;
+    --btn:#13A26B; --btn-ink:#FFFFFF; --btn-shadow:#08613F;
+    --kid:#8FBFFF; --kid-ink:#0F2747; --kid-soft:#1D2B47;
     --soft:#1D2B47; --soft-ink:#A9C8FF;
     --table:#3A3226; --table-rim:#7A6446; --plate:#F5F2EC;
     --tab-on:#F5F2EC; --tab-on-ink:#14161F; --scrim:rgba(0,0,0,.55);
@@ -37,12 +37,12 @@
 }
 :root[data-theme="dark"]{
   --bg:#14161F; --surface:#1F2230; --ink:#F5F2EC; --muted:#A9AEC4; --line:#30344A;
-  --accent:#FF8A6E; --brand:#9B85FF; --brand-deep:#6C4DF6; --brand-soft:#2B2650;
+  --accent:#FF8A6E; --brand:#45D19B; --brand-deep:#13A26B; --brand-soft:#183A2E;
   --in:#3CCB8F; --in-soft:#173A2C; --in-ink:#0E1A14;
   --late:#FFA94D; --late-soft:#3D2A14; --late-ink:#1E1407;
   --out:#6F7390; --out-soft:#262939;
-  --btn:#8A70FF; --btn-ink:#FFFFFF; --btn-shadow:#4A2FD0;
-  --kid:#B9A6FF; --kid-ink:#221659; --kid-soft:#2B2650;
+  --btn:#13A26B; --btn-ink:#FFFFFF; --btn-shadow:#08613F;
+  --kid:#8FBFFF; --kid-ink:#0F2747; --kid-soft:#1D2B47;
   --soft:#1D2B47; --soft-ink:#A9C8FF;
   --table:#3A3226; --table-rim:#7A6446; --plate:#F5F2EC;
   --tab-on:#F5F2EC; --tab-on-ink:#14161F; --scrim:rgba(0,0,0,.55);
@@ -529,7 +529,7 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 
 /* Óskin þín rættist! */
 .wow{position:fixed;inset:0;z-index:50;background:rgba(30,35,64,.55);display:grid;place-items:center;padding:16px;animation:fadein .3s ease-out}
-.wow-card{position:relative;overflow:hidden;width:min(360px,100%);background:linear-gradient(170deg,#FFF6D6,#FFE3DC 60%,#F1ECFF);color:#1B1E33;border-radius:32px;padding:26px 20px 22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:popin .55s cubic-bezier(.3,1.5,.5,1)}
+.wow-card{position:relative;overflow:hidden;width:min(360px,100%);background:linear-gradient(170deg,#FFF6D6,#FFE3DC 60%,#E0F5EB);color:#1B1E33;border-radius:32px;padding:26px 20px 22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:popin .55s cubic-bezier(.3,1.5,.5,1)}
 .wow-rays{position:absolute;left:50%;top:90px;width:560px;height:560px;margin:-280px 0 0 -280px;background:repeating-conic-gradient(rgba(255,200,69,.28) 0 10deg,transparent 10deg 20deg);animation:spin 18s linear infinite;pointer-events:none}
 @keyframes spin{to{transform:rotate(1turn)}}
 .wow-dish{position:relative;width:120px;height:120px;margin:0 auto;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:4.6rem;box-shadow:0 0 0 8px rgba(255,255,255,.6),0 12px 30px rgba(30,35,64,.18);animation:serve .8s cubic-bezier(.3,1.5,.5,1) both;overflow:hidden}
@@ -594,7 +594,7 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .rc h2{font:800 1.8rem/1.1 var(--display);margin:6px 0;letter-spacing:-.02em}
 .rc p{margin:6px 0 0;font-weight:700}
 .rc-big{display:block;font:800 4rem/1 var(--display);letter-spacing:-.04em}
-.rc1{background:linear-gradient(150deg,#EEEAFF,#DCD3FF);}
+.rc1{background:linear-gradient(150deg,#FFF3C4,#FFE49A);}
 .rc2{background:linear-gradient(150deg,#DDF5EA,#BFEBD6);animation-delay:.08s}
 .rc2 .sday i{background:rgba(255,255,255,.6);border-color:transparent}
 .rc2 .sday.on i{background:#fff;border-color:#13A26B}
@@ -715,9 +715,9 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 /* ============ Fínpússun: dökk stilling ============ */
 .pl.kid{color:var(--kid-text)}
 .pl.in{color:var(--in-text)} .pl.late{color:var(--late-text)}
-:root{--kid-text:#3D2A99;--in-text:#0B6B46;--late-text:#9A4E00}
-:root[data-theme="dark"]{--kid-text:#CFC2FF;--in-text:#8FE3BD;--late-text:#FFCB8F;--plate:#FBF8F2}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kid-text:#CFC2FF;--in-text:#8FE3BD;--late-text:#FFCB8F;--plate:#FBF8F2}}
+:root{--kid-text:#1D4E89;--in-text:#0B6B46;--late-text:#9A4E00}
+:root[data-theme="dark"]{--kid-text:#B8D6FF;--in-text:#8FE3BD;--late-text:#FFCB8F;--plate:#FBF8F2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kid-text:#B8D6FF;--in-text:#8FE3BD;--late-text:#FFCB8F;--plate:#FBF8F2}}
 :root[data-theme="dark"] .seat .nmp rect{filter:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seat .nmp rect{filter:none}}
 
@@ -846,7 +846,7 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .awards .award:nth-child(6n+2) .aw-emo.medal{--m:#B9C2D6}
 .awards .award:nth-child(6n+3) .aw-emo.medal{--m:#E59A62}
 .awards .award:nth-child(6n+4) .aw-emo.medal{--m:#4CC38A}
-.awards .award:nth-child(6n+5) .aw-emo.medal{--m:#8F7BF7}
+.awards .award:nth-child(6n+5) .aw-emo.medal{--m:#6FB2FF}
 .awards .award:nth-child(6n+6) .aw-emo.medal{--m:#FF8CC0}
 .awards .award:nth-child(6n+2) .aw-emo.medal::before{background:linear-gradient(90deg,var(--blue) 0 50%,color-mix(in srgb,var(--blue) 70%,#000) 50%)}
 .awards .award:nth-child(6n+3) .aw-emo.medal::before{background:linear-gradient(90deg,var(--coral) 0 50%,color-mix(in srgb,var(--coral) 70%,#000) 50%)}
@@ -866,3 +866,8 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
   radial-gradient(ellipse 46% 13% at 50% 88%,color-mix(in srgb,var(--brand) 22%,var(--surface)) 0 60%,color-mix(in srgb,var(--brand-soft) 80%,var(--surface)) 61% 100%,transparent 101%)}
 .minical i.today{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink);color:var(--ink)}
 .minical i.today:is(.in,.late,.out){color:#fff}
+
+/* Græni liturinn: óskalistinn fær hlýjan ferskjulit svo forsíðan verði ekki öll græn */
+.tiles .wish-tile{background:linear-gradient(150deg,#FFEDE6,#FFE1D6)}
+:root[data-theme="dark"] .tiles .wish-tile{background:color-mix(in srgb,var(--coral) 16%,var(--surface))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tiles .wish-tile{background:color-mix(in srgb,var(--coral) 16%,var(--surface))}}

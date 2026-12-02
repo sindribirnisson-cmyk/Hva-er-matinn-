@@ -232,9 +232,9 @@ export function petSVG(p, size = 72) {
     }
     case "pot": // Potti, gamla lukkudýrið
       body = `<g class="psteam" fill="none" stroke="#C9CDE0" stroke-width="3" stroke-linecap="round"><path d="M38 20 Q34 13 38 6"/><path d="M50 18 Q46 11 50 4"/><path d="M62 20 Q58 13 62 6"/></g>
-        <rect x="12" y="44" width="12" height="7" rx="3.5" fill="#4A2FD0"/><rect x="76" y="44" width="12" height="7" rx="3.5" fill="#4A2FD0"/>
-        <path d="M20 40 H80 V74 Q80 90 64 90 H36 Q20 90 20 74Z" fill="#6C4DF6"/><path d="M26 46 V72" stroke="#fff" stroke-opacity=".25" stroke-width="4" stroke-linecap="round"/>
-        <g class="plid"><rect x="16" y="32" width="68" height="10" rx="5" fill="#8A70FF"/><rect x="44" y="24" width="12" height="9" rx="4" fill="#4A2FD0"/></g>
+        <rect x="12" y="44" width="12" height="7" rx="3.5" fill="#08704C"/><rect x="76" y="44" width="12" height="7" rx="3.5" fill="#08704C"/>
+        <path d="M20 40 H80 V74 Q80 90 64 90 H36 Q20 90 20 74Z" fill="#13A26B"/><path d="M26 46 V72" stroke="#fff" stroke-opacity=".25" stroke-width="4" stroke-linecap="round"/>
+        <g class="plid"><rect x="16" y="32" width="68" height="10" rx="5" fill="#3CCB8F"/><rect x="44" y="24" width="12" height="9" rx="4" fill="#08704C"/></g>
         ${eyes(40, 60, 60, 4.4)}<ellipse cx="33" cy="69" rx="5" ry="3" fill="#FF8FA3" opacity=".65"/><ellipse cx="67" cy="69" rx="5" ry="3" fill="#FF8FA3" opacity=".65"/>
         <path d="M44 68 Q50 75 56 68" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
       break;

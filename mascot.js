@@ -9,14 +9,14 @@ export const MASCOTS = {
   plush:    { label: "Tuskubangsi",   color: 5 },
   ghost:    { label: "Draugsi",       color: 0 },
   sock:     { label: "Sokkaskrímsli", color: 2 },
-  monster:  { label: "Loðskrímsli",   color: 1 },
+  monster:  { label: "Loðskrímsli",   color: 8 },
   star:     { label: "Stjörnukrútt",  color: 4 },
   slime:    { label: "Slímkúla",      color: 3 },
   mushroom: { label: "Sveppakrútt",   color: 7 },
   toast:    { label: "Ristað brauð",  color: 6 },
   pot:      { label: "Potti",         color: 1 }
 };
-export const MASCOT_COLORS = ["#FFFFFF", "#8A70FF", "#FF8FB8", "#7BD3A8", "#FFD45C", "#C9925E", "#F6E3C0", "#FF6B5A", "#7BC3FF", "#B79CFF"];
+export const MASCOT_COLORS = ["#FFFFFF", "#34C38F", "#FF8FB8", "#7BD3A8", "#FFD45C", "#C9925E", "#F6E3C0", "#FF6B5A", "#7BC3FF", "#B79CFF"];
 export const MASCOT_DECO = { none: "Ekkert", bow: "Slaufa", crown: "Kóróna", chef: "Kokkahúfa", party: "Partýhattur", flower: "Blóm", scarf: "Trefill", leaf: "Laufblað" };
 export const MASCOT_NAMES = ["Lúlli", "Bína", "Gógó", "Dúddi", "Fía", "Mosi", "Lóa", "Bubbi", "Sóla", "Tumi", "Rúna", "Pési", "Gulla", "Nonni", "Dísa", "Bósi", "Mæja", "Skotta", "Hnoðri", "Krúsi", "Bolla", "Snúlli", "Pippa", "Dúlla"];
 
@@ -41,7 +41,7 @@ function deco(k, top, c) {
     bow: `<g transform="translate(64 ${y + 6}) rotate(15)"><path d="M0 0 Q-11 -9 -12 0 Q-11 9 0 0Z M0 0 Q11 -9 12 0 Q11 9 0 0Z" fill="#FF6B9A"/><circle r="3.2" fill="#E04A7C"/></g>`,
     crown: `<path d="M38 ${y + 4} L39 ${y - 12} L45 ${y - 5} L50 ${y - 15} L55 ${y - 5} L61 ${y - 12} L62 ${y + 4}Z" fill="#FFC845" stroke="#E0A020" stroke-width="1.6" stroke-linejoin="round"/><circle cx="50" cy="${y - 3}" r="2.2" fill="#FF6B4A"/>`,
     chef: `<rect x="38" y="${y - 6}" width="24" height="10" rx="2" fill="#fff" stroke="#E2E2EA" stroke-width="1.2"/><g fill="#fff" stroke="#E2E2EA" stroke-width="1.2"><circle cx="42" cy="${y - 10}" r="7"/><circle cx="50" cy="${y - 14}" r="8.5"/><circle cx="58" cy="${y - 10}" r="7"/></g><rect x="39" y="${y - 9}" width="22" height="6" fill="#fff"/>`,
-    party: `<path d="M41 ${y + 3} L50 ${y - 22} L59 ${y + 3}Z" fill="#6C4DF6"/><path d="M44 ${y - 4} L56 ${y - 4} M46.5 ${y - 12} L53.5 ${y - 12}" stroke="#FFC845" stroke-width="2.6"/><circle cx="50" cy="${y - 22}" r="4" fill="#FFC845"/>`,
+    party: `<path d="M41 ${y + 3} L50 ${y - 22} L59 ${y + 3}Z" fill="#2F7DF6"/><path d="M44 ${y - 4} L56 ${y - 4} M46.5 ${y - 12} L53.5 ${y - 12}" stroke="#FFC845" stroke-width="2.6"/><circle cx="50" cy="${y - 22}" r="4" fill="#FFC845"/>`,
     flower: `<g transform="translate(62 ${y + 4})">${[0, 72, 144, 216, 288].map(r => `<ellipse rx="3.6" ry="6" transform="rotate(${r}) translate(0 -4.6)" fill="#FFB3D1"/>`).join("")}<circle r="3.4" fill="#FFC845"/></g>`,
     leaf: `<path d="M50 ${y + 2} Q48 ${y - 8} 52 ${y - 12}" stroke="#4E9A3A" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M52 ${y - 8} Q62 ${y - 18} 68 ${y - 10} Q60 ${y - 2} 52 ${y - 8}Z" fill="#7BC96F"/>`,
     scarf: ""
