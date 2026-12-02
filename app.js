@@ -139,20 +139,47 @@ function blip(kind) {
     });
   } catch (e) {}
 }
-// Konfetti yfir allan skjáinn
+// Konfetti yfir allan skjáinn: springur upp frá báðum hornum og svífur niður.
+// Borðar sem snúast, doppur, stjörnur og hjörtu, teiknað á canvas svo það sé mjúkt í símanum.
 function confetti(n = 70) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cols = ["#6C4DF6", "#13A26B", "#FF6B4A", "#FFC845", "#2F7DF6", "#FF7BB5"];
-  const box = document.createElement("div"); box.className = "confetti";
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement("i");
-    c.style.left = Math.random() * 100 + "%"; c.style.background = cols[i % cols.length];
-    c.style.animationDelay = Math.random() * 0.6 + "s"; c.style.animationDuration = 1.6 + Math.random() * 1.4 + "s";
-    c.style.setProperty("--dx", (Math.random() * 160 - 80) + "px"); c.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
-    if (i % 3 === 0) c.style.borderRadius = "50%";
-    box.appendChild(c);
-  }
-  document.body.appendChild(box); setTimeout(() => box.remove(), 3600);
+  const cols = ["#6C4DF6", "#13A26B", "#FF6B4A", "#FFC845", "#2F7DF6", "#FF7BB5", "#9B85FF", "#3CCB8F"];
+  const cv = document.createElement("canvas"); cv.className = "confetti";
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  document.body.appendChild(cv);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const kinds = ["rib", "rib", "rib", "dot", "star", "heart"];
+  const P = [];
+  const add = (x, y, ang, sp) => P.push({
+    x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, k: kinds[P.length % kinds.length], c: cols[P.length % cols.length],
+    s: 6 + Math.random() * 5, r: Math.random() * 6.3, vr: (Math.random() - .5) * .35, f: Math.random() * 6.3, vf: .08 + Math.random() * .12,
+    sw: Math.random() * 6.3, dl: Math.random() * 12
+  });
+  const half = Math.round(n * 0.4);
+  for (let i = 0; i < half; i++) add(-10, H * .78, -Math.PI / 2 + .25 + Math.random() * .55, 11 + Math.random() * 9);
+  for (let i = 0; i < half; i++) add(W + 10, H * .78, -Math.PI / 2 - .25 - Math.random() * .55, 11 + Math.random() * 9);
+  for (let i = 0; i < n - 2 * half; i++) add(Math.random() * W, -20 - Math.random() * 120, Math.PI / 2, 1 + Math.random() * 2);
+  const star = (s) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? s * .42 : s; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); };
+  const heart = (s) => { ctx.beginPath(); ctx.moveTo(0, s * .7); ctx.bezierCurveTo(-s * 1.3, -s * .1, -s * .5, -s * 1.1, 0, -s * .35); ctx.bezierCurveTo(s * .5, -s * 1.1, s * 1.3, -s * .1, 0, s * .7); ctx.fill(); };
+  const t0 = performance.now(), LIFE = 3400;
+  const tick = now => {
+    const el = now - t0; ctx.clearRect(0, 0, W, H);
+    const fade = el > LIFE - 600 ? Math.max(0, (LIFE - el) / 600) : 1;
+    for (const p of P) {
+      if (p.dl > 0) { p.dl--; continue; }
+      p.vy += .32; p.vx *= .985; p.vy *= .985; if (p.vy > 3.6) p.vy = 3.6;
+      p.sw += .06; p.x += p.vx + Math.sin(p.sw) * .8; p.y += p.vy; p.r += p.vr; p.f += p.vf;
+      if (p.y > H + 30) continue;
+      ctx.save(); ctx.globalAlpha = fade; ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.k === "rib") { ctx.scale(1, Math.cos(p.f)); ctx.fillRect(-p.s / 2, -p.s * .8, p.s, p.s * 1.6); }
+      else if (p.k === "dot") { ctx.beginPath(); ctx.arc(0, 0, p.s * .45, 0, 7); ctx.fill(); }
+      else { ctx.scale(Math.cos(p.f) * .4 + .8, 1); p.k === "star" ? star(p.s * .8) : heart(p.s * .75); }
+      ctx.restore();
+    }
+    if (el < LIFE) requestAnimationFrame(tick); else cv.remove();
+  };
+  requestAnimationFrame(tick);
 }
 function celebrate(kind) {
   blip(kind === "party" || kind === "cook" ? "party" : kind);
@@ -515,7 +542,7 @@ function mainHTML() {
           <small>${ln ? "Minnt kl. " + hhmm(ln.created_at) + (ln.seen ? " · séð" : "") : x.src === "plan" ? "Óstaðfest plan" : "Ýttu til að minna"}</small>
         </button>`; }).join("")}</div>
       ${miss.length > 1 ? `<button type="button" class="btn ghost" data-act="nudgeall">🔔 Minna alla (${miss.length})</button>` : ""}`
-      : `<p class="empty">Allir búnir að svara 🎉</p>`}
+      : `<p class="empty"><span class="emo-bub">🎉</span>Allir búnir að svara</p>`}
     </section>`;
     const others = ppl.filter(p => p.id !== me.id);
     adminPart = `<section class="card">
@@ -611,7 +638,7 @@ function weekHTML() {
     <div class="wdays" role="tablist" aria-label="Vikudagar">
       ${wds.map(w => { const st = rr(w).status || "none"; return `<button type="button" role="tab" class="wday" data-act="weekd" data-wd="${w}" aria-selected="${w === wd}"><b>${WD[w]}</b><i class="${st}"></i></button>`; }).join("")}
     </div>
-    <h2 class="wtitle">${WDFULL[wd].charAt(0).toUpperCase() + WDFULL[wd].slice(1)}ar${p && pid !== UI.me ? ` hjá ${esc(p.name)}` : ""}</h2>
+    <h2 class="wtitle">${(WDFULL[wd].charAt(0).toUpperCase() + WDFULL[wd].slice(1)).replace(/ur$/, "ar")}${p && pid !== UI.me ? ` hjá ${esc(p.name)}` : ""}</h2>
     ${bigChoice("rst", `data-p="${pid}" data-wd="${wd}"`, s)}
     ${s === "late" ? `<p class="sublabel">Kemur yfirleitt kl.</p>${timeChips("rtchip", `data-p="${pid}" data-wd="${wd}"`, r.late_time)}` : ""}
     ${s === "late" || s === "out" ? `<p class="sublabel">Af hverju?</p>${noteChips("rnchip", `data-p="${pid}" data-wd="${wd}"`, r.note)}
@@ -620,7 +647,7 @@ function weekHTML() {
   </section>
   <section class="card">
     <h2>Yfirlit</h2>
-    ${wds.every(w => !rr(w).status) ? `<p class="empty">Ekkert plan enn 📅<br><small>Veldu dag hér fyrir ofan og hvað gildir venjulega, t.d. æfing á þriðjudögum.</small></p>` : ""}
+    ${wds.every(w => !rr(w).status) ? `<p class="empty"><span class="emo-bub">📝</span>Ekkert plan enn<br><small>Veldu dag hér fyrir ofan og hvað gildir venjulega, t.d. æfing á þriðjudögum.</small></p>` : ""}
     <ul class="wsum-list">${wds.map(w => { const x = rr(w); return `<li><b>${WD[w]}</b><span class="${x.status || "none"}">${x.status ? LBLLONG[x.status] + (x.status === "late" && x.late_time ? " kl. " + esc(x.late_time) : "") + (x.note ? " · " + esc(x.note) : "") : "Ekkert skráð"}</span></li>`; }).join("")}</ul>
     <p class="lede small">Planið gildir sjálfkrafa, svo þú þarft ekki að skrá þig í hverri viku. Það er merkt óstaðfest þar til þú staðfestir eða breytir. Seinna kemur tilkynning í símann: „Ertu samkvæmt plani í kvöld?“</p>
   </section>`;
@@ -710,7 +737,7 @@ function statsHTML() {
   if (!HIST && !fakeOn()) return head + `<p class="loading" style="padding:20vh 0">Tel saman…</p>`;
   const H = inRange(history(), dayAgo(STAT_DAYS - 1), TODAY);
   const S = computeStats(H);
-  if (!S.plates && !S.awards.length) return head + `<section class="card"><p class="empty">Engar tölur enn 📊<br><small>Þegar fjölskyldan hefur svarað í nokkra daga og óskað sér rétta birtast titlar og skemmtilegar tölur hér.</small></p></section>`;
+  if (!S.plates && !S.awards.length) return head + `<section class="card"><p class="empty"><span class="emo-bub">🏆</span>Engar tölur enn<br><small>Þegar fjölskyldan hefur svarað í nokkra daga og óskað sér rétta birtast titlar og skemmtilegar tölur hér.</small></p></section>`;
   const me = S.L.find(x => x.p.id === UI.me);
   const recapBtn = `<button type="button" class="recap-cta" data-act="openrecap"><span>📬</span><b>Samantekt vikunnar</b><small>Opna</small></button>`;
   const who = r => r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("");
@@ -923,7 +950,7 @@ function recapHTML() {
   const pets = livePets().length ? livePets() : [mascotOf()];
   const range = fmtDate(W.mon).replace(/\.\s.*$/, ".") + "–" + fmtDate(W.sun);
   const empty = !H.entries.length && !H.meta.length;
-  return subHeader("Samantekt vikunnar", range) + fakeBanner() + (empty ? `<section class="card"><p class="empty">Engin saga fyrir þessa viku enn 📬<br><small>Kveiktu á „Sýna sýnisögu“ í stillingum til að sjá hvernig samantektin lítur út.</small></p></section>` : `
+  return subHeader("Samantekt vikunnar", range) + fakeBanner() + (empty ? `<section class="card"><p class="empty"><span class="emo-bub">📬</span>Engin saga fyrir þessa viku enn<br><small>Kveiktu á „Sýna sýnisögu“ í stillingum til að sjá hvernig samantektin lítur út.</small></p></section>` : `
   <section class="rc rc1">
     <small>Vikan ykkar</small>
     <h2>${esc(D.household.name)}</h2>
@@ -1116,6 +1143,8 @@ function tableShapeSVG(shape, inset) {
     : `<rect x="${-S.w / 2 + i}" y="${-S.h / 2 + i}" width="${S.w - 2 * i}" height="${S.h - 2 * i}" rx="${Math.max(S.r - i / 2, 4)}"/>`;
 }
 const CH = 36, NM = 66; // fjarlægð stóls og nafns frá brún borðsins
+// Á borðinu er bara fornafnið sýnt (fullt nafn í title), svo spjöldin rekist ekki saman
+const shortName = n => { const w = String(n || "").trim().split(/\s+/)[0] || ""; return w.length > 10 ? w.slice(0, 9) + "…" : w; };
 
 let prevSeats = { day: null, st: {} };
 // Teiknar borðið. opts.edit = ritill (allir sýndir, hægt að draga).
@@ -1129,21 +1158,26 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
   ppl.forEach(p => {
     const s = statusOf(p.id), t = pos[p.id]; st[p.id] = s;
     const pop = !fresh && isIn(s) && !isIn(prev[p.id]) ? "pop" : "";
-    const [cx, cy, e] = at(shape, t, CH), [px, py] = at(shape, t, -30), [nx, ny] = at(shape, t, NM);
-    const anchor = e.nx > 0.45 ? "start" : e.nx < -0.45 ? "end" : "middle";
-    const tw = p.name.length * 7.4 + 4;
-    grow(cx - 29, cy - 29, cx + 29, cy + 29);
-    grow(anchor === "start" ? nx : anchor === "end" ? nx - tw : nx - tw / 2, ny - 10, anchor === "start" ? nx + tw : anchor === "end" ? nx : nx + tw / 2, ny + 10);
-    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18"/><circle class="dish-in" cx="${px}" cy="${py}" r="11"/>${opts.food ? `<text class="food" x="${px}" y="${py}">${opts.food}</text>` : ""}</g>`;
+    const [cx, cy] = at(shape, t, CH), [px, py] = at(shape, t, -30);
+    // Nafnspjald undir stólnum: alltaf á sama stað, skarast aldrei við fígúruna
+    const nm = shortName(p.name), fs = opts.edit ? 12.5 : 11.5, tw = Math.max(32, nm.length * fs * 0.64 + 16), ty = cy + (opts.edit ? 33 : 32);
+    grow(cx - 30, cy - 30, cx + 30, cy + 30);
+    grow(cx - tw / 2, ty - 9, cx + tw / 2, ty + 9);
+    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18"/><circle class="dish-in" cx="${px}" cy="${py}" r="11.5"/>${opts.food ? `<text class="food" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
     const tap = !opts.edit && opts.tap && opts.tap(p.id);
     const ed = opts.edit ? ` data-seat="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}. Dragðu eða notaðu örvatakka til að færa."`
       : tap ? ` data-act="nudge" data-id="${p.id}" tabindex="0" role="button" aria-label="Minna ${esc(p.name)} á að svara"` : "";
-    const bell = !opts.edit && opts.nudged && s === "none" && opts.nudged(p.id) ? `<text class="bell" x="${cx + 17}" y="${cy - 15}">🔔</text>` : "";
+    const bell = !opts.edit && opts.nudged && s === "none" && opts.nudged(p.id) ? `<g class="sbadge bellb"><circle cx="${cx + 19}" cy="${cy - 18}" r="9.5"/><text x="${cx + 19}" y="${cy - 17.5}">🔔</text></g>` : "";
     const drag = opts.drag === p.id ? " dragging" : "";
     const planCls = opts.plan && opts.plan(p.id) ? " plan" : "";
-    seats += `<g class="seat ${opts.edit ? "ed" : s}${planCls}${drag}${tap ? " tap" : ""}"${ed}>${opts.edit ? "" : `<title>${esc(p.name)}: ${LBL[s]}</title>`}${opts.edit ? `<circle class="hit" cx="${cx}" cy="${cy}" r="34"/>` : ""}<circle class="ch" cx="${cx}" cy="${cy}" r="${opts.edit ? 26 : 27.5}"/>${
-      opts.edit || isIn(s) ? `<g class="sitter ${pop}">${avatarSVG(figOf(p), 50, { x: cx - 25, y: cy - 25, crown: !opts.edit && opts.crown && opts.crown(p.id), mood: pop ? "happy" : "", anim: true })}</g>`
-      : `<text class="ini" x="${cx}" y="${cy}">${s === "none" ? "?" : "💤"}</text>`}${s === "late" && !opts.edit ? `<g class="lateb"><circle cx="${cx + 18}" cy="${cy - 17}" r="9"/><text x="${cx + 18}" y="${cy - 16.5}">🕖</text></g>` : ""}${bell}<text class="nm" x="${nx}" y="${ny}" style="text-anchor:${anchor}">${esc(p.name)}</text></g>`;
+    const seated = opts.edit || isIn(s);
+    // Allir sjást við borðið: þeir sem koma sitja glaðir, hinir eru daufir með lítið merki
+    const fig = `<g class="sitter ${seated ? pop : "away"}">${avatarSVG(figOf(p), 50, { x: cx - 25, y: cy - 25, crown: !opts.edit && seated && opts.crown && opts.crown(p.id), mood: pop ? "happy" : "", anim: seated })}</g>`;
+    const badge = opts.edit ? "" :
+      s === "late" ? `<g class="sbadge lateb"><circle cx="${cx + 19}" cy="${cy - 18}" r="9.5"/><text x="${cx + 19}" y="${cy - 17.5}">🕖</text></g>` :
+      s === "out" ? `<g class="sbadge outb"><circle cx="${cx + 19}" cy="${cy - 18}" r="9.5"/><text x="${cx + 19}" y="${cy - 17.5}">💤</text></g>` :
+      s === "none" && !bell ? `<g class="sbadge qb"><circle cx="${cx + 19}" cy="${cy - 18}" r="9.5"/><text x="${cx + 19}" y="${cy - 17}">?</text></g>` : "";
+    seats += `<g class="seat ${opts.edit ? "ed" : s}${planCls}${drag}${tap ? " tap" : ""}"${ed}>${opts.edit ? "" : `<title>${esc(p.name)}: ${LBL[s]}</title>`}${opts.edit ? `<circle class="hit" cx="${cx}" cy="${cy}" r="34"/>` : ""}<circle class="ch" cx="${cx}" cy="${cy}" r="${opts.edit ? 26.5 : 27.5}"/>${fig}${badge}${bell}<g class="nmp"><rect x="${cx - tw / 2}" y="${ty - 8.5}" width="${tw}" height="17" rx="8.5"/><text class="nm" x="${cx}" y="${ty + 0.5}" style="font-size:${fs}px">${esc(nm)}</text></g></g>`;
   });
 
   kidList.forEach(c => {
@@ -1153,7 +1187,7 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const pop = !fresh && prev["kid:" + c.id] !== "in" ? "pop" : "";
     const [cx, cy] = at(shape, t, CH + 4), [px, py] = at(shape, t, -18);
     grow(cx - 16, cy - 16, cx + 16, cy + 16);
-    if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish" cx="${px}" cy="${py}" r="10"/></g>`;
+    if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish kidd" cx="${px}" cy="${py}" r="11"/>${opts.food ? `<text class="food sm" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
     seats += `<g class="seat kid"><title>${esc(c.name)}</title><g class="sitter ${pop}"><circle class="ch" cx="${cx}" cy="${cy}" r="16"/>${avatarSVG(figOf(c), 30, { x: cx - 15, y: cy - 15 })}</g></g>`;
   });
 
@@ -1336,7 +1370,7 @@ function wishScreenHTML() {
         ${mine ? `<button type="button" class="xbtn" data-act="wantdish" data-id="${i.id}" aria-label="Taka ósk mína af ${esc(i.name)}">✕</button>` : ""}
         ${admin ? `<button type="button" class="btn sm" data-act="cook" data-id="${i.id}">Elda</button>` : ""}
       </li>`; }).join("")}</ul>`
-      : `<p class="empty">Engar óskir ${whenTxt(UI.sel)} enn 🍽️<br><small>Pikkaðu á rétt hér fyrir neðan og hann birtist hér.</small></p>`}
+      : `<p class="empty"><span class="emo-bub">🍽️</span>Engar óskir ${whenTxt(UI.sel)} enn<br><small>Pikkaðu á rétt hér fyrir neðan og hann birtist hér.</small></p>`}
   </section>
   <h2 class="sec">Réttir</h2>
   <div class="dish-grid">
@@ -1365,7 +1399,7 @@ function wishScreenHTML() {
     return `<section class="card">
       <h2>Nýlega í matinn</h2>
       ${hist.length ? `<ul class="hist">${hist.map(i => `<li><span class="emo-sm">${dishPic(i)}</span><b>${esc(i.name)}</b><small>${agoTxt(i.last_cooked)}</small></li>`).join("")}</ul>`
-        : `<p class="empty">Ekkert eldað enn. Þegar valinn er réttur birtist hann hér, svo enginn eldi það sama of oft.</p>`}
+        : `<p class="empty"><span class="emo-bub">🍳</span>Ekkert eldað enn. Þegar valinn er réttur birtist hann hér, svo enginn eldi það sama of oft.</p>`}
     </section>`; })()}`;
 }
 function toggleWish(id, forceOn) {
