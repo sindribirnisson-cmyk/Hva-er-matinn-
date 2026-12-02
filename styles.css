@@ -879,3 +879,8 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .choice .c-out svg{background:var(--out-soft);color:var(--muted)}
 .choice button[aria-pressed="true"] svg{background:rgba(255,255,255,.26);color:inherit}
 .choice.plan button[aria-pressed="true"] svg{background:transparent;color:inherit}
+
+/* Mjúk skipting milli skjáa: nýr skjár rennur upp og birtist */
+#app.viewin{animation:viewin .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes viewin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#app.viewin{animation:none}}

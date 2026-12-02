@@ -293,7 +293,8 @@ function render() {
   const a = document.activeElement, fk = a && a.dataset ? a.dataset.k : null;
   let ss = null, se = null; try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {}
   const scroll = document.querySelector(".wscroll")?.scrollTop;
-  if (render.lastView !== UI.view) { // nýr skjár byrjar efst
+  const newView = render.lastView !== UI.view;
+  if (newView) { // nýr skjár byrjar efst
     render.lastView = UI.view;
     try { window.scrollTo(0, 0); const sc = document.querySelector(".screen"); if (sc) sc.scrollTop = 0; } catch (e) {}
   }
@@ -318,6 +319,7 @@ function render() {
     if (el) { el.focus(); try { if (ss != null) el.setSelectionRange(ss, se); } catch (e) {} }
   }
   if (scroll) { const w = document.querySelector(".wscroll"); if (w) w.scrollTop = scroll; }
+  if (newView) { app.classList.remove("viewin"); void app.offsetWidth; app.classList.add("viewin"); }
   checkAllDone(); checkWishWow();
 }
 
