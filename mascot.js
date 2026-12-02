@@ -92,7 +92,7 @@ export function mascotSVG(m, size = 72, opts = {}) {
         <path d="M44 78 Q50 74 56 78 Q50 88 44 78Z" fill="#FF7B8A"/><path d="M42 74 L46 76 M58 74 L54 76" stroke="${ink}" stroke-width="1" opacity=".5"/>
         ${arms(c, 74, true)}
         <ellipse cx="50" cy="48" rx="28" ry="25" fill="${c}" ${ol}/>
-        <ellipse cx="50" cy="58" rx="11" ry="8" fill="${cL}"/><ellipse cx="50" cy="54" rx="4" ry="3" fill="${ink}"/>
+        <ellipse cx="50" cy="58" rx="11" ry="8" fill="${cL}"/><ellipse cx="50" cy="54" rx="4" ry="3" fill="${ink}"/><ellipse cx="48.8" cy="53" rx="1.4" ry=".9" fill="#fff" opacity=".7"/><path d="M50 24 Q49 32 50 40 M50 66 Q51 70 50 74" stroke="${cD}" stroke-width="1.3" stroke-dasharray="2.2 2" fill="none" stroke-linecap="round" opacity=".8"/>
         ${eyes(39, 61, 45, 4.6)}${blush(31, 69, 55)}${happy ? mouth(50, 59, 1) : `<path d="M46 59 Q50 63 54 59" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}
         <path d="M64 30 L66 34 M68 28 L68 33 M72 30 L70 34" stroke="${cD}" stroke-width="1.4" stroke-linecap="round"/>
         <ellipse cx="36" cy="93" rx="8" ry="4.4" fill="${c}" ${ol}/><ellipse cx="64" cy="93" rx="8" ry="4.4" fill="${c}" ${ol}/>`;
