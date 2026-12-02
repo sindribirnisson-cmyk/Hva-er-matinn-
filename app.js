@@ -322,10 +322,18 @@ function render() {
 }
 
 /* ----- Byrjunarskjár ----- */
+// Sýnisfjölskylda fyrir forsíðuna (bara mynd, ekkert vistað)
+const WELCOME_FAM = [
+  ["Mamma", { skin: 2, hair: "long", hairColor: 3, eyes: "lashes", mouth: "grin", outfit: "lopi", shirt: 4, bg: 4, extra: "earrings" }],
+  ["Pabbi", { skin: 1, hair: "sidepart", hairColor: 5, beard: "beard", glasses: "round", outfit: "hoodie", shirt: 2, bg: 2 }],
+  ["Sigga", { skin: 4, hair: "pigtails", hairColor: 1, eyes: "sparkle", mouth: "teeth", cheeks: "freckles", outfit: "overalls", shirt: 5, bg: 6 }],
+  ["Óli",   { skin: 6, hair: "curly", hairColor: 0, mouth: "gap", hat: "cap", outfit: "jersey", shirt: 1, bg: 1 }],
+  ["Amma",  { skin: 0, hair: "bun", hairColor: 9, glasses: "square", mouth: "smile", outfit: "lopi", shirt: 9, bg: 3 }]
+].map(([name, av], i) => ({ id: "w" + i, name, kind: "person", avatar: fixAvatar(av) }));
 function welcomeHTML() {
   const demo = store.mode === "local";
   return `<section class="hello">
-    <img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:18px">
+    <div class="hello-art" aria-hidden="true">${tableSVG(null, WELCOME_FAM)}<span class="hello-masc">${mascotSVG({ type: "pot" }, 64, { anim: true, happy: true })}</span></div>
     <h1>Hver er í mat <span>í kvöld?</span></h1>
     <p class="lede">Allir skrá sig með einu pikki, mamma sér hversu marga diska á að leggja á borð, og óskalistinn hjálpar við að ákveða hvað er í matinn.</p>
   </section>
