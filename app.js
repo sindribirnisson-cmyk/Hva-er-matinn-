@@ -656,12 +656,15 @@ function weekHTML() {
 /* ----- Fígúran mín ----- */
 const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["eyeColor", "Augnlitur"], ["brows", "Augabrúnir"], ["nose", "Nef"], ["mouth", "Munnur"], ["cheeks", "Kinnar"], ["beard", "Skegg"], ["glasses", "Gleraugu"], ["hat", "Höfuðföt"], ["extra", "Skraut"], ["outfit", "Föt"], ["shirt", "Fatalitur"], ["bg", "Bakgrunnur"], ["bgPattern", "Mynstur"]];
 const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
+// Smámyndir í fígúrusmiðnum þysja inn á það sem verið er að velja (augu, nef, munn...)
+const AV_ZOOM = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
+const zoomAv = (svg, t) => AV_ZOOM[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${AV_ZOOM[t]}"`) : svg;
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
   const colorTab = AV_COLOR_TABS.includes(t);
   const opts = AV[t].map((v, i) => {
     const val = colorTab ? i : v, on = a[t] === val;
-    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : avatarSVG({ ...a, [t]: v }, 56);
+    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avatarSVG({ ...a, [t]: v }, 56), t);
     const lbl = colorTab ? "" : `<span>${AV_LABEL[t][v]}</span>`;
     return `<button type="button" class="avopt${colorTab ? " color" : ""}" role="radio" aria-checked="${on}" data-act="avset" data-f="${t}" data-v="${val}" aria-label="${colorTab ? "Litur " + (i + 1) : AV_LABEL[t][v]}">${face}${lbl}</button>`;
   }).join("");
