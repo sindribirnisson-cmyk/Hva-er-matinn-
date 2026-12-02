@@ -818,3 +818,12 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
   box-shadow:inset 0 -2px 5px rgba(90,70,40,.10),inset 0 2px 2px rgba(255,255,255,.9),0 3px 10px rgba(30,35,64,.12)}
 .dish-card[aria-pressed="true"] .emo-big{box-shadow:inset 0 -2px 5px rgba(90,70,40,.10),0 0 0 3px var(--accent),0 3px 10px rgba(30,35,64,.12)}
 .tw-list li.top .emo-sm{box-shadow:inset 0 -2px 5px rgba(90,70,40,.10),0 0 0 2px var(--accent)}
+
+/* Svarhnapparnir: eins og alvöru takkar sem sökkva þegar ýtt er á þá */
+.choice button{box-shadow:0 4px 0 var(--line);transform:translateY(0);transition:transform .1s,box-shadow .1s,background .15s}
+.choice button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.choice .c-in[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--in) 82%,#fff),var(--in));box-shadow:0 4px 0 color-mix(in srgb,var(--in) 70%,#000)}
+.choice .c-late[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--late) 82%,#fff),var(--late));box-shadow:0 4px 0 color-mix(in srgb,var(--late) 70%,#000)}
+.choice .c-out[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--out) 85%,#fff),var(--out));box-shadow:0 4px 0 color-mix(in srgb,var(--out) 70%,#000)}
+.choice button[aria-pressed="true"] svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+.choice{margin-bottom:4px}
