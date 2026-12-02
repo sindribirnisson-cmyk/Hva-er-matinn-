@@ -266,9 +266,9 @@ export function avatarSVG(a, size = 40, opts = {}) {
       <g class="avhead">
         ${hairG(back)}${back ? `<g mask="url(#${id}mb)" fill="none" stroke-linecap="round"><path d="M25 50 Q22 66 20 82 M75 50 Q78 66 80 82" stroke="${shade(hc, 0.68)}" stroke-opacity=".38" stroke-width="1.1"/><path d="M28 30 Q50 14 72 30" stroke="#fff" stroke-opacity=".22" stroke-width="4"/></g>` : ""}
         <circle cx="23.5" cy="53" r="5.5" fill="url(#${id}e)" ${line}/><circle cx="76.5" cy="53" r="5.5" fill="url(#${id}e)" ${line}/>
-        <path d="M22 54 Q23.5 50.5 25.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M78 54 Q76.5 50.5 74.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="23.5" cy="53.5" rx="2.6" ry="3.2" fill="#FF8FA3" opacity=".22"/><ellipse cx="76.5" cy="53.5" rx="2.6" ry="3.2" fill="#FF8FA3" opacity=".22"/><path d="M22 54 Q23.5 50.5 25.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M78 54 Q76.5 50.5 74.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
         <ellipse cx="50" cy="49" rx="27" ry="26" fill="url(#${id}f)" ${line}/>
-        <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/>
+        <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/><path d="M72.5 40 Q77 50 72 62" stroke="#fff" stroke-opacity=".28" stroke-width="1.8" fill="none" stroke-linecap="round"/>
         <ellipse cx="41" cy="33" rx="10" ry="4.6" fill="#fff" opacity=".22" transform="rotate(-12 41 33)"/>
         ${cheeks}${beard}
         <g class="aveyes">${eyes}</g>${brows}${a.nose !== "none" ? `<ellipse cx="50" cy="60.2" rx="4.2" ry="1.6" fill="${skinD}" opacity=".28"/><circle cx="48.6" cy="55.4" r="1.1" fill="#fff" opacity=".45"/>` : ""}${nose}${mouth}${glasses}
