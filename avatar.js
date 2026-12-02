@@ -72,6 +72,11 @@ function shade(hex, f) {
 
 let n = 0;
 // opts: { x, y } = teikna inni í annarri SVG-mynd; crown = kóróna í kvöld; mood = "happy"; anim = hreyfing (blikk og vagg)
+const CURL = {
+  afro: [[22,44],[26,28],[38,17],[50,13],[62,17],[74,28],[78,44],[20,58],[80,58]],
+  curlyB: [[24,40],[30,27],[41,19],[54,17],[66,22],[75,32],[78,45],[22,53],[79,56]],
+  curlyT: [[34,28],[46,25],[58,26],[68,31]]
+};
 export function avatarSVG(a, size = 40, opts = {}) {
   a = fixAvatar(a);
   const id = "av" + (n++);
@@ -81,7 +86,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   const shirt = AV.shirt[a.shirt] || AV.shirt[0], shirtD = shade(shirt, 0.8), bg = AV.bg[a.bg] || AV.bg[0];
   const ink = "#2B2033", line = `stroke="${skinD}" stroke-width="1.6"`;
   const eyesK = opts.mood === "happy" && !["stars", "hearts"].includes(a.eyes) ? "happy" : a.eyes;
-  const shine = d => `<path d="${d}" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  const shine = d => `<path d="${d}" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" stroke-dasharray="6 2.5 3 2.5" fill="none" stroke-linecap="round"/>`;
 
   // ---- Bakgrunnur
   const pat = {
@@ -92,14 +97,21 @@ export function avatarSVG(a, size = 40, opts = {}) {
   }[a.bgPattern] || `<circle cx="78" cy="20" r="14" fill="#fff" opacity=".35"/>`;
 
   // ---- Hár fyrir aftan höfuðið
+  // Teiknimyndahár: lokkar (mjóir oddar) með dökkum skilum og ljósum lokkum, krullur með ljósi og skugga
+  const lk = (x0, y0, cx, cy, x1, y1, w) => `M${x0} ${y0} Q${cx - w} ${cy} ${x1} ${y1} Q${cx + w} ${cy} ${x0} ${y0}Z`;
+  const hcS = shade(hc, 0.58), hcL = shade(hc, 1.6);
+  const curls = (pts, r) => pts.map(([x, y]) => `<path d="M${x - r * .62} ${y - r * .1} A${r * .66} ${r * .66} 0 0 1 ${x + r * .15} ${y - r * .62}" stroke="${hcL}" stroke-opacity=".5" stroke-width="${r * .2}" fill="none" stroke-linecap="round"/><path d="M${x + r * .7} ${y + r * .05} A${r * .72} ${r * .72} 0 0 1 ${x - r * .1} ${y + r * .72}" stroke="${hcS}" stroke-opacity=".45" stroke-width="${r * .22}" fill="none" stroke-linecap="round"/><path d="M${x - r * .25} ${y + r * .15} q${r * .3} ${-r * .45} ${r * .5} 0 q${-r * .1} ${r * .35} ${-r * .45} ${r * .15}" stroke="${hcS}" stroke-opacity=".35" stroke-width="${r * .12}" fill="none" stroke-linecap="round"/>`).join("");
+  const curlB = a.hair === "afro" ? curls(CURL.afro, 14) : a.hair === "curly" ? curls(CURL.curlyB, 10.5) : "";
+  const curlT = a.hair === "curly" ? curls(CURL.curlyT, 8) : "";
+  const curlyHair = a.hair === "afro" || a.hair === "curly";
   const back = {
     long:     `<path d="M20 50 Q18 14 50 14 Q82 14 80 50 L84 84 Q66 80 64 66 L36 66 Q34 80 16 84Z" fill="${hc}"/>`,
     wavy:     `<path d="M20 48 Q18 14 50 14 Q82 14 80 48 Q86 58 80 66 Q86 74 78 82 L64 70 L36 70 L22 82 Q14 74 20 66 Q14 58 20 48Z" fill="${hc}"/>`,
     pigtails: `<g fill="${hc}"><ellipse cx="16" cy="58" rx="9" ry="15" transform="rotate(18 16 58)"/><ellipse cx="84" cy="58" rx="9" ry="15" transform="rotate(-18 84 58)"/></g><g fill="#FF7BB5"><circle cx="23" cy="45" r="3.6"/><circle cx="77" cy="45" r="3.6"/></g>`,
     braids:   `<g fill="${hc}">${[0,1,2,3].map(i => `<ellipse cx="22" cy="${56 + i * 8}" rx="6" ry="5"/><ellipse cx="78" cy="${56 + i * 8}" rx="6" ry="5"/>`).join("")}</g><g fill="${shirt}"><circle cx="22" cy="88" r="3"/><circle cx="78" cy="88" r="3"/></g>`,
     ponytail: `<path d="M70 28 Q94 30 88 60 Q84 74 76 80 Q82 60 72 44Z" fill="${hc}"/><circle cx="74" cy="31" r="3.4" fill="${shirt}"/>`,
-    afro:     `<g fill="${hc}">${[[22,44],[26,28],[38,17],[50,13],[62,17],[74,28],[78,44],[20,58],[80,58]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="14"/>`).join("")}</g>`,
-    curly:    `<g fill="${hc}">${[[24,40],[30,27],[41,19],[54,17],[66,22],[75,32],[78,45],[22,53],[79,56]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="10.5"/>`).join("")}</g>`,
+    afro:     `<g fill="${hc}">${CURL.afro.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="14"/>`).join("")}</g>`,
+    curly:    `<g fill="${hc}">${CURL.curlyB.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="10.5"/>`).join("")}</g>`,
     bun:      `<circle cx="50" cy="13" r="11" fill="${hc}"/>${shine("M43 10 Q50 6 57 10")}`,
     topknot:  `<circle cx="50" cy="15" r="8" fill="${hc}"/><rect x="45" y="20" width="10" height="5" rx="2" fill="${shirt}"/>`,
     bob:      `<path d="M21 50 Q19 16 50 16 Q81 16 79 50 L79 66 Q72 70 66 64 L34 64 Q28 70 21 66Z" fill="${hc}"/>`
@@ -116,7 +128,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
     spiky:    `<path d="M22 47 L25 25 L34 31 L38 15 L47 27 L53 12 L59 27 L67 16 L69 31 L78 26 L78 47 Q70 34 50 33 Q30 34 22 47Z" fill="${hc}"/>`,
     mohawk:   `<path d="M24 44 Q23 24 50 22 Q77 24 76 44 Q70 32 50 31 Q30 32 24 44Z" fill="${hc}" opacity=".45"/><path d="M42 33 L40 18 L46 22 L48 6 L53 20 L58 10 L58 24 L62 20 L60 33Z" fill="${hc}"/>`,
     afro:     "",
-    curly:    `<g fill="${hc}">${[[34,28],[46,25],[58,26],[68,31]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join("")}</g>`,
+    curly:    `<g fill="${hc}">${CURL.curlyT.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join("")}</g>`,
     wavy:     `<path d="M23 48 Q21 18 50 18 Q79 18 77 48 Q72 36 64 34 Q58 40 50 34 Q42 40 36 34 Q28 36 23 48Z" fill="${hc}"/>${shine("M38 24 Q46 21 54 22")}`,
     long:     `<path d="M24 50 Q22 19 50 19 Q78 19 76 50 Q72 33 58 31 Q50 36 42 31 Q28 33 24 50Z" fill="${hc}"/>${shine("M38 25 Q46 22 53 23")}`,
     ponytail: `<path d="M24 47 Q22 19 50 19 Q78 19 76 47 Q70 32 50 31 Q30 32 24 47Z" fill="${hc}"/>${shine("M38 25 Q46 22 53 23")}`,
@@ -264,7 +276,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
       <rect width="100" height="100" fill="url(#${id}b)"/>${pat}
       <g class="avbody">${outfit}<path d="${torso}" fill="url(#${id}s)"/><g fill="none" stroke="#000" stroke-opacity=".1" stroke-width="1.4" stroke-linecap="round"><path d="M27 90 Q31 96 29 104 M73 90 Q69 96 71 104 M42 96 Q46 99 44 104"/></g><ellipse cx="50" cy="81" rx="15" ry="3.2" fill="#000" opacity=".1"/><rect x="44" y="68" width="12" height="14" rx="5" fill="url(#${id}n)"/></g>
       <g class="avhead">
-        ${hairG(back)}${back ? `<g mask="url(#${id}mb)" fill="none" stroke-linecap="round"><path d="M25 50 Q22 66 20 82 M75 50 Q78 66 80 82" stroke="${shade(hc, 0.68)}" stroke-opacity=".38" stroke-width="1.1"/><path d="M28 30 Q50 14 72 30" stroke="#fff" stroke-opacity=".22" stroke-width="4"/></g>` : ""}
+        ${hairG(back)}${back && !curlyHair ? `<g mask="url(#${id}mb)"><g fill="${hcS}" opacity=".42"><path d="${lk(27, 38, 23, 60, 22, 84, 1.3)}"/><path d="${lk(73, 38, 77, 60, 78, 84, 1.3)}"/><path d="${lk(31, 52, 28, 68, 30, 82, 1)}"/><path d="${lk(69, 52, 72, 68, 70, 82, 1)}"/><path d="${lk(22, 56, 19, 70, 18, 84, .9)}"/><path d="${lk(78, 56, 81, 70, 82, 84, .9)}"/></g><g fill="${hcL}" opacity=".3"><path d="${lk(24, 42, 20, 60, 20, 76, 1.5)}"/><path d="${lk(76, 42, 80, 60, 80, 76, 1.5)}"/></g><path d="M28 30 Q50 14 72 30" stroke="#fff" stroke-opacity=".2" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="9 3 5 3"/></g>` : ""}${curlB}
         <circle cx="23.5" cy="53" r="5.5" fill="url(#${id}e)" ${line}/><circle cx="76.5" cy="53" r="5.5" fill="url(#${id}e)" ${line}/>
         <ellipse cx="23.5" cy="53.5" rx="2.6" ry="3.2" fill="#FF8FA3" opacity=".22"/><ellipse cx="76.5" cy="53.5" rx="2.6" ry="3.2" fill="#FF8FA3" opacity=".22"/><path d="M22 54 Q23.5 50.5 25.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M78 54 Q76.5 50.5 74.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
         <ellipse cx="50" cy="49" rx="27" ry="26" fill="url(#${id}f)" ${line}/>
@@ -273,7 +285,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
         ${cheeks}${beard}
         <g class="aveyes">${eyes}</g>${brows}${a.nose !== "none" ? `<ellipse cx="50" cy="60.2" rx="4.2" ry="1.6" fill="${skinD}" opacity=".28"/><circle cx="48.6" cy="55.4" r="1.1" fill="#fff" opacity=".45"/>` : ""}${nose}${mouth}${glasses}
         ${top ? `<g clip-path="url(#${id}fc)"><rect width="100" height="100" fill="${shade(skin, 0.62)}" opacity=".32" mask="url(#${id}ms)"/></g>` : ""}
-        ${hairG(top)}${top ? `<g mask="url(#${id}mt)" fill="none" stroke-linecap="round"><path d="M47 18 Q38 24 34 37 M58 19 Q66 25 69 36 M52 19 Q49 27 45 33" stroke="${shade(hc, 0.66)}" stroke-opacity=".28" stroke-width="1"/><path d="M27 33 Q38 21 52 21" stroke="#fff" stroke-opacity=".38" stroke-width="3.6"/><path d="M56 21.5 Q64 22.5 70 28" stroke="#fff" stroke-opacity=".22" stroke-width="2.4"/></g>` : ""}
+        ${hairG(top)}${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".5"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".42"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g><path d="M27 34 Q38 21 52 20.5 Q65 21 73 33" stroke="#fff" stroke-opacity=".42" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-dasharray="7 2.6 11 3 5 40"/></g>` : ""}${curlT}
         ${hat}${extra}
       </g>
       <circle cx="50" cy="50" r="49.2" fill="none" stroke="#000" stroke-opacity=".06" stroke-width="1.6"/>
