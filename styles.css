@@ -784,3 +784,10 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .tiles .stats-tile{background:linear-gradient(110deg,color-mix(in srgb,var(--sun) 38%,var(--surface)),color-mix(in srgb,var(--coral) 18%,var(--surface)))}
 :root[data-theme="dark"] .tiles .stats-tile{background:linear-gradient(110deg,color-mix(in srgb,var(--sun) 13%,var(--surface)),color-mix(in srgb,var(--coral) 12%,var(--surface)));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sun) 28%,transparent)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tiles .stats-tile{background:linear-gradient(110deg,color-mix(in srgb,var(--sun) 13%,var(--surface)),color-mix(in srgb,var(--coral) 12%,var(--surface)));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sun) 28%,transparent)}}
+
+/* „Smellur“ þegar maður svarar: hringur sem gárast út frá takkanum */
+.choice button{position:relative}
+.choice button.bump::after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:3px solid currentColor;opacity:0;animation:ripple .6s ease-out}
+.choice .c-in.bump::after{border-color:var(--in)} .choice .c-late.bump::after{border-color:var(--late)} .choice .c-out.bump::after{border-color:var(--out)}
+@keyframes ripple{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.choice button.bump::after{animation:none}}
