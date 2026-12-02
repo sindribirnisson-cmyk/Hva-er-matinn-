@@ -512,7 +512,7 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .alldone{display:inline-block;background:linear-gradient(90deg,var(--in),#3CCB8F);color:#fff;font-weight:800;border-radius:999px;padding:5px 14px;font-size:.9rem;margin-bottom:8px;animation:rise .4s ease-out both}
 
 /* Konfetti og stór fögnuður */
-.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
 .confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 2s ease-in forwards}
 @keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),105vh) rotate(var(--r))}}
 .bigcheer{position:fixed;inset:0;z-index:55;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(19,162,107,.18),transparent 70%);animation:fadein .3s ease-out}
@@ -673,3 +673,83 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 @keyframes mtwinkle{from{opacity:.35}to{opacity:1}}
 .pet.mascot small{margin-top:-2px}
 @media (prefers-reduced-motion:reduce){.mascot-svg *{animation:none!important}}
+
+/* ============ Fínpússun: borðið ============ */
+/* Stóllinn: mjúkur hringur í stöðulit, fígúran situr í honum */
+.seat .ch{transition:stroke .25s,fill .25s}
+.seat.in .ch{fill:var(--in-soft);stroke:var(--in);stroke-width:3.5}
+.seat.late .ch{fill:var(--late-soft);stroke:var(--late);stroke-width:3.5}
+.seat.out .ch{fill:var(--out-soft);stroke:var(--out-soft);stroke-width:3}
+.seat.none .ch{fill:var(--surface);stroke:var(--out);stroke-width:2.5;stroke-dasharray:5 4}
+.seat.plan .ch{fill-opacity:.6;stroke-dasharray:5 4}
+.seat.plan .sitter{opacity:.6}
+.seat.tap .ch{stroke:var(--brand)}
+/* Þau sem koma ekki (eða hafa ekki svarað) sjást dauf, svo allir þekkist samt */
+.seat .sitter.away{opacity:.42;filter:grayscale(.85)}
+.seat.none .sitter.away{opacity:.5;filter:grayscale(.55)}
+/* Lítil merki efst til hægri */
+.seat .sbadge circle{fill:var(--surface);stroke-width:2}
+.seat .sbadge text{font-size:10.5px;font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.seat .lateb circle{stroke:var(--late)}
+.seat .outb circle{stroke:var(--out)}
+.seat .bellb circle{stroke:var(--brand)}
+.seat .qb circle{fill:var(--brand);stroke:var(--surface)}
+.seat .qb text{fill:#fff;font:800 12px var(--display)}
+/* Nafnspjöld */
+.seat .nmp rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2;filter:drop-shadow(0 1px 1.5px rgba(30,35,64,.12))}
+.seat .nmp .nm{font-family:var(--body);font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.seat.out .nmp .nm,.seat.none .nmp .nm{fill:var(--muted)}
+.seat.in .nmp rect{stroke:color-mix(in srgb,var(--in) 45%,var(--line))}
+.seat.late .nmp rect{stroke:color-mix(in srgb,var(--late) 45%,var(--line))}
+.seat.ed .nmp rect{fill:var(--surface);stroke:var(--brand)}
+.seat.ed .nmp .nm,.seat.ed.dragging .nmp .nm{fill:var(--ink)}
+.seat.ed .ch{fill:var(--brand-soft);stroke:var(--brand);stroke-width:3}
+.seat.ed.dragging .ch{fill:var(--brand-soft);stroke:var(--brand-deep);stroke-width:4}
+/* Diskarnir: hvítur diskur með fínum kanti */
+.dish{fill:var(--plate);stroke:var(--in);stroke-width:2.5;filter:drop-shadow(0 1.5px 1px rgba(60,40,10,.18))}
+.dish.late{stroke:var(--late);stroke-dasharray:4 3}
+.dish-in{fill:none;stroke:rgba(30,35,64,.08);stroke-width:1.5;opacity:1}
+.dish.late+.dish-in{stroke:rgba(30,35,64,.08)}
+.seat.kid .ch{fill:var(--kid-soft);stroke:var(--kid);stroke-width:2.5}
+
+/* ============ Fínpússun: dökk stilling ============ */
+.pl.kid{color:var(--kid-text)}
+.pl.in{color:var(--in-text)} .pl.late{color:var(--late-text)}
+:root{--kid-text:#3D2A99;--in-text:#0B6B46;--late-text:#9A4E00}
+:root[data-theme="dark"]{--kid-text:#CFC2FF;--in-text:#8FE3BD;--late-text:#FFCB8F;--plate:#FBF8F2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--kid-text:#CFC2FF;--in-text:#8FE3BD;--late-text:#FFCB8F;--plate:#FBF8F2}}
+:root[data-theme="dark"] .seat .nmp rect{filter:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seat .nmp rect{filter:none}}
+
+/* Litlir takkar undir lukkufígúrunni: mjúkar pillur í stað undirstrikaðra tengla */
+.petlinks{gap:6px;margin-top:6px}
+.petlinks .linkbtn{text-decoration:none;background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:7px 12px;font-size:.8rem;line-height:1.1;transition:transform .12s}
+.petlinks .linkbtn:active{transform:scale(.95)}
+
+/* Tóm skjáástönd: stór mjúk bóla með mynd sem vaggar rólega */
+.empty .emo-bub{display:grid;place-items:center;width:72px;height:72px;margin:4px auto 10px;border-radius:50%;font-size:2.2rem;line-height:1;
+  background:radial-gradient(circle at 35% 30%,var(--surface),var(--brand-soft) 70%);box-shadow:0 0 0 8px color-mix(in srgb,var(--brand-soft) 45%,transparent);animation:bubbob 3.2s ease-in-out infinite}
+.empty small{display:block;margin-top:4px;max-width:30ch;margin-inline:auto;line-height:1.4}
+@keyframes bubbob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.empty .emo-bub{animation:none}}
+
+/* Titlar: hver titill fær sinn lit, svo listinn verði litríkari */
+.award:nth-child(6n+2) .aw-emo{background:color-mix(in srgb,var(--blue) 22%,var(--surface))}
+.award:nth-child(6n+3) .aw-emo{background:color-mix(in srgb,var(--coral) 24%,var(--surface))}
+.award:nth-child(6n+4) .aw-emo{background:color-mix(in srgb,var(--green) 22%,var(--surface))}
+.award:nth-child(6n+5) .aw-emo{background:color-mix(in srgb,var(--purple) 22%,var(--surface))}
+.award:nth-child(6n+6) .aw-emo{background:color-mix(in srgb,#FF7BB5 26%,var(--surface))}
+.award .aw-emo{box-shadow:inset 0 -3px 0 rgba(30,35,64,.06)}
+.food.sm{font-size:10px}
+.dish.kidd{stroke:var(--kid);stroke-width:2.5}
+.plateline{justify-content:center}
+
+/* Litaval: þéttir litahringir í röð í stað stórra reita */
+.avopts:has(> .avopt.color){display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.avopt.color{padding:3px;border-radius:50%;border-width:3px;border-color:transparent;background:none}
+.avopt.color .swatch{width:40px;height:40px;transition:transform .15s}
+.avopt.color[aria-checked="true"]{border-color:var(--brand);background:none}
+.avopt.color[aria-checked="true"] .swatch{transform:scale(.86)}
+.avopt.color:active .swatch{transform:scale(.8)}
+:root[data-theme="dark"] .swatch{box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .swatch{box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}}
