@@ -323,9 +323,10 @@ function render() {
   // Valmöguleikar fígúrunnar til hliðar: halda sömu stöðu, eða sýna valinn möguleika ef flokki var skipt
   const avs = document.querySelector(".avscroll");
   if (avs) {
-    if (render.avTab === UI.avTab && render.avLeft != null) avs.scrollLeft = render.avLeft;
+    const avKey = avs.dataset.key || UI.avTab;
+    if (render.avTab === avKey && render.avLeft != null) avs.scrollLeft = render.avLeft;
     else { const on = avs.querySelector('[aria-checked="true"]'); if (on) avs.scrollLeft = on.offsetLeft - (avs.clientWidth - on.offsetWidth) / 2; }
-    render.avTab = UI.avTab;
+    render.avTab = avKey;
     avs.addEventListener("scroll", () => { render.avLeft = avs.scrollLeft; }, { passive: true });
     // Í tölvu: músarhjólið flettir röðinni til hliðar
     avs.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && avs.scrollWidth > avs.clientWidth) { e.preventDefault(); avs.scrollLeft += e.deltaY; } }, { passive: false });
@@ -942,24 +943,35 @@ function petsHTML(k, sm) {
     <div class="petrow${pets.length > 4 ? " many" : ""}">${pets.map((p, i) => `<button type="button" class="pet${p.id === t.id ? " talk" : ""}" data-act="editpet" data-id="${p.id}" style="animation-delay:${i * 0.15}s" aria-label="${esc(p.name)}">${petSVG(p, pets.length > 4 ? 54 : 66)}<small>${esc(p.name)}</small></button>`).join("")}<button type="button" class="pet addpet" data-act="addpet" aria-label="Bæta við gæludýri"><i>＋</i><small>Bæta við</small></button></div>
   </div>`;
 }
+// Gæludýrasmiður í skrefum: dýr → tegund → feldur → litur og mynstur. Bara eitt skref opið í einu,
+// búin skref verða litlir hnappar efst sem má ýta á til að breyta.
+const PSTEP = { kind: "Dýr", breed: "Tegund", fur: "Feldur", look: "Litur" };
+const PSTEP_Q = { kind: "Hvaða dýr?", breed: "Hvaða tegund?", fur: "Hvernig feldur?", look: "Litur" };
+const furOK = P => FUR_KINDS.includes(P.kind) && !["sphynx", "poodle"].includes(breedOf(P));
+const petSteps = P => ["kind", PET_BREEDS[P.kind] && "breed", furOK(P) && "fur", "look"].filter(Boolean);
+const stepVal = (P, k) => k === "kind" ? PET_KINDS[P.kind].label : k === "breed" ? PET_BREEDS[P.kind][breedOf(P)] : k === "fur" ? PET_FUR[P.fur || defaultFur(P)] : "";
 function petEditHTML() {
   const P = UI.pet, isNew = !(D.pets || []).some(x => x.id === P.id);
+  const steps = petSteps(P), cur = steps.includes(UI.petStep) ? UI.petStep : "look", done = steps.slice(0, steps.indexOf(cur)), anim = petEditHTML.last !== cur;
+  petEditHTML.last = cur;
+  const opt = (f, k, on, look, label) => `<button type="button" class="avopt" role="radio" aria-checked="${on}" data-act="petset" data-f="${f}" data-v="${k}">${petSVG(look, 76)}<span>${label}</span></button>`;
+  const row = items => `<div class="avopts avscroll" data-key="pet-${cur}" role="radiogroup">${items.join("")}</div>`;
   return subHeader(isNew ? "Nýtt gæludýr" : P.name || "Gæludýr", "Fjölskyldumeðlimur með fjóra fætur (eða ugga)") + `
   <section class="card avedit">
     <div class="petbig">${petSVG(P, 170)}</div>
     <input class="inp" data-k="petname" value="${esc(P.name)}" placeholder="Nafn, t.d. Snati" maxlength="24" aria-label="Nafn gæludýrs" style="text-align:center;max-width:260px">
   </section>
-  <section class="card">
-    <h3 class="sm">Hvaða dýr?</h3>
-    <div class="avopts">${Object.entries(PET_KINDS).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${P.kind === k}" data-act="petset" data-f="kind" data-v="${k}">${petSVG({ ...P, kind: k }, 54)}<span>${v.label}</span></button>`).join("")}</div>
-    ${PET_BREEDS[P.kind] ? `<h3 class="sm">Tegund</h3>
-    <div class="avopts">${Object.entries(PET_BREEDS[P.kind]).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${breedOf(P) === k}" data-act="petset" data-f="breed" data-v="${k}">${petSVG({ ...P, breed: k, fur: "", color: BREED_COLOR[k] || P.color }, 54)}<span>${v}</span></button>`).join("")}</div>` : ""}
-    ${FUR_KINDS.includes(P.kind) && !["sphynx", "poodle"].includes(breedOf(P)) ? `<h3 class="sm">Feldur</h3>
-    <div class="avopts">${Object.entries(PET_FUR).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${(P.fur || defaultFur(P)) === k}" data-act="petset" data-f="fur" data-v="${k}">${petSVG({ ...P, fur: k }, 54)}<span>${v}</span></button>`).join("")}</div>` : ""}
-    <h3 class="sm">Litur</h3>
-    <div class="avopts">${PET_COLORS.map(c => `<button type="button" class="avopt color" role="radio" aria-checked="${P.color === c}" data-act="petset" data-f="color" data-v="${c}" aria-label="Litur"><i class="swatch" style="background:${c}"></i></button>`).join("")}</div>
-    <h3 class="sm">Mynstur</h3>
-    <div class="chips">${Object.entries(PET_PATTERNS).map(([k, v]) => `<button type="button" class="chip" data-act="petset" data-f="pattern" data-v="${k}" aria-pressed="${(P.pattern || "none") === k}">${v}</button>`).join("")}</div>
+  <section class="card petsteps">
+    ${done.length ? `<div class="stepchips">${done.map(k => `<button type="button" class="stepchip" data-act="petstep" data-s="${k}" aria-label="Breyta: ${PSTEP[k]}"><small>${PSTEP[k]}</small><b>${esc(stepVal(P, k))}</b><i aria-hidden="true">✎</i></button>`).join("")}</div>` : ""}
+    <div class="stepnow${anim ? " anim" : ""}" data-step="${cur}">
+      <h3 class="sm">${PSTEP_Q[cur]}</h3>
+      ${cur === "kind" ? row(Object.entries(PET_KINDS).map(([k, v]) => opt("kind", k, P.kind === k, { ...P, kind: k, breed: "", fur: "" }, v.label))) : ""}
+      ${cur === "breed" ? row(Object.entries(PET_BREEDS[P.kind]).map(([k, v]) => opt("breed", k, breedOf(P) === k, { ...P, breed: k, fur: "", color: BREED_COLOR[k] || P.color }, v))) : ""}
+      ${cur === "fur" ? row(Object.entries(PET_FUR).map(([k, v]) => opt("fur", k, (P.fur || defaultFur(P)) === k, { ...P, fur: k }, v))) : ""}
+      ${cur === "look" ? `<div class="avopts">${PET_COLORS.map(c => `<button type="button" class="avopt color" role="radio" aria-checked="${P.color === c}" data-act="petset" data-f="color" data-v="${c}" aria-label="Litur"><i class="swatch" style="background:${c}"></i></button>`).join("")}</div>
+      <h3 class="sm">Mynstur</h3>
+      <div class="chips">${Object.entries(PET_PATTERNS).map(([k, v]) => `<button type="button" class="chip" data-act="petset" data-f="pattern" data-v="${k}" aria-pressed="${(P.pattern || "none") === k}">${v}</button>`).join("")}</div>` : `<button type="button" class="linkbtn stepnext" data-act="petstep" data-s="${steps[steps.indexOf(cur) + 1]}">Halda áfram →</button>`}
+    </div>
   </section>
   <div class="actions">
     <button class="btn" data-act="petsave">Vista</button>
@@ -1649,14 +1661,18 @@ app.addEventListener("click", async ev => {
       UI.settings = false; UI.view = "main"; render(); showWishWow(idea, UI.sel); return;
     }
     case "addpet": UI.pet = { id: uid(), household_id: D.household.id, name: "", kind: "dog", color: PET_COLORS[2], pattern: "none", archived: false };
-      UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return;
-    case "editpet": { const x = (D.pets || []).find(y => y.id === id); if (!x) return; UI.pet = { ...x }; UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return; }
+      UI.petStep = "kind"; UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return;
+    case "editpet": { const x = (D.pets || []).find(y => y.id === id); if (!x) return; UI.pet = { ...x }; UI.petStep = "look"; UI.petDelAsk = false; UI.settings = false; UI.view = "pet"; render(); return; }
     case "petset": {
       const f = b.dataset.f, v = b.dataset.v; UI.pet[f] = v;
       if (f === "kind") { UI.pet.breed = ""; UI.pet.fur = ""; }
       if (f === "breed") { UI.pet.fur = ""; if (BREED_COLOR[v]) UI.pet.color = BREED_COLOR[v]; }
+      // Næsta skref opnast sjálfkrafa
+      if (f === "kind" || f === "breed" || f === "fur") { const st = petSteps(UI.pet); UI.petStep = st[st.indexOf(f) + 1] || "look"; }
       render(); return;
     }
+    case "petstep": UI.petStep = b.dataset.s; render(); return;
+
     case "mascotrand": {
       const m = newMascot(); saveMascot(m);
       render(); celebrate("avatar"); toast("Hæ! Ég heiti " + m.name + " 👋"); return;
