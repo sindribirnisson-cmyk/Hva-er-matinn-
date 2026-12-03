@@ -1,5 +1,6 @@
 import { createStore, uid } from "./data.js";
 import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar, bakeFigs } from "./avatar.js";
+import { use3d } from "./avatar3d.js";
 import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMascot } from "./mascot.js";
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
@@ -677,8 +678,10 @@ function weekHTML() {
 const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["eyeColor", "Augnlitur"], ["brows", "Augabrúnir"], ["nose", "Nef"], ["mouth", "Munnur"], ["cheeks", "Kinnar"], ["beard", "Skegg"], ["glasses", "Gleraugu"], ["hat", "Höfuðföt"], ["extra", "Skraut"], ["outfit", "Föt"], ["shirt", "Fatalitur"], ["bg", "Bakgrunnur"], ["bgPattern", "Mynstur"]];
 const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
 // Smámyndir í fígúrusmiðnum þysja inn á það sem verið er að velja (augu, nef, munn...)
-const AV_ZOOM = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
-const zoomAv = (svg, t) => AV_ZOOM[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${AV_ZOOM[t]}"`) : svg;
+const AV_ZOOM2 = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
+// Í þrívíddinni eru andlitshlutirnir á öðrum stöðum
+const AV_ZOOM3 = { eyes: "30 27 40 40", brows: "30 24 40 40", glasses: "24 22 52 52", nose: "32 32 36 36", mouth: "31 38 38 38", cheeks: "24 26 52 52", beard: "20 28 60 60", hair: "4 2 92 92", hat: "4 -2 92 92" };
+const zoomAv = (svg, t) => { const Z = use3d() ? AV_ZOOM3 : AV_ZOOM2; return Z[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${Z[t]}"`) : svg; };
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
   const colorTab = AV_COLOR_TABS.includes(t);
