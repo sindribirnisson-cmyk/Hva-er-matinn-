@@ -350,7 +350,7 @@ export const AV_THUMB_PX = 192;
 // og sett inn í staðinn fyrir bráðabirgðamyndina.
 import { renderObjsAsync as _render, can3d as _can } from "./av3d.js";
 const VER = "v1";
-const IMG = new Map(), PX = 448, THUMB = 192;
+const IMG = new Map(), PX = 448, THUMB = 240;
 export const use3d = () => _can();
 export function key3(a, opts = {}) {
   const x = { ...fixAvatar(a) }; delete x.bg; delete x.bgPattern;
