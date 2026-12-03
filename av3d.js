@@ -86,7 +86,7 @@ float shad(vec3 ro,vec3 rd){float r=1.,t=.02;for(int i=Z;i<48;i++){float h=map(r
 float ao(vec3 p,vec3 n){float o=0.,s=1.;for(int i=Z+1;i<=5;i++){float h=.025*float(i)*float(i)*.6;o+=(h-map(p+n*h))*s;s*=.72;}return clamp(1.-1.6*o,0.,1.);}
 void main(){
   vec2 uv=(gl_FragCoord.xy*2.-R)/R.y;
-  vec3 ro=vec3(${f(cam[0])},${f(cam[1])},7.),ta=vec3(${f(cam[0])},${f(cam[1])},0);
+  vec3 ro=vec3(${f(cam[3] ?? cam[0])},${f(cam[4] ?? cam[1])},7.),ta=vec3(${f(cam[0])},${f(cam[1])},0);
   vec3 rd=normalize(vec3(uv*${f(cam[2])},0)+ta-ro);
   float t=4.,hit=0.;
   for(int i=Z;i<140;i++){float h=map(ro+rd*t);if(h<.0004*t){hit=1.;break;}t+=h;if(t>10.)break;}
@@ -149,7 +149,7 @@ export function renderObjs(objs, px, cam = [0, 0, 1]) {
   st.g.drawArrays(st.g.TRIANGLES, 0, 3);
   return finish(st, px);
 }
-export async function renderObjsAsync(objs, px, cam = [0, 0, 1], strips = 4) {
+export async function renderObjsAsync(objs, px, cam = [0, 0, 1], strips = px > 300 ? 4 : 1) {
   const st = setup(objs, px, cam); if (!st) return null;
   const g = st.g, h = Math.ceil(px / strips);
   g.enable(g.SCISSOR_TEST);
