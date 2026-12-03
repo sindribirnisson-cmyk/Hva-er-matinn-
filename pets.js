@@ -1,3 +1,4 @@
+import { clayF } from "./avatar.js";
 // Gæludýr fjölskyldunnar. Fjölskyldan setur inn sín eigin dýr (nafn, dýr, tegund, feldur, litur, mynstur)
 // og má eiga eins mörg og hún vill. Ef ekkert dýr er skráð fær fjölskyldan lukkufígúru í staðinn.
 // Gæludýrin verða aldrei veik, svöng eða leið: bara glaðari þegar vel gengur.
@@ -309,7 +310,9 @@ export function petSVG(p, size = 72) {
   if (uses2) body = body.split(`fill="${c2}"`).join(`fill="url(#${id}b)"`);
   const ugrad = (k, col) => `<radialGradient id="${id}${k}" gradientUnits="userSpaceOnUse" cx="38" cy="30" r="72"><stop offset="0" stop-color="${shade(col, col === "#FFFFFF" ? 1 : 1.3)}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, col === "#FFFFFF" ? 0.86 : 0.78)}"/></radialGradient>`;
   const defs = `<defs>${grad("a", c)}${ugrad("u", c)}${uses2 ? grad("b", c2) + ugrad("v", c2) : ""}<radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2340" stop-opacity=".22"/><stop offset="1" stop-color="#1E2340" stop-opacity="0"/></radialGradient></defs>`;
-  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${body}</g></svg>`;
+  // Mjúkar „leir“-brúnir í stað harðra útlína, og þrívíddarbirta yfir allt dýrið
+  body = body.replace(new RegExp(`stroke="${cD}"(?! stroke-opacity)`, "g"), `stroke="${cD}" stroke-opacity=".4"`);
+  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath"><g filter="url(#${id}c)">${body}</g></g></svg>`;
 }
 
 // Hvað segir gæludýrið (eða lukkufígúran)? Alltaf jákvætt.
