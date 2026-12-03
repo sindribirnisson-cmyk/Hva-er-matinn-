@@ -884,3 +884,6 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 #app.viewin{animation:viewin .32s cubic-bezier(.2,.8,.3,1)}
 @keyframes viewin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#app.viewin{animation:none}}
+
+/* Þrívíddarfígúrur: hver mynd fær sitt eigið lag svo síminn þurfi ekki að endurteikna birtuna í hvert sinn sem eitthvað annað hreyfist */
+svg.fig,svg.pet-svg,svg.mascot-svg,svg.table{will-change:transform}

@@ -1,3 +1,4 @@
+import { clayF } from "./avatar.js";
 // Krúttkarakterar: fjölskyldur án gæludýrs fá sinn eigin karakter sem er hvorki manneskja né alvöru dýr.
 // Allir karakterarnir eru frumsamdir fyrir appið (engar eftirlíkingar af teiknimyndapersónum).
 // Teiknað sem SVG. Karakterinn er geymdur sem { type, color, deco, name }.
@@ -56,7 +57,7 @@ export function mascotSVG(m, size = 72, opts = {}) {
   const type = MASCOTS[m.type] ? m.type : "cloud";
   const c = MASCOT_COLORS[m.color != null ? m.color : MASCOTS[type].color] || MASCOT_COLORS[0];
   const cD = shade(c, c === "#FFFFFF" ? 0.85 : 0.8), cL = shade(c, 1.35);
-  const ol = `stroke="${cD}" stroke-width="2"`;
+  const ol = `stroke="${cD}" stroke-width="2" stroke-opacity=".4"`;
   const happy = !!opts.happy, d = m.deco || "none", id = "ms" + (n++);
   let body = "", top = 20, neck = 0;
   switch (type) {
@@ -167,7 +168,7 @@ export function mascotSVG(m, size = 72, opts = {}) {
   const gr = (k, col, hi, lo) => `<radialGradient id="${id}${k}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${shade(col, hi)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, lo)}"/></radialGradient>`;
   body = body.split(`fill="${c}"`).join(`fill="url(#${id}g)"`).split(`fill="${cL}"`).join(`fill="url(#${id}l)"`);
   const mdefs = `<defs>${gr("g", c, white ? 1 : 1.3, white ? 0.86 : 0.8)}${gr("l", cL, 1.15, 0.88)}<radialGradient id="${id}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2340" stop-opacity=".24"/><stop offset="1" stop-color="#1E2340" stop-opacity="0"/></radialGradient></defs>`;
-  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}">${body}${scarf(neck - 4, d === "scarf" && neck)}${dk}</g></svg>`;
+  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<defs>${clayF(id + "c", 2.8, 3.6)}</defs><ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}"><g filter="url(#${id}c)">${body}${scarf(neck - 4, d === "scarf" && neck)}${dk}</g></g></svg>`;
 }
 
 export function randomMascot(seed) {
