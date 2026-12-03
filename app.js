@@ -1,6 +1,6 @@
 import { createStore, uid } from "./data.js";
 import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar, bakeFigs } from "./avatar.js";
-import { use3d } from "./avatar3d.js";
+import { use3d, AV_ZOOM3, AV_THUMB_BASE, AV_THUMB_TABS } from "./avatar3d.js";
 import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMascot } from "./mascot.js";
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
@@ -679,15 +679,17 @@ const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"]
 const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
 // Smámyndir í fígúrusmiðnum þysja inn á það sem verið er að velja (augu, nef, munn...)
 const AV_ZOOM2 = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
-// Í þrívíddinni eru andlitshlutirnir á öðrum stöðum
-const AV_ZOOM3 = { eyes: "30 28 40 40", brows: "30 22 40 40", glasses: "24 21 52 52", nose: "33 35 34 34", mouth: "32 41 36 36", cheeks: "24 29 52 52", beard: "20 33 60 60", hair: "4 2 92 92", hat: "4 -2 92 92" };
 const zoomAv = (svg, t) => { const Z = use3d() ? AV_ZOOM3 : AV_ZOOM2; return Z[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${Z[t]}"`) : svg; };
+// Smámyndir valmöguleikanna í þrívídd eru tilbúnar myndir (img/av3/) svo þær birtist strax
+const avThumb = (a, t, v) => use3d() && AV_THUMB_TABS.includes(t)
+  ? avatarSVG({ ...AV_THUMB_BASE, bg: a.bg, bgPattern: a.bgPattern, [t]: v }, 56, { zb: (AV_ZOOM3[t] || "0 0 100").split(" ").slice(0, 3).map(Number), img: `img/av3/${t}-${v}.webp` })
+  : avatarSVG({ ...a, [t]: v }, 56);
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
   const colorTab = AV_COLOR_TABS.includes(t);
   const opts = AV[t].map((v, i) => {
     const val = colorTab ? i : v, on = a[t] === val;
-    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avatarSVG({ ...a, [t]: v }, 56, { base: a }), t);
+    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avThumb(a, t, v), t);
     const lbl = colorTab ? "" : `<span>${AV_LABEL[t][v]}</span>`;
     return `<button type="button" class="avopt${colorTab ? " color" : ""}" role="radio" aria-checked="${on}" data-act="avset" data-f="${t}" data-v="${val}" aria-label="${colorTab ? "Litur " + (i + 1) : AV_LABEL[t][v]}">${face}${lbl}</button>`;
   }).join("");

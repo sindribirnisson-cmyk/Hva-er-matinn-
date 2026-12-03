@@ -336,12 +336,21 @@ function outfit(k, add, c) {
 
 export const AV_CAM = [0, .32, .86];
 
+// ===== Smámyndir í fígúrusmiðnum =====
+// Hver valmöguleiki er sýndur á hlutlausri fígúru sem tilbúin mynd (img/av3/<flokkur>-<gildi>.webp),
+// svo smámyndirnar birtist strax. Búnar til með tools/bake-thumbs.js: endurgera ef lögun hluta breytist.
+export const AV_ZOOM3 = { eyes: "30 28 40 40", brows: "30 22 40 40", glasses: "24 21 52 52", nose: "33 35 34 34", mouth: "32 41 36 36", cheeks: "24 29 52 52", beard: "20 33 60 60", hair: "4 2 92 92", hat: "4 -2 92 92" };
+export const AV_THUMB_BASE = { skin: 2, hairColor: 2, eyeColor: 0, shirt: 1, hair: "short", brows: "soft", eyes: "big", nose: "button", mouth: "smile", cheeks: "blush", beard: "none", glasses: "none", hat: "none", extra: "none", outfit: "tee" };
+export const AV_THUMB_TABS = ["hair", "eyes", "brows", "nose", "mouth", "cheeks", "beard", "glasses", "hat", "extra", "outfit"];
+export const AV_THUMB_PX = 192;
+
+
 // ===== Teikning, geymsla og skipti =====
 // Hver fígúra er teiknuð einu sinni (í skjákortinu), geymd í minni og í skyndiminni símans,
 // og sett inn í staðinn fyrir bráðabirgðamyndina.
 import { renderObjsAsync as _render, can3d as _can } from "./av3d.js";
 const VER = "v1";
-const IMG = new Map(), PX = 448;
+const IMG = new Map(), PX = 448, THUMB = 168;
 export const use3d = () => _can();
 export function key3(a, opts = {}) {
   const x = { ...fixAvatar(a) }; delete x.bg; delete x.bgPattern;
@@ -367,7 +376,17 @@ export function ph3(parts, img, box = 0) {
   const id = "p3h" + (PH++);
   return `<g class="av3ph"><defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient></defs>${parts.filter(Boolean).map(([x, y, rx, ry, c]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id})"/>`).join("")}</g>`;
 }
-export function ask3(k, a, opts) { if (!IMG.has(k) && !want.has(k)) want.set(k, { objs: () => avatarObjs(a, { crown: opts.crown, mood: opts.mood }), cam: AV_CAM }); }
+// Myndavél sem sýnir bara hlutann [x, y, breidd] (0..100) af venjulegu fígúrumyndinni, frá sama sjónarhorni
+export function thumbCam([x, y, w]) {
+  const [cx, cy, h] = AV_CAM, u = x + w / 2, v = y + w / 2;
+  return [cx + (u - 50) / 50 * h, cy - (v - 50) / 50 * h, h * w / 100, cx, cy];
+}
+// opts.zb = [x, y, breidd] í 0..100 hnitum: lítil mynd (t.d. í ritlinum) sem sýnir bara þann hluta, teiknuð smærri og miklu hraðar
+export function ask3(k, a, opts) {
+  if (IMG.has(k) || want.has(k)) return;
+  const cam = opts.zb ? thumbCam(opts.zb) : AV_CAM, px = opts.zb ? THUMB : PX;
+  want.set(k, { objs: () => avatarObjs(a, { crown: opts.crown, mood: opts.mood }), cam, px });
+}
 // Önnur form (gæludýr, lukkudýr): objs = fall sem skilar formunum, cam = myndavél
 export function ask3o(k, objs, cam) { if (!IMG.has(k) && !want.has(k)) want.set(k, { objs, cam }); }
 let CH = null;
@@ -377,8 +396,8 @@ function place(k, url) {
   IMG.set(k, url);
   document.querySelectorAll(`[data-k3="${CSS.escape(k)}"]`).forEach(g => {
     const im = document.createElementNS("http://www.w3.org/2000/svg", "image");
-    const bx = +(g.dataset.box || 0), w = 100 - 2 * bx;
-    im.setAttribute("class", "av3d in" + (g.dataset.c3 ? " " + g.dataset.c3 : "")); im.setAttribute("x", bx); im.setAttribute("y", bx); im.setAttribute("width", w); im.setAttribute("height", w); im.setAttribute("href", url);
+    const bx = +(g.dataset.box || 0), r = g.dataset.rect ? g.dataset.rect.split(" ").map(Number) : [bx, bx, 100 - 2 * bx];
+    im.setAttribute("class", "av3d in" + (g.dataset.c3 ? " " + g.dataset.c3 : "")); im.setAttribute("x", r[0]); im.setAttribute("y", r[1]); im.setAttribute("width", r[2]); im.setAttribute("height", r[2]); im.setAttribute("href", url);
     g.replaceWith(im);
   });
 }
@@ -404,7 +423,7 @@ async function pump() {
       if (!url) {
         await new Promise(r => setTimeout(r, 16));
         try {
-          const cv = await _render(job.objs(), PX, job.cam);
+          const cv = await _render(job.objs(), job.px || PX, job.cam);
           url = cv.toDataURL("image/webp", .92);
           if (!url.startsWith("data:image/webp")) url = cv.toDataURL("image/png");
           if (c) c.put(urlOf(k), new Response(url)).then(() => known(k, true)).catch(() => {});

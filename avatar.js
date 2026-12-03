@@ -355,18 +355,20 @@ export function avatarSVG(a, size = 40, opts = {}) {
   // Þrívídd: tilbúin mynd úr skjákortinu ef hún er til, annars gamla teikningin þar til hún er klár
   const is3 = use3d();
   if (is3) {
-    start3d();
-    const k = key3(a, opts), url = got3(k);
+    if (!opts.img) start3d();
+    const zb = opts.zb, k = key3(a, opts) + (zb ? "|z" + zb.join(",") : ""), url = got3(k);
+    const imgAt = zb ? `x="${zb[0]}" y="${zb[1]}" width="${zb[2]}" height="${zb[2]}"` : `width="100" height="100"`;
     const s0 = inner.indexOf('<g transform="translate(50 16)'), s1 = inner.lastIndexOf('<circle cx="50" cy="50" r="49.2"');
     if (url && size >= 120) LASTBIG = url;
     let fig;
-    if (url) fig = `<image class="av3d" width="100" height="100" href="${url}"/>`;
+    if (opts.img) fig = `<image class="av3d" ${imgAt} href="${opts.img}"/>`;
+    else if (url) fig = `<image class="av3d" ${imgAt} href="${url}"/>`;
     else {
       ask3(k, a, opts);
       // Meðan nýja útlitið er teiknað: núverandi útlit (í ritlinum) eða mjúk skuggamynd, aldrei gamla flata teikningin
       const prev = (opts.base && got3(key3(opts.base, opts))) || (opts.base || size >= 120 ? LASTBIG : null);
       const hairOn = a.hair !== "none" && a.hair !== "bald";
-      fig = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}">${known(k) ? "" : ph3([[50, 112, 42, 32, shirt], [50, 76, 11, 10, skin], hairOn && [50, 37, 25, 20, hc], [50, 48, 22.5, 24.5, skin]], prev)}</g>`;
+      fig = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}"${zb ? ` data-rect="${zb.join(" ")}"` : ""}>${known(k) ? "" : ph3([[50, 112, 42, 32, shirt], [50, 76, 11, 10, skin], hairOn && [50, 37, 25, 20, hc], [50, 48, 22.5, 24.5, skin]], prev)}</g>`;
     }
     inner = inner.slice(0, s0) + fig + inner.slice(s1);
   }

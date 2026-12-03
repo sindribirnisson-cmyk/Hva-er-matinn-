@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Smámyndir</title>
+<!-- Notað af bake-thumbs.js til að teikna smámyndir fígúrusmiðsins. Ekki hluti af appinu. -->
+<script type="module">
+import { AV } from "../avatar.js";
+import { avatarObjs, thumbCam, AV_ZOOM3, AV_THUMB_BASE, AV_THUMB_TABS, AV_THUMB_PX } from "../avatar3d.js";
+import { renderObjsAsync } from "../av3d.js";
+window.bakeList = () => AV_THUMB_TABS.flatMap(t => AV[t].map(v => [t, v]));
+window.bakeOne = async (t, v) => {
+  const zb = (AV_ZOOM3[t] || "0 0 100").split(" ").slice(0, 3).map(Number);
+  const cv = await renderObjsAsync(avatarObjs({ ...AV_THUMB_BASE, [t]: v }), AV_THUMB_PX, thumbCam(zb));
+  return cv.toDataURL("image/webp", .9);
+};
+window.ready = true;
+</script>
