@@ -3,7 +3,7 @@
 // Fígúran er geymd sem lítill hlutur, t.d. { skin: 2, hair: "short", hat: "chef", ... }.
 // Eldri fígúrur (með "acc") virka áfram.
 
-import { use3d, key3, got3, ask3, start3d, known } from "./avatar3d.js";
+import { use3d, key3, got3, ask3, start3d, known, ph3 } from "./avatar3d.js";
 
 export const AV = {
   skin:      ["#FFE7D6", "#FFDCC2", "#F8CDA8", "#EDB48B", "#DDA176", "#CF9168", "#B27650", "#8E5B3C", "#6E4430", "#B9E3FF", "#D8C8FF", "#C5F0C8"],
@@ -363,7 +363,10 @@ export function avatarSVG(a, size = 40, opts = {}) {
     if (url) fig = `<image class="av3d" width="100" height="100" href="${url}"/>`;
     else {
       ask3(k, a, opts);
-      fig = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}">${size >= 120 && LASTBIG ? `<image class="av3d" width="100" height="100" href="${LASTBIG}" opacity=".6"/>` : known(k) ? "" : inner.slice(s0, s1)}</g>`;
+      // Meðan nýja útlitið er teiknað: núverandi útlit (í ritlinum) eða mjúk skuggamynd, aldrei gamla flata teikningin
+      const prev = (opts.base && got3(key3(opts.base, opts))) || (opts.base || size >= 120 ? LASTBIG : null);
+      const hairOn = a.hair !== "none" && a.hair !== "bald";
+      fig = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}">${known(k) ? "" : ph3([[50, 112, 42, 32, shirt], [50, 76, 11, 10, skin], hairOn && [50, 37, 25, 20, hc], [50, 48, 22.5, 24.5, skin]], prev)}</g>`;
     }
     inner = inner.slice(0, s0) + fig + inner.slice(s1);
   }

@@ -1,4 +1,4 @@
-import { use3d, got3, ask3o, start3d, known } from "./avatar3d.js";
+import { use3d, got3, ask3o, start3d, known, ph3 } from "./avatar3d.js";
 import { petObjs, PET_CAM } from "./pets3d.js";
 import { clayF } from "./avatar.js";
 // Gæludýr fjölskyldunnar. Fjölskyldan setur inn sín eigin dýr (nafn, dýr, tegund, feldur, litur, mynstur)
@@ -323,7 +323,7 @@ export function petSVG(p, size = 72) {
     const cam = fish ? [0, -.02, 1.55] : PET_CAM;
     const bowl = fish ? `<circle cx="50" cy="52" r="40" fill="#E3F3FF" stroke="#B8DDF5" stroke-width="2"/><path d="M14 78 Q50 70 86 78 L86 90 L14 90Z" fill="#CBE8F9" opacity=".8"/><ellipse cx="34" cy="30" rx="10" ry="6" fill="#fff" opacity=".6" transform="rotate(-30 34 30)"/>` : "";
     if (url) inner = `${bowl}<image class="av3d${fish ? " pswim" : ""}" width="100" height="100" href="${url}"/>`;
-    else { ask3o(k, () => petObjs(p, B, fl), cam); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}"${fish ? ' data-c3="pswim"' : ""}>${known(k) ? "" : inner}</g>`; if (fish) inner = bowl + inner; }
+    else { ask3o(k, () => petObjs(p, B, fl), cam); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}"${fish ? ' data-c3="pswim"' : ""}>${known(k) ? "" : ph3(fish ? [[50, 54, 17, 11, c]] : p.kind === "bird" ? [[50, 62, 20, 22, c], [50, 38, 15, 14, c]] : [[50, 70, 26, 18, c], [50, 44, 22, 20, c]])}</g>`; if (fish) inner = bowl + inner; }
   }
   return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${inner}</g></svg>`;
 }
