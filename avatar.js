@@ -3,6 +3,8 @@
 // Fígúran er geymd sem lítill hlutur, t.d. { skin: 2, hair: "short", hat: "chef", ... }.
 // Eldri fígúrur (með "acc") virka áfram.
 
+import { use3d, key3, got3, ask3, start3d, known } from "./avatar3d.js";
+
 export const AV = {
   skin:      ["#FFE7D6", "#FFDCC2", "#F8CDA8", "#EDB48B", "#DDA176", "#CF9168", "#B27650", "#8E5B3C", "#6E4430", "#B9E3FF", "#D8C8FF", "#C5F0C8"],
   hairColor: ["#2E2228", "#4A3328", "#6B4530", "#9A5B2E", "#C27A3A", "#E3B24F", "#F2D88A", "#E0663F", "#B93A2E", "#E8E4DC", "#8E8E9E", "#7B5CFF", "#FF7BB5", "#3BB39A", "#2F7DF6", "#FF9F45"],
@@ -75,7 +77,7 @@ function shade(hex, f) {
   return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
 }
 
-let n = 0;
+let n = 0, LASTBIG = null;
 // Fígúrur við borðið eru „bakaðar“ í venjulega mynd (PNG) einu sinni og geymdar,
 // svo síminn þurfi ekki að reikna birtuna aftur og aftur.
 const PNG = new Map();
@@ -329,7 +331,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
       ${clayF(id + "c", 4.5, 5)}${clayF(id + "cf", 5, 4.2, .26, "#FFEAE0")}${clayF(id + "c2", 1.8, 2.6, .5, "#fff", 40)}${clayF(id + "c3", 1, 1.6, .5, "#fff", 120)}<filter id="${id}bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
       <linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1">${st(0, shade(skin, 0.66))}${st(.45, shade(skin, 0.8))}${st(1, shade(skin, 0.94))}</linearGradient>
     </defs>`;
-  const inner = `${defs}
+  let inner = `${defs}
     <g clip-path="url(#${id})">
       <rect width="100" height="100" fill="url(#${id}b)"/>${pat}
       <g transform="translate(50 16) scale(.86) translate(-50 -16)">
@@ -350,8 +352,23 @@ export function avatarSVG(a, size = 40, opts = {}) {
       </g>
       <circle cx="50" cy="50" r="49.2" fill="none" stroke="#000" stroke-opacity=".06" stroke-width="1.6"/>
     </g>`;
+  // Þrívídd: tilbúin mynd úr skjákortinu ef hún er til, annars gamla teikningin þar til hún er klár
+  const is3 = use3d();
+  if (is3) {
+    start3d();
+    const k = key3(a, opts), url = got3(k);
+    const s0 = inner.indexOf('<g transform="translate(50 16)'), s1 = inner.lastIndexOf('<circle cx="50" cy="50" r="49.2"');
+    if (url && size >= 120) LASTBIG = url;
+    let fig;
+    if (url) fig = `<image class="av3d" width="100" height="100" href="${url}"/>`;
+    else {
+      ask3(k, a, opts);
+      fig = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}">${size >= 120 && LASTBIG ? `<image class="av3d" width="100" height="100" href="${LASTBIG}" opacity=".6"/>` : known(k) ? "" : inner.slice(s0, s1)}</g>`;
+    }
+    inner = inner.slice(0, s0) + fig + inner.slice(s1);
+  }
   // Inni í borðmyndinni: teiknað sem tilbúin mynd svo birtan sé reiknuð einu sinni, ekki í hvert sinn sem eitthvað hreyfist við borðið
-  if (opts.x != null && !opts.anim) {
+  if (opts.x != null && !opts.anim && !is3) {
     const k = figKey(a, size, opts), done = PNG.get(k);
     const href = done || `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size * 3}" height="${size * 3}" viewBox="0 0 100 100">${inner}</svg>`)}`;
     return `<image class="figin" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}"${done ? "" : ` data-k="${k}"`} href="${href}"/>`;
