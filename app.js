@@ -1,5 +1,5 @@
 import { createStore, uid } from "./data.js";
-import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar } from "./avatar.js";
+import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar, bakeFigs } from "./avatar.js";
 import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMascot } from "./mascot.js";
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
@@ -320,6 +320,7 @@ function render() {
   }
   if (scroll) { const w = document.querySelector(".wscroll"); if (w) w.scrollTop = scroll; }
   if (newView) { app.classList.remove("viewin"); void app.offsetWidth; app.classList.add("viewin"); }
+  bakeFigs(app);
   checkAllDone(); checkWishWow();
 }
 
@@ -1294,7 +1295,7 @@ function tableEditorHTML() {
   </div>`;
 }
 const orderByPos = pos => persons().map(p => p.id).sort((a, b) => pos[a] - pos[b]);
-function refreshEditor() { const svg = document.getElementById("tbledit"); if (svg) svg.innerHTML = editorInner(); }
+function refreshEditor() { const svg = document.getElementById("tbledit"); if (svg) { svg.innerHTML = editorInner(); bakeFigs(svg); } }
 // Sá sem er dreginn fer þangað sem fingurinn er. Hinir ýtast til hliðar
 // (frá upphaflegum stað), svo enginn lendi ofan í öðrum. Sá sem er dreginn
 // yfir miðjuna á öðrum lætur hann skipta um hlið.

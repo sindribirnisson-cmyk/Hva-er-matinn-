@@ -65,20 +65,46 @@ export function fixAvatar(a) {
   return { ...d, ...a };
 }
 
+function mixC(a, b, t) {
+  const p = h => [0, 2, 4].map(i => parseInt(h.slice(1 + i, 3 + i), 16));
+  const A = p(a), B = p(b);
+  return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f))));
   return "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
 }
 
 let n = 0;
+// Fígúrur við borðið eru „bakaðar“ í venjulega mynd (PNG) einu sinni og geymdar,
+// svo síminn þurfi ekki að reikna birtuna aftur og aftur.
+const PNG = new Map();
+const figKey = (a, size, opts) => JSON.stringify([a, size, opts.crown || 0, opts.mood || 0]);
+export function bakeFigs(root = document) {
+  root.querySelectorAll("image.figin[data-k]").forEach(el => {
+    const k = el.dataset.k; el.removeAttribute("data-k");
+    if (PNG.has(k)) { if (typeof PNG.get(k) === "string") el.setAttribute("href", PNG.get(k)); return; }
+    PNG.set(k, null);
+    const img = new Image(), px = Math.round((+el.getAttribute("width") || 40) * 3);
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = px;
+        c.getContext("2d").drawImage(img, 0, 0, px, px);
+        const u = c.toDataURL("image/png"); PNG.set(k, u);
+        document.querySelectorAll("image.figin").forEach(x => { if (x.getAttribute("href") === img.src) x.setAttribute("href", u); });
+      } catch (e) { PNG.delete(k); }
+    };
+    img.src = el.getAttribute("href");
+  });
+}
 // Leir-/vínyláferð eins og í þrívíddarteikningum: mjúk birta ofan frá vinstri, skuggi á brúnum og mjúkur gljái.
 // Unnið úr útlínu hvers hluta (höfuð, hár, föt) svo allar samsetningar fái sama þrívíddarútlit.
-export function clayF(fid, blur, depth) {
-  return `<filter id="${fid}" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+export function clayF(fid, blur, depth, spec = .5, warm = "#fff", pad = 15) {
+  return `<filter id="${fid}" x="-${pad}%" y="-${pad}%" width="${100 + 2 * pad}%" height="${100 + 2 * pad}%" color-interpolation-filters="sRGB">
     <feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="b"/>
-    <feDiffuseLighting in="b" surfaceScale="${depth}" diffuseConstant="1.24" lighting-color="#fff" result="d0"><feDistantLight azimuth="240" elevation="62"/></feDiffuseLighting><feGaussianBlur in="d0" stdDeviation="${blur * .35}" result="d"/>
+    <feDiffuseLighting in="b" surfaceScale="${depth}" diffuseConstant="1.24" lighting-color="${warm}" result="d0"><feDistantLight azimuth="240" elevation="62"/></feDiffuseLighting><feGaussianBlur in="d0" stdDeviation="${blur * .35}" result="d"/>
     <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="sh"/>
-    <feSpecularLighting in="b" surfaceScale="${depth}" specularConstant=".5" specularExponent="22" lighting-color="#fff" result="s0"><feDistantLight azimuth="240" elevation="52"/></feSpecularLighting><feGaussianBlur in="s0" stdDeviation="${blur * .35}" result="s"/>
+    <feSpecularLighting in="b" surfaceScale="${depth}" specularConstant="${spec}" specularExponent="22" lighting-color="#fff" result="s0"><feDistantLight azimuth="240" elevation="52"/></feSpecularLighting><feGaussianBlur in="s0" stdDeviation="${blur * .35}" result="s"/>
     <feComposite in="sh" in2="s" operator="arithmetic" k2="1" k3=".38" result="lit"/>
     <feComposite in="lit" in2="SourceAlpha" operator="in"/>
   </filter>`;
@@ -98,7 +124,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   const shirt = AV.shirt[a.shirt] || AV.shirt[0], shirtD = shade(shirt, 0.8), bg = AV.bg[a.bg] || AV.bg[0];
   const ink = "#2B2033", line = "";
   const eyesK = opts.mood === "happy" && !["stars", "hearts"].includes(a.eyes) ? "happy" : a.eyes;
-  const shine = d => `<path d="${d}" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" stroke-dasharray="6 2.5 3 2.5" fill="none" stroke-linecap="round"/>`;
+  const shine = () => ""; // gljáinn kemur nú frá birtunni
 
   // ---- Bakgrunnur
   const pat = {
@@ -170,17 +196,19 @@ export function avatarSVG(a, size = 40, opts = {}) {
   }[eyesK] || eye(39) + eye(61);
   const browC = a.hair === "none" || a.hair === "buzz" ? shade(skin, 0.6) : hcD;
   const brows = {
-    soft:   `<path d="M34 42 Q39 39.5 44 41.5 M56 41.5 Q61 39.5 66 42" stroke="${browC}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+    soft:   `<path d="M34 42 Q39 39.5 44 41.5 M56 41.5 Q61 39.5 66 42" stroke="${browC}" stroke-width="2.9" fill="none" stroke-linecap="round"/>`,
     thick:  `<path d="M33 42 Q39 38.5 45 41 M55 41 Q61 38.5 67 42" stroke="${browC}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`,
-    arched: `<path d="M33 43 Q38 36.5 45 41 M55 41 Q62 36.5 67 43" stroke="${browC}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
-    raised: `<path d="M34 39 Q39 35 44 38 M56 38 Q61 35 66 39" stroke="${browC}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+    arched: `<path d="M33 43 Q38 36.5 45 41 M55 41 Q62 36.5 67 43" stroke="${browC}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`,
+    raised: `<path d="M34 39 Q39 35 44 38 M56 38 Q61 35 66 39" stroke="${browC}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`,
     cross:  `<path d="M34 40 L44 43 M56 43 L66 40" stroke="${browC}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`
   }[a.brows] || "";
+  // Nef eins og lítill mótaður hnúður, örlítið bleikari en húðin
+  const noseC = mixC(skin, "#FF8E82", .28);
   const nose = {
-    button: `<path d="M47.5 57.5 Q50 59.5 52.5 57.5" stroke="${skinD}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
-    dot:    `<ellipse cx="50" cy="57" rx="1.8" ry="1.3" fill="${skinD}"/>`,
-    round:  `<ellipse cx="50" cy="56.5" rx="4" ry="3.2" fill="${shade(skin, 0.92)}"/><ellipse cx="49" cy="55.6" rx="1.4" ry="1" fill="#fff" opacity=".5"/>`,
-    long:   `<path d="M49 50 Q47 57 50 59 Q52.5 59.5 53 58" stroke="${skinD}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+    button: `<g filter="url(#${id}c2)"><ellipse cx="50" cy="56.6" rx="3.3" ry="3.6" fill="${noseC}"/></g>`,
+    dot:    `<g filter="url(#${id}c2)"><ellipse cx="50" cy="57" rx="2.3" ry="2" fill="${noseC}"/></g>`,
+    round:  `<g filter="url(#${id}c2)"><ellipse cx="50" cy="56.4" rx="4.4" ry="3.9" fill="${noseC}"/></g>`,
+    long:   `<g filter="url(#${id}c2)"><path d="M48 49 Q47 56 47 58 Q50 61 53 58 Q53 56 52 49Z" fill="${noseC}"/></g>`
   }[a.nose] || "";
   const ckB = `<ellipse cx="34" cy="60" rx="6.4" ry="4.2" fill="url(#${id}k)"/><ellipse cx="66" cy="60" rx="6.4" ry="4.2" fill="url(#${id}k)"/>`;
   const ckF = `<g fill="${shade(skin, 0.7)}" opacity=".6">${[[31,58],[35,60],[33,62],[65,58],[69,60],[67,62]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r=".9"/>`).join("")}</g>`;
@@ -251,25 +279,42 @@ export function avatarSVG(a, size = 40, opts = {}) {
   }[a.extra] || "";
 
   // ---- Föt
-  const torso = `M17 104 Q17 80 50 80 Q83 80 83 104Z`;
-  const outfit = {
-    tee:      `<path d="${torso}" fill="${shirt}"/><path d="M40 81 Q50 89 60 81" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>`,
-    hoodie:   `<path d="${torso}" fill="${shirt}"/><path d="M30 84 Q50 98 70 84 Q66 80 50 80 Q34 80 30 84Z" fill="${shirtD}"/><path d="M45 88 V98 M55 88 V98" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="45" cy="99" r="1.6" fill="#fff"/><circle cx="55" cy="99" r="1.6" fill="#fff"/>`,
-    stripes:  `<path d="${torso}" fill="${shirt}"/><clipPath id="${id}t"><path d="${torso}"/></clipPath><g clip-path="url(#${id}t)" stroke="#fff" stroke-opacity=".7" stroke-width="3.5"><path d="M10 87 H90 M10 95 H90 M10 103 H90"/></g>`,
-    lopi:     `<path d="${torso}" fill="${shade(shirt, 1.5)}"/><path d="M26 82 Q50 102 74 82 Q66 79 50 79 Q34 79 26 82Z" fill="${shirt}"/><g fill="#fff">${[32,38,44,50,56,62,68].map((x, i) => `<path d="M${x} ${84 + (i % 2) * 2} l2.5 2.5 l-2.5 2.5 l-2.5 -2.5Z"/>`).join("")}</g><g fill="${shirtD}">${[35,47,53,65].map(x => `<circle cx="${x}" cy="92" r="1.4"/>`).join("")}</g>`,
-    collar:   `<path d="${torso}" fill="${shirt}"/><path d="M38 80 L50 90 L44 92Z M62 80 L50 90 L56 92Z" fill="#fff"/><path d="M50 90 V104" stroke="${shirtD}" stroke-width="1.4"/><circle cx="50" cy="96" r="1.2" fill="${shirtD}"/>`,
-    overalls: `<path d="${torso}" fill="#fff"/><path d="M34 104 V88 H66 V104Z" fill="${shirt}"/><path d="M36 88 L32 80 M64 88 L68 80" stroke="${shirt}" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="91" r="1.8" fill="#FFC845"/><circle cx="62" cy="91" r="1.8" fill="#FFC845"/>`,
-    dress:    `<path d="${torso}" fill="${shirt}"/><path d="M40 81 Q50 90 60 81" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g fill="#fff" opacity=".6">${[[32,92],[44,98],[56,92],[68,98],[50,86]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g>`,
-    jersey:   `<path d="${torso}" fill="${shirt}"/><path d="M17 104 Q17 86 28 82 L32 104Z M83 104 Q83 86 72 82 L68 104Z" fill="#fff" opacity=".85"/><text x="50" y="99" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="13" fill="#fff" stroke="${shade(shirt, 0.6)}" stroke-width="1.4" paint-order="stroke" text-anchor="middle">10</text>`,
-    tie:      `<path d="${torso}" fill="#fff"/><path d="M36 80 L50 88 L64 80" fill="none" stroke="#E2E2EA" stroke-width="2"/><path d="M50 86 L46 90 L48 104 L52 104 L54 90Z" fill="${shirt}"/><path d="M17 104 Q17 84 34 81 L42 104Z M83 104 Q83 84 66 81 L58 104Z" fill="${shirtD}"/>`
-  }[a.outfit] || `<path d="${torso}" fill="${shirt}"/>`;
+  // Brjóstmynd eins og þrívíddarleikfang: breiðar, ávalar axlir og stuttur háls.
+  // base = flíkin sjálf (undir hálsinum), top = kragi, tölur og annað sem liggur ofan á.
+  const torso = `M8 118 V96 Q8 83 26 80.6 Q38 79 50 79 Q62 79 74 80.6 Q92 83 92 96 V118Z`;
+  const c2 = t => `<g filter="url(#${id}c2)">${t}</g>`;
+  const shirtL = shade(shirt, 1.22), dark = shade(shirt, 0.62);
+  const crew = col => c2(`<path d="M38.5 80.6 Q50 88.5 61.5 80.6" stroke="${col}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`);
+  const btn = (x, y) => `<circle cx="${x}" cy="${y}" r="1.25" fill="#1E2340"/><circle cx="${x - .35}" cy="${y - .4}" r=".4" fill="#fff" opacity=".7"/>`;
+  const fits = {
+    tee:      { base: `<path d="${torso}" fill="${shirt}"/>`, top: crew(shirtL) },
+    collar:   { base: `<path d="${torso}" fill="${shirt}"/>${c2(`<path d="M40 78 Q50 72 60 78" stroke="#F4F4F7" stroke-width="5.6" fill="none" stroke-linecap="round"/>`)}`,
+                top: `<path d="M44.6 80.5 L50 94 L55.4 80.5Z" fill="url(#${id}n)"/><path d="M44.6 80.5 L50 94 L55.4 80.5" fill="none" stroke="${shirtD}" stroke-width=".8" opacity=".6"/><path d="M50 93.5 V118" stroke="${shirtD}" stroke-width="1" opacity=".7"/>${btn(51.6, 87.5)}${btn(51.6, 92)}` +
+                     c2(`<path d="M38 76.6 Q37.6 83.4 45.8 85.2 Q47.2 84 46.8 81.6 Q42.6 80.6 42.6 76.2 Q40.2 75.4 38 76.6Z M62 76.6 Q62.4 83.4 54.2 85.2 Q52.8 84 53.2 81.6 Q57.4 80.6 57.4 76.2 Q59.8 75.4 62 76.6Z" fill="#F4F4F7"/>`) +
+                     c2(`<rect x="61" y="88.5" width="11" height="11" rx="2.2" fill="${shirt}"/><rect x="61" y="88.5" width="11" height="2.8" rx="1.2" fill="#F4F4F7"/>`) },
+    hoodie:   { base: `<path d="${torso}" fill="${shirt}"/>${c2(`<path d="M33 84 Q36 73 50 73 Q64 73 67 84 Q50 80 33 84Z" fill="${shirtD}"/>`)}`,
+                top: c2(`<path d="M35.5 80.5 Q50 93 64.5 80.5 Q61 88.5 50 89.5 Q39 88.5 35.5 80.5Z" fill="${shirtD}"/>`) + `<path d="M45.5 88 Q45 93 45.6 98.5 M54.5 88 Q55 93 54.4 98.5" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>` + c2(`<rect x="44.3" y="97.6" width="2.6" height="3.6" rx="1.2" fill="#E8E8EE"/><rect x="53.1" y="97.6" width="2.6" height="3.6" rx="1.2" fill="#E8E8EE"/>`) },
+    stripes:  { base: `<path d="${torso}" fill="${shirt}"/><clipPath id="${id}t"><path d="${torso}"/></clipPath><g clip-path="url(#${id}t)" stroke="#fff" stroke-opacity=".78" stroke-width="3.6"><path d="M0 88 H100 M0 96 H100 M0 104 H100"/></g>`, top: crew("#fff") },
+    lopi:     { base: `<path d="${torso}" fill="${shade(shirt, 1.55)}"/>`,
+                top: c2(`<path d="M24 83.5 Q50 105 76 83.5 Q64 79 50 79 Q36 79 24 83.5Z" fill="${shirt}"/>`) + `<g fill="#fff">${[30,36.5,43,50,57,63.5,70].map((x, i) => `<path d="M${x} ${85.5 + Math.abs(3 - i) * -0.6 + 3} l2.3 2.3 l-2.3 2.3 l-2.3 -2.3Z"/>`).join("")}</g><g fill="${shirtD}">${[33,40,46.5,53.5,60,67].map((x, i) => `<circle cx="${x}" cy="${93 - Math.abs(2.5 - i) * 1.1}" r="1.2"/>`).join("")}</g>` + crew(shade(shirt, 1.35)) },
+    overalls: { base: `<path d="${torso}" fill="#F3F3F7"/>`,
+                top: crew("#FFFFFF") + c2(`<path d="M33 118 V91 Q33 88 36 88 H64 Q67 88 67 91 V118Z" fill="${shirt}"/><path d="M36.5 89 L33 81.5 M63.5 89 L67 81.5" stroke="${shirt}" stroke-width="4.6" stroke-linecap="round"/><rect x="43" y="93" width="14" height="8" rx="2" fill="${shirtD}" opacity=".45"/>`) + `<circle cx="37.5" cy="91.5" r="1.7" fill="#FFC845"/><circle cx="62.5" cy="91.5" r="1.7" fill="#FFC845"/>` },
+    dress:    { base: `<path d="${torso}" fill="${shirt}"/><g fill="#fff" opacity=".7">${[[22,94],[34,100],[46,95],[60,101],[72,94],[82,100],[28,86],[76,86]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g>`,
+                top: c2(`<path d="M50 84 Q44 89.5 38.5 86.5 Q36 83 39 80.2 Q44 82 50 84Z M50 84 Q56 89.5 61.5 86.5 Q64 83 61 80.2 Q56 82 50 84Z" fill="#fff"/>`) + `<circle cx="50" cy="86" r="1.5" fill="#FF6B9A"/>` },
+    jersey:   { base: `<path d="${torso}" fill="${shirt}"/><clipPath id="${id}t"><path d="${torso}"/></clipPath><g clip-path="url(#${id}t)"><path d="M8 118 V92 Q10 84 22 81.6 L27 118Z M92 118 V92 Q90 84 78 81.6 L73 118Z" fill="#fff" opacity=".9"/></g><text x="50" y="102" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="12.5" fill="#fff" stroke="${dark}" stroke-width="1.3" paint-order="stroke" text-anchor="middle">10</text>`,
+                top: c2(`<path d="M39 80.4 L50 90 L61 80.4" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`) },
+    tie:      { base: `<path d="${torso}" fill="${shirt}"/><path d="M39.5 80 L50 99 L60.5 80Z" fill="#F7F7FA"/>`,
+                top: c2(`<path d="M45 80.6 L50 86.5 L42.5 85.5Z M55 80.6 L50 86.5 L57.5 85.5Z" fill="#fff"/>`) + c2(`<path d="M50 86.5 L47.6 89 L48.8 101 L50 102.5 L51.2 101 L52.4 89Z" fill="${shade(shirt, shirt === "#1E2340" ? 2.2 : 0.7)}"/>`) + c2(`<path d="M39.5 80 L50 99 L44 118 L30 118 L35 86Z M60.5 80 L50 99 L56 118 L70 118 L65 86Z" fill="${shade(shirt, 0.88)}"/>`) + btn(50, 103.5) }
+  };
+  const fit = fits[a.outfit] || fits.tee;
+  const outfit = fit.base;
 
   const animCls = opts.anim ? " anim" : "";
   // Mýkri, „málaðri“ áferð: litbrigði á húð, hári, fötum og bakgrunni, skuggar og ljós
   const g = (k, a1, b1, stops) => `<radialGradient id="${id}${k}" cx="${a1}" cy="${b1}" r=".75">${stops}</radialGradient>`;
   const st = (o, c, op = 1) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${op}"/>`;
   const defs = `<defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath>
-      ${g("f", ".38", ".3", st(0, skinL) + st(.45, skin) + st(1, shade(skin, 0.86)))}
+      ${g("f", ".4", ".32", st(0, skinL) + st(.5, skin) + st(1, shade(skin, 0.93)))}
       ${g("e", ".4", ".35", st(0, skin) + st(1, shade(skin, 0.84)))}
       ${g("b", ".5", ".38", st(0, shade(bg, 1.35)) + st(.7, bg) + st(1, shade(bg, 0.93)))}
       ${g("k", ".5", ".5", st(0, "#FF7F98", .55) + st(1, "#FF7F98", 0))}
@@ -281,28 +326,36 @@ export function avatarSVG(a, size = 40, opts = {}) {
       <mask id="${id}mt"><g fill="#fff" stroke="#fff">${hairM(top)}</g></mask>
       <mask id="${id}ms"><g transform="translate(1 3.4)">${hairM(top)}</g></mask>
       <mask id="${id}mb"><g>${hairM(back)}</g></mask>
-      ${clayF(id + "c", 4.5, 5)}${clayF(id + "c2", 1.8, 2.6)}<filter id="${id}bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-      <linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1">${st(0, shade(skin, 0.7))}${st(.6, skinD)}${st(1, skin)}</linearGradient>
+      ${clayF(id + "c", 4.5, 5)}${clayF(id + "cf", 5, 4.2, .26, "#FFEAE0")}${clayF(id + "c2", 1.8, 2.6, .5, "#fff", 40)}${clayF(id + "c3", 1, 1.6, .5, "#fff", 120)}<filter id="${id}bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+      <linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1">${st(0, shade(skin, 0.66))}${st(.45, shade(skin, 0.8))}${st(1, shade(skin, 0.94))}</linearGradient>
     </defs>`;
   const inner = `${defs}
     <g clip-path="url(#${id})">
       <rect width="100" height="100" fill="url(#${id}b)"/>${pat}
-      <g class="avbody"><ellipse cx="50" cy="84" rx="14" ry="4" fill="#000" opacity=".22" filter="url(#${id}bl)"/><g filter="url(#${id}c)">${outfit}<rect x="44" y="68" width="12" height="14" rx="5" fill="url(#${id}n)"/></g><g style="display:none"><path d="${torso}" fill="url(#${id}s)"/><g fill="none" stroke="#000" stroke-opacity=".1" stroke-width="1.4" stroke-linecap="round"><path d="M27 90 Q31 96 29 104 M73 90 Q69 96 71 104 M42 96 Q46 99 44 104"/></g><ellipse cx="50" cy="81" rx="15" ry="3.2" fill="#000" opacity=".1"/></g><ellipse cx="50" cy="80.5" rx="10" ry="3.4" fill="#000" opacity=".22" filter="url(#${id}bl)"/></g>
+      <g transform="translate(50 16) scale(.86) translate(-50 -16)">
+      <g class="avbody"><ellipse cx="50" cy="86" rx="20" ry="5" fill="#000" opacity=".2" filter="url(#${id}bl)"/><g filter="url(#${id}c)">${outfit}</g><g filter="url(#${id}c2)"><path d="M42.4 86 V64 H57.6 V86 Q50 88 42.4 86Z" fill="url(#${id}n)"/></g><ellipse cx="50" cy="71" rx="9" ry="3.6" fill="${shade(skin, 0.55)}" opacity=".35" filter="url(#${id}bl)"/>${fit.top}<path d="${torso}" fill="url(#${id}s)" opacity=".6"/></g>
       <g class="avhead">
         <g filter="url(#${id}c)">${hairG(back)}</g>${back && !curlyHair ? `<g mask="url(#${id}mb)"><g fill="${hcS}" opacity=".28"><path d="${lk(27, 38, 23, 60, 22, 84, 1.3)}"/><path d="${lk(73, 38, 77, 60, 78, 84, 1.3)}"/><path d="${lk(31, 52, 28, 68, 30, 82, 1)}"/><path d="${lk(69, 52, 72, 68, 70, 82, 1)}"/><path d="${lk(22, 56, 19, 70, 18, 84, .9)}"/><path d="${lk(78, 56, 81, 70, 82, 84, .9)}"/></g><g fill="${hcL}" opacity=".3"><path d="${lk(24, 42, 20, 60, 20, 76, 1.5)}"/><path d="${lk(76, 42, 80, 60, 80, 76, 1.5)}"/></g></g>` : ""}${curlB}
         <g filter="url(#${id}c2)"><circle cx="23.5" cy="53" r="5.5" fill="url(#${id}e)"/><circle cx="76.5" cy="53" r="5.5" fill="url(#${id}e)"/></g>
         <ellipse cx="23.5" cy="53.5" rx="2.6" ry="3.2" fill="#FF8FA3" opacity=".22"/><ellipse cx="76.5" cy="53.5" rx="2.6" ry="3.2" fill="#FF8FA3" opacity=".22"/><path d="M22 54 Q23.5 50.5 25.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M78 54 Q76.5 50.5 74.5 54" stroke="${skinD}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-        <g filter="url(#${id}c)"><ellipse cx="50" cy="49" rx="27" ry="26" fill="url(#${id}f)"/></g>
+        <g filter="url(#${id}cf)"><ellipse cx="50" cy="49" rx="27" ry="26" fill="url(#${id}f)"/></g>
         <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/>
         
         ${cheeks}${beard}
-        <g class="aveyes">${eyes}</g>${brows}${a.nose !== "none" ? `<ellipse cx="50" cy="60.2" rx="4.2" ry="1.6" fill="${skinD}" opacity=".28"/><circle cx="48.6" cy="55.4" r="1.1" fill="#fff" opacity=".45"/>` : ""}${nose}${mouth}${glasses}
-        ${top ? `<g clip-path="url(#${id}fc)"><rect width="100" height="100" fill="${shade(skin, 0.62)}" opacity=".32" mask="url(#${id}ms)"/></g>` : ""}
+        <g class="aveyes">${eyes}</g><g filter="url(#${id}c3)">${brows}</g>${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${nose}${mouth}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
+        ${top ? `<g clip-path="url(#${id}fc)"><g filter="url(#${id}bl)"><rect width="100" height="100" fill="${shade(skin, 0.55)}" opacity=".42" mask="url(#${id}ms)"/></g></g>` : ""}
         <g filter="url(#${id}c)">${hairG(top)}</g>${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".3"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".22"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g></g>` : ""}${curlT}
         <g filter="url(#${id}c2)">${hat}${extra}</g>
       </g>
+      </g>
       <circle cx="50" cy="50" r="49.2" fill="none" stroke="#000" stroke-opacity=".06" stroke-width="1.6"/>
     </g>`;
+  // Inni í borðmyndinni: teiknað sem tilbúin mynd svo birtan sé reiknuð einu sinni, ekki í hvert sinn sem eitthvað hreyfist við borðið
+  if (opts.x != null && !opts.anim) {
+    const k = figKey(a, size, opts), done = PNG.get(k);
+    const href = done || `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size * 3}" height="${size * 3}" viewBox="0 0 100 100">${inner}</svg>`)}`;
+    return `<image class="figin" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}"${done ? "" : ` data-k="${k}"`} href="${href}"/>`;
+  }
   if (opts.x != null) return `<svg class="figin${animCls}" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible">${inner}</svg>`;
   return `<svg class="fig${animCls}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 }
