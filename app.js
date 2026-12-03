@@ -327,6 +327,8 @@ function render() {
     else { const on = avs.querySelector('[aria-checked="true"]'); if (on) avs.scrollLeft = on.offsetLeft - (avs.clientWidth - on.offsetWidth) / 2; }
     render.avTab = UI.avTab;
     avs.addEventListener("scroll", () => { render.avLeft = avs.scrollLeft; }, { passive: true });
+    // Í tölvu: músarhjólið flettir röðinni til hliðar
+    avs.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && avs.scrollWidth > avs.clientWidth) { e.preventDefault(); avs.scrollLeft += e.deltaY; } }, { passive: false });
     render.avLeft = avs.scrollLeft;
   } else render.avTab = null;
   if (newView) { app.classList.remove("viewin"); void app.offsetWidth; app.classList.add("viewin"); }
@@ -691,7 +693,7 @@ const AV_ZOOM2 = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60
 const zoomAv = (svg, t) => { const Z = use3d() ? AV_ZOOM3 : AV_ZOOM2; return Z[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${Z[t]}"`) : svg; };
 // Smámyndir valmöguleikanna: tilbúin mynd (img/av3/) birtist strax, svo kemur þín eigin fígúra mjúklega í staðinn
 const avThumb = (a, t, v) => use3d() && AV_THUMB_TABS.includes(t)
-  ? avatarSVG({ ...a, [t]: v }, 64, { zb: (AV_ZOOM3[t] || "0 0 100").split(" ").slice(0, 3).map(Number), img: `img/av3/${t}-${v}.webp` })
+  ? avatarSVG({ ...a, [t]: v }, 84, { zb: (AV_ZOOM3[t] || "0 0 100").split(" ").slice(0, 3).map(Number), img: `img/av3/${t}-${v}.webp` })
   : avatarSVG({ ...a, [t]: v }, 56);
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);

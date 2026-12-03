@@ -902,6 +902,6 @@ svg image.av3ph{animation-name:av3phi}
 /* Fígúrusmiður: valmöguleikar í einni röð sem flett er til hliðar */
 .avopts.avscroll{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:10px;margin:0 -4px;padding:2px 4px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .avopts.avscroll::-webkit-scrollbar{display:none}
-.avopts.avscroll>.avopt{flex:0 0 92px;scroll-snap-align:start;padding:10px 4px 8px}
-.avopts.avscroll>.avopt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
+.avopts.avscroll>.avopt{flex:0 0 116px;scroll-snap-align:start;padding:10px 4px 8px;font-size:.82rem}
+.avopts.avscroll>.avopt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:108px}
 .avopts.avscroll{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
