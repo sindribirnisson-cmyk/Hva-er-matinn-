@@ -1,6 +1,6 @@
 import { createStore, uid } from "./data.js";
 import { AV, AV_LABEL, avatarSVG, randomAvatar, fixAvatar, bakeFigs } from "./avatar.js";
-import { use3d, AV_ZOOM3, AV_THUMB_BASE, AV_THUMB_TABS } from "./avatar3d.js";
+import { use3d, AV_ZOOM3, AV_THUMB_TABS } from "./avatar3d.js";
 import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMascot } from "./mascot.js";
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
@@ -320,6 +320,15 @@ function render() {
     if (el) { el.focus(); try { if (ss != null) el.setSelectionRange(ss, se); } catch (e) {} }
   }
   if (scroll) { const w = document.querySelector(".wscroll"); if (w) w.scrollTop = scroll; }
+  // Valmöguleikar fígúrunnar til hliðar: halda sömu stöðu, eða sýna valinn möguleika ef flokki var skipt
+  const avs = document.querySelector(".avscroll");
+  if (avs) {
+    if (render.avTab === UI.avTab && render.avLeft != null) avs.scrollLeft = render.avLeft;
+    else { const on = avs.querySelector('[aria-checked="true"]'); if (on) avs.scrollLeft = on.offsetLeft - (avs.clientWidth - on.offsetWidth) / 2; }
+    render.avTab = UI.avTab;
+    avs.addEventListener("scroll", () => { render.avLeft = avs.scrollLeft; }, { passive: true });
+    render.avLeft = avs.scrollLeft;
+  } else render.avTab = null;
   if (newView) { app.classList.remove("viewin"); void app.offsetWidth; app.classList.add("viewin"); }
   bakeFigs(app);
   checkAllDone(); checkWishWow();
@@ -680,9 +689,9 @@ const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
 // Smámyndir í fígúrusmiðnum þysja inn á það sem verið er að velja (augu, nef, munn...)
 const AV_ZOOM2 = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
 const zoomAv = (svg, t) => { const Z = use3d() ? AV_ZOOM3 : AV_ZOOM2; return Z[t] ? svg.replace('viewBox="0 0 100 100"', `viewBox="${Z[t]}"`) : svg; };
-// Smámyndir valmöguleikanna í þrívídd eru tilbúnar myndir (img/av3/) svo þær birtist strax
+// Smámyndir valmöguleikanna: tilbúin mynd (img/av3/) birtist strax, svo kemur þín eigin fígúra mjúklega í staðinn
 const avThumb = (a, t, v) => use3d() && AV_THUMB_TABS.includes(t)
-  ? avatarSVG({ ...AV_THUMB_BASE, bg: a.bg, bgPattern: a.bgPattern, [t]: v }, 56, { zb: (AV_ZOOM3[t] || "0 0 100").split(" ").slice(0, 3).map(Number), img: `img/av3/${t}-${v}.webp` })
+  ? avatarSVG({ ...a, [t]: v }, 64, { zb: (AV_ZOOM3[t] || "0 0 100").split(" ").slice(0, 3).map(Number), img: `img/av3/${t}-${v}.webp` })
   : avatarSVG({ ...a, [t]: v }, 56);
 function avatarHTML() {
   const a = UI.av, t = UI.avTab || "hair", me = memberById(UI.me);
@@ -702,7 +711,7 @@ function avatarHTML() {
   <nav class="avtabs" role="tablist" aria-label="Hvað viltu breyta?">
     ${AV_TABS.map(([k, l]) => `<button type="button" role="tab" class="chip" data-act="avtab" data-t="${k}" aria-selected="${t === k}" aria-pressed="${t === k}">${l}</button>`).join("")}
   </nav>
-  <section class="card"><div class="avopts" role="radiogroup">${opts}</div></section>
+  <section class="card"><div class="avopts${colorTab ? "" : " avscroll"}" role="radiogroup">${opts}</div></section>
   <div class="actions">
     <button class="btn" data-act="avsave">Vista fígúruna</button>
     <button class="btn ghost" data-act="back">Hætta við</button>

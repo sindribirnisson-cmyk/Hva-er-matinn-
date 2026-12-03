@@ -898,3 +898,10 @@ svg image.av3ph{animation-name:av3phi}
 @keyframes av3ph{0%,100%{opacity:.5}50%{opacity:.82}}
 @keyframes av3phi{0%,100%{opacity:.62}50%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){.fig.anim .av3d,.figin.anim .av3d{animation:none}svg .av3ph{animation:none;opacity:.7}}
+
+/* Fígúrusmiður: valmöguleikar í einni röð sem flett er til hliðar */
+.avopts.avscroll{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:10px;margin:0 -4px;padding:2px 4px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.avopts.avscroll::-webkit-scrollbar{display:none}
+.avopts.avscroll>.avopt{flex:0 0 92px;scroll-snap-align:start;padding:10px 4px 8px}
+.avopts.avscroll>.avopt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
+.avopts.avscroll{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}

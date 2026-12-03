@@ -350,7 +350,7 @@ export const AV_THUMB_PX = 192;
 // og sett inn í staðinn fyrir bráðabirgðamyndina.
 import { renderObjsAsync as _render, can3d as _can } from "./av3d.js";
 const VER = "v1";
-const IMG = new Map(), PX = 448, THUMB = 168;
+const IMG = new Map(), PX = 448, THUMB = 192;
 export const use3d = () => _can();
 export function key3(a, opts = {}) {
   const x = { ...fixAvatar(a) }; delete x.bg; delete x.bgPattern;
@@ -398,7 +398,7 @@ function place(k, url) {
     const im = document.createElementNS("http://www.w3.org/2000/svg", "image");
     const bx = +(g.dataset.box || 0), r = g.dataset.rect ? g.dataset.rect.split(" ").map(Number) : [bx, bx, 100 - 2 * bx];
     im.setAttribute("class", "av3d in" + (g.dataset.c3 ? " " + g.dataset.c3 : "")); im.setAttribute("x", r[0]); im.setAttribute("y", r[1]); im.setAttribute("width", r[2]); im.setAttribute("height", r[2]); im.setAttribute("href", url);
-    g.replaceWith(im);
+    if (g.dataset.keep) { g.removeAttribute("data-k3"); g.appendChild(im); } else g.replaceWith(im);
   });
 }
 let busy = false;
@@ -410,7 +410,7 @@ async function pump() {
       const els = [...document.querySelectorAll("[data-k3]")];
       if (!els.length) { want.clear(); break; }
       const vh = innerHeight, vw = innerWidth;
-      const score = e => { const r = e.getBoundingClientRect(), vis = r.width > 0 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw; return (vis ? 1e4 : 0) + (+e.dataset.sz || 0) - (vis ? r.top / 1e3 : 0); };
+      const score = e => { const r = e.getBoundingClientRect(), vis = r.width > 0 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw; return (vis ? 1e4 : 0) + (+e.dataset.sz || 0) - (r.top + r.left) / 1e4; };
       let el = els[0], best = -1e9;
       for (const e of els) { const v = score(e); if (v > best) { best = v; el = e; } }
       const k = el.dataset.k3, job = want.get(k);
