@@ -687,7 +687,7 @@ function avatarHTML() {
   const colorTab = AV_COLOR_TABS.includes(t);
   const opts = AV[t].map((v, i) => {
     const val = colorTab ? i : v, on = a[t] === val;
-    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avatarSVG({ ...a, [t]: v }, 56), t);
+    const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avatarSVG({ ...a, [t]: v }, 56, { base: a }), t);
     const lbl = colorTab ? "" : `<span>${AV_LABEL[t][v]}</span>`;
     return `<button type="button" class="avopt${colorTab ? " color" : ""}" role="radio" aria-checked="${on}" data-act="avset" data-f="${t}" data-v="${val}" aria-label="${colorTab ? "Litur " + (i + 1) : AV_LABEL[t][v]}">${face}${lbl}</button>`;
   }).join("");

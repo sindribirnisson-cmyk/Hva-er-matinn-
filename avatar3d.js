@@ -359,6 +359,14 @@ export function known(k, add) {
   return true;
 }
 const want = new Map(); // lykill -> [avatar, opts]
+// Bráðabirgðamynd meðan fígúran er teiknuð: mjúk, ljós skuggamynd sem dofnar inn og út (aldrei gamla útlitið).
+// parts = [[cx, cy, rx, ry, litur], ...]; img = eldri þrívíddarmynd sem má sýna í staðinn
+let PH = 0;
+export function ph3(parts, img, box = 0) {
+  if (img) { const w = 100 - 2 * box; return `<image class="av3d av3ph" x="${box}" y="${box}" width="${w}" height="${w}" href="${img}"/>`; }
+  const id = "p3h" + (PH++);
+  return `<g class="av3ph"><defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient></defs>${parts.filter(Boolean).map(([x, y, rx, ry, c]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id})"/>`).join("")}</g>`;
+}
 export function ask3(k, a, opts) { if (!IMG.has(k) && !want.has(k)) want.set(k, { objs: () => avatarObjs(a, { crown: opts.crown, mood: opts.mood }), cam: AV_CAM }); }
 // Önnur form (gæludýr, lukkudýr): objs = fall sem skilar formunum, cam = myndavél
 export function ask3o(k, objs, cam) { if (!IMG.has(k) && !want.has(k)) want.set(k, { objs, cam }); }
@@ -379,10 +387,13 @@ async function pump() {
   if (busy) return; busy = true;
   try {
     while (want.size) {
-      // Stóru myndirnar fyrst (þær sem sjást best)
+      // Það sem sést á skjánum fyrst, og stóru myndirnar á undan litlu
       const els = [...document.querySelectorAll("[data-k3]")];
       if (!els.length) { want.clear(); break; }
-      const el = els.sort((x, y) => (+y.dataset.sz || 0) - (+x.dataset.sz || 0))[0];
+      const vh = innerHeight, vw = innerWidth;
+      const score = e => { const r = e.getBoundingClientRect(), vis = r.width > 0 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw; return (vis ? 1e4 : 0) + (+e.dataset.sz || 0) - (vis ? r.top / 1e3 : 0); };
+      let el = els[0], best = -1e9;
+      for (const e of els) { const v = score(e); if (v > best) { best = v; el = e; } }
       const k = el.dataset.k3, job = want.get(k);
       if (IMG.has(k)) { place(k, IMG.get(k)); want.delete(k); continue; }
       if (!job) { el.removeAttribute("data-k3"); continue; }
