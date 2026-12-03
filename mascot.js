@@ -1,4 +1,6 @@
 import { clayF } from "./avatar.js";
+import { use3d, got3, ask3o, start3d, known } from "./avatar3d.js";
+import { mascotObjs, MASCOT_CAM } from "./mascot3d.js";
 // Krúttkarakterar: fjölskyldur án gæludýrs fá sinn eigin karakter sem er hvorki manneskja né alvöru dýr.
 // Allir karakterarnir eru frumsamdir fyrir appið (engar eftirlíkingar af teiknimyndapersónum).
 // Teiknað sem SVG. Karakterinn er geymdur sem { type, color, deco, name }.
@@ -168,7 +170,15 @@ export function mascotSVG(m, size = 72, opts = {}) {
   const gr = (k, col, hi, lo) => `<radialGradient id="${id}${k}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${shade(col, hi)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, lo)}"/></radialGradient>`;
   body = body.split(`fill="${c}"`).join(`fill="url(#${id}g)"`).split(`fill="${cL}"`).join(`fill="url(#${id}l)"`);
   const mdefs = `<defs>${gr("g", c, white ? 1 : 1.3, white ? 0.86 : 0.8)}${gr("l", cL, 1.15, 0.88)}<radialGradient id="${id}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2340" stop-opacity=".24"/><stop offset="1" stop-color="#1E2340" stop-opacity="0"/></radialGradient></defs>`;
-  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<defs>${clayF(id + "c", 2.8, 3.6)}</defs><ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}"><g filter="url(#${id}c)">${body}${scarf(neck - 4, d === "scarf" && neck)}${dk}</g></g></svg>`;
+  let inner = `<g filter="url(#${id}c)">${body}${scarf(neck - 4, d === "scarf" && neck)}${dk}</g>`;
+  // Þrívídd: tilbúin mynd ef hún er til, annars gamla teikningin þar til hún er klár
+  if (use3d()) {
+    start3d();
+    const k = "m1" + JSON.stringify([type, c, d, happy ? 1 : 0]), url = got3(k);
+    if (url) inner = `<image class="av3d" x="-5" y="-5" width="110" height="110" href="${url}"/>`;
+    else { ask3o(k, () => mascotObjs(type, c, d, happy), MASCOT_CAM); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}" data-box="-5">${known(k) ? "" : inner}</g>`; }
+  }
+  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<defs>${clayF(id + "c", 2.8, 3.6)}</defs><ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}">${inner}</g></svg>`;
 }
 
 export function randomMascot(seed) {

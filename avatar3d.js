@@ -2,7 +2,7 @@
 import { E, S, C, RC, B, T, ARC, U, SUB, AND, MAT, col, rot } from "./av3d.js";
 import { AV, fixAvatar } from "./avatar.js";
 
-const f = v => (Math.round(v * 10000) / 10000).toFixed(4);
+const f = v => { const s = (Math.round(v * 10000) / 10000).toFixed(4); return v < 0 ? `(${s})` : s; };
 const v3 = a => `vec3(${f(a[0])},${f(a[1])},${f(a[2])})`;
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))));
@@ -149,11 +149,12 @@ export function avatarObjs(a0, opts = {}) {
   // ---------- Hár
   const COVER = { cap: [.6, .47], backcap: [.6, .47], beanie: [.62, .47], santa: [.64, .46], viking: [.6, .47], bandana: [.6, .465], cowboy: [.72, .36], tophat: [.76, .31], chef: [.7, .4], wizard: [.88, .29] };
   const cv = COVER[hatK];
-  const H = hairObjs(a.hair, hatK).map(d => cv ? SUB(.02, d, AND(.02, E([0, cv[0], -.02], [cv[1] + .005, .6, cv[1] - .005]), `(${f(cv[0] + .02)}-p.y)`)) : d);
+  const bigH = ["afro", "curly"].includes(a.hair) ? .2 : 0;
+  const H = hairObjs(cv && a.hair === "afro" ? "curly" : a.hair, hatK).map(d => cv ? SUB(.02, d, AND(.02, E([0, cv[0], -.02], [cv[1] + .005 + bigH, .6 + bigH, cv[1] - .005 + bigH]), `(${f(cv[0] + .02 - bigH * .3)}-p.y)`)) : d);
   H.forEach(d => add(d, `mix(${hcD},${hc},clamp(.5+.6*dot(normalize(p-vec3(0,.45,-.05)),vec3(-.3,.8,.5)),0.,1.))`, MAT.hair, .008));
 
   if (a.hair === "pigtails" && !COVER[hatK]) add(T([.5, .6, -.12], .05, .022, "q", rot(0, 0, -62)), col("#FF6B9A"), MAT.gloss, .004);
-  if (a.hair === "ponytail") add(T([.38, .5, -.2], .05, .02, "p", rot(0, 0, -70)), col("#FF6B9A"), MAT.gloss, .004);
+  if (a.hair === "ponytail" && !COVER[hatK]) add(T([.36, .58, -.31], .07, .022, "p", rot(0, 0, -48)), col("#FF6B9A"), MAT.gloss, .004);
   // ---------- Gleraugu
   glasses(a.glasses, add);
 
@@ -199,7 +200,7 @@ function hairObjs(k, hat) {
     case "wavy": return [cap(.22), `(${SUB(.04, AND(.05, E([0, .3, -.1], [.5, .55, .36]), `(-.12-p.y)`), U(.04, E([0, .2, .35], [.34, .55, .4]), E([0, -.3, .25], [.24, .4, .3])))}+.012*sin(p.y*28.+p.x*4.))`];
     case "bob": return [AND(.03, SUB(.04, E([0, .44, -.03], [.47, .5, .45]), U(.02, E([0, .22, .3], [.35, .32, .38]), E([0, -.1, .25], [.24, .3, .3]))), `(.02-p.y)`)];
     case "long": return [cap(.22), SUB(.05, E([0, .16, -.12], [.48, .66, .32]), U(.04, E([0, .25, .34], [.34, .6, .42]), E([0, -.35, .22], [.22, .5, .3])))];
-    case "ponytail": return [lob(cap(.2), 6, .004), RC([.36, .5, -.22], [.48, .0, -.18], .1, .065), S([.36, .52, -.2], .05)];
+    case "ponytail": return [lob(cap(.2), 6, .004), `(${U(.06, RC([.28, .66, -.32], [.5, .38, -.3], .07, .12), RC([.5, .38, -.3], [.5, -.02, -.24], .12, .045))}+.006*sin(p.y*40.+p.x*20.))`];
     case "pigtails": return [cap(.22), ...[-1, 1].map(s => `(${U(.06, RC([s * .5, .6, -.12], [s * .64, .32, -.12], .06, .115), RC([s * .64, .32, -.12], [s * .6, -.02, -.1], .115, .04))}+.007*sin(p.y*42.+q.x*20.))`)];
     case "braids": return [cap(.22), ...[-1, 1].flatMap(s => [0, 1, 2, 3, 4].map(i => S([s * (.38 + i * .015), .3 - i * .1, -.02], .07 - i * .005)))];
     case "bun": return [cap(.2), S([0, .98, -.08], .15)];
@@ -231,7 +232,8 @@ function glasses(k, add) {
     return;
   }
   add(U(.01, ring, C([0, gy + .02, z + .01], [.07, gy + .02, z], .012, "q"), C([.26, gy + .03, z - .02], [.42, gy + .03, -.06], .014, "q")), fc, MAT.gloss, .004);
-  add(lens, tint ? (k === "sun" ? col("#2A2226") : `mix(${fc},vec3(1),.35)`) : col("#DDEFFF"), tint ? MAT.eye : MAT.eye, .003);
+  // Glær gler sjást ekki (augun sjást í gegn); lituð gler eru teiknuð
+  if (tint) add(lens, k === "sun" ? col("#2A2226") : `mix(${fc},vec3(1),.35)`, MAT.eye, .003);
 }
 
 // ===== HATTAR =====
@@ -255,7 +257,7 @@ function hats(k, add, hair) {
     case "flowers": ["#FF7BB5", "#FFC845", "#7FD1FF", "#FF8A5B", "#B9F18C", "#FF7BB5", "#FFC845"].forEach((c, i) => { const t = (i - 3) * .42; const P = [Math.sin(t) * .43, .78 + Math.cos(t) * .14, Math.cos(t) * .28 - .04]; add(`(${S(P, .065)}+.012*sin(atan(p.y-(${f(P[1])}),p.x-(${f(P[0])}))*5.))`, col(c), MAT.clay, .006); add(S([P[0], P[1], P[2] + .05], .025), col("#FFF2B0"), MAT.clay); }); break;
     case "headphones": add(ARC([0, .6, -.02], .48, .035, 82, "p", "mat3(1,0,0,0,-1,0,0,0,1)"), col("#2B2F3A"), MAT.gloss, .01); [-1, 1].forEach(s2 => { add(C([s2 * .44, .34, -.02], [s2 * .5, .34, -.02], .11), col("#FF6B4A"), MAT.gloss, .02); }); break;
     case "bandana": add(U(.03, AND(.02, E([0, .6, -.02], [.465, .43, .455]), `(.64-p.y+.12*p.z)`), E([.36, .55, -.34], [.1, .12, .06])), `mix(${col("#E8413B")},${col("#FFFFFF")},smoothstep(.012,.006,length(fract(p.xy*14.)-.5)*.07))`, MAT.cloth, .01); break;
-    case "cowboy": add(U(.04, `(${E([0, .7, -.02], [.85, .05, .7])})`, SUB(.04, E([0, .86, -.02], [.36, .3, .34]), E([0, 1.16, -.02], [.08, .12, .3]))), col("#B07A44"), MAT.cloth, .01); add(T([0, .76, -.02], .355, .03), col("#5A3A22"), MAT.cloth, .006); break;
+    case "cowboy": add(U(.04, `(${E([0, .7, -.02], [.85, .05, .7])})`, SUB(.04, E([0, .86, -.02], [.36, .3, .34]), E([0, 1.17, -.02], [.05, .06, .3]))), col("#B07A44"), MAT.cloth, .01); add(T([0, .76, -.02], .355, .03), col("#5A3A22"), MAT.cloth, .006); break;
     case "tophat": add(U(.01, `(${E([0, .76, -.02], [.6, .035, .54])})`, AND(.02, `(length(p.xz-vec2(0,-.02))-.31)`, `(abs(p.y-.96)-.2)`)), col("#2B2F4A"), MAT.cloth, .01); add(AND(.005, `(length(p.xz-vec2(0,-.02))-.338)`, `(abs(p.y-.84)-.04)`), col("#E8413B"), MAT.cloth, .004); break;
   }
 }
@@ -337,17 +339,29 @@ export const AV_CAM = [0, .32, .86];
 // ===== Teikning, geymsla og skipti =====
 // Hver fígúra er teiknuð einu sinni (í skjákortinu), geymd í minni og í skyndiminni símans,
 // og sett inn í staðinn fyrir bráðabirgðamyndina.
-import { renderObjs as _render, can3d as _can } from "./av3d.js";
+import { renderObjsAsync as _render, can3d as _can } from "./av3d.js";
 const VER = "v1";
-const IMG = new Map(), PX = 384;
+const IMG = new Map(), PX = 448;
 export const use3d = () => _can();
 export function key3(a, opts = {}) {
   const x = { ...fixAvatar(a) }; delete x.bg; delete x.bgPattern;
   return VER + JSON.stringify([x, opts.crown ? 1 : 0, opts.mood === "happy" ? 1 : 0]);
 }
 export const got3 = k => IMG.get(k) || null;
+// Listi (í vafranum) yfir myndir sem eru þegar geymdar, svo gamla teikningin blikki ekki við opnun
+const hk = k => { let h = 5381; for (let i = 0; i < k.length; i++) h = (h * 33 + k.charCodeAt(i)) >>> 0; return h.toString(36); };
+let KN = null;
+function knownSet() { if (!KN) { try { KN = new Set(JSON.parse(localStorage.getItem("av3d-known") || "[]")); } catch (e) { KN = new Set(); } } return KN; }
+export function known(k, add) {
+  const s = knownSet(), h = hk(k);
+  if (!add) return s.has(h);
+  if (!s.has(h)) { s.add(h); try { localStorage.setItem("av3d-known", JSON.stringify([...s].slice(-800))); } catch (e) {} }
+  return true;
+}
 const want = new Map(); // lykill -> [avatar, opts]
-export function ask3(k, a, opts) { if (!IMG.has(k) && !want.has(k)) want.set(k, [a, { crown: opts.crown, mood: opts.mood }]); }
+export function ask3(k, a, opts) { if (!IMG.has(k) && !want.has(k)) want.set(k, { objs: () => avatarObjs(a, { crown: opts.crown, mood: opts.mood }), cam: AV_CAM }); }
+// Önnur form (gæludýr, lukkudýr): objs = fall sem skilar formunum, cam = myndavél
+export function ask3o(k, objs, cam) { if (!IMG.has(k) && !want.has(k)) want.set(k, { objs, cam }); }
 let CH = null;
 const cacheP = () => CH || (CH = (typeof caches !== "undefined" ? caches.open("av3d-" + VER) : Promise.reject()).catch(() => null));
 const urlOf = k => "./__av3d/" + encodeURIComponent(k);
@@ -355,7 +369,8 @@ function place(k, url) {
   IMG.set(k, url);
   document.querySelectorAll(`[data-k3="${CSS.escape(k)}"]`).forEach(g => {
     const im = document.createElementNS("http://www.w3.org/2000/svg", "image");
-    im.setAttribute("class", "av3d in"); im.setAttribute("width", "100"); im.setAttribute("height", "100"); im.setAttribute("href", url);
+    const bx = +(g.dataset.box || 0), w = 100 - 2 * bx;
+    im.setAttribute("class", "av3d in" + (g.dataset.c3 ? " " + g.dataset.c3 : "")); im.setAttribute("x", bx); im.setAttribute("y", bx); im.setAttribute("width", w); im.setAttribute("height", w); im.setAttribute("href", url);
     g.replaceWith(im);
   });
 }
@@ -374,14 +389,14 @@ async function pump() {
       want.delete(k);
       const c = await cacheP();
       let url = null;
-      if (c) { const r = await c.match(urlOf(k)); if (r) url = await r.text(); }
+      if (c) { const r = await c.match(urlOf(k)); if (r) { url = await r.text(); known(k, true); } }
       if (!url) {
         await new Promise(r => setTimeout(r, 16));
         try {
-          const cv = _render(avatarObjs(job[0], job[1]), PX, AV_CAM);
+          const cv = await _render(job.objs(), PX, job.cam);
           url = cv.toDataURL("image/webp", .92);
           if (!url.startsWith("data:image/webp")) url = cv.toDataURL("image/png");
-          if (c) c.put(urlOf(k), new Response(url)).catch(() => {});
+          if (c) c.put(urlOf(k), new Response(url)).then(() => known(k, true)).catch(() => {});
         } catch (e) { console.warn("3D", e); url = null; }
       }
       if (url) place(k, url); else document.querySelectorAll(`[data-k3="${CSS.escape(k)}"]`).forEach(g => g.removeAttribute("data-k3"));

@@ -1,3 +1,5 @@
+import { use3d, got3, ask3o, start3d, known } from "./avatar3d.js";
+import { petObjs, PET_CAM } from "./pets3d.js";
 import { clayF } from "./avatar.js";
 // Gæludýr fjölskyldunnar. Fjölskyldan setur inn sín eigin dýr (nafn, dýr, tegund, feldur, litur, mynstur)
 // og má eiga eins mörg og hún vill. Ef ekkert dýr er skráð fær fjölskyldan lukkufígúru í staðinn.
@@ -312,7 +314,18 @@ export function petSVG(p, size = 72) {
   const defs = `<defs>${grad("a", c)}${ugrad("u", c)}${uses2 ? grad("b", c2) + ugrad("v", c2) : ""}<radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2340" stop-opacity=".22"/><stop offset="1" stop-color="#1E2340" stop-opacity="0"/></radialGradient></defs>`;
   // Mjúkar „leir“-brúnir í stað harðra útlína, og þrívíddarbirta yfir allt dýrið
   body = body.replace(new RegExp(`stroke="${cD}"(?! stroke-opacity)`, "g"), `stroke="${cD}" stroke-opacity=".4"`);
-  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath"><g filter="url(#${id}c)">${body}</g></g></svg>`;
+  let inner = `<g filter="url(#${id}c)">${body}</g>`;
+  // Þrívídd: tilbúin mynd ef hún er til, annars gamla teikningin þar til hún er klár
+  if (use3d()) {
+    start3d();
+    const fish = p.kind === "fish";
+    const k = "pet1" + JSON.stringify([p.kind || "dog", B, fl, p.color || "", p.pattern || ""]), url = got3(k);
+    const cam = fish ? [0, -.02, 1.55] : PET_CAM;
+    const bowl = fish ? `<circle cx="50" cy="52" r="40" fill="#E3F3FF" stroke="#B8DDF5" stroke-width="2"/><path d="M14 78 Q50 70 86 78 L86 90 L14 90Z" fill="#CBE8F9" opacity=".8"/><ellipse cx="34" cy="30" rx="10" ry="6" fill="#fff" opacity=".6" transform="rotate(-30 34 30)"/>` : "";
+    if (url) inner = `${bowl}<image class="av3d${fish ? " pswim" : ""}" width="100" height="100" href="${url}"/>`;
+    else { ask3o(k, () => petObjs(p, B, fl), cam); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}"${fish ? ' data-c3="pswim"' : ""}>${known(k) ? "" : inner}</g>`; if (fish) inner = bowl + inner; }
+  }
+  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${inner}</g></svg>`;
 }
 
 // Hvað segir gæludýrið (eða lukkufígúran)? Alltaf jákvætt.
