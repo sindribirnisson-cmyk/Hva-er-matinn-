@@ -18,7 +18,7 @@ export async function createStore() {
 
 /* =================== Prufuhamur =================== */
 function localStore() {
-  const KEY = "km-local-v1";
+  const KEY = "km-local-v1", BK = "km-local-backup";
   const listeners = new Set();
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
   let mem = read();
@@ -62,6 +62,11 @@ function localStore() {
     },
     async joinHousehold() { throw new Error("Í prufuham er ekki hægt að ganga í heimili. Tengdu Supabase fyrst."); },
     leave() { try { localStorage.removeItem(KEY); } catch (e) {} mem = null; },
+    // Prufukeyrsla á nýskráningu: núverandi heimili er geymt til hliðar og má sækja aftur.
+    snapshot() { try { if (mem && mem.household) localStorage.setItem(BK, JSON.stringify(mem)); } catch (e) {} },
+    hasBackup() { try { return !!localStorage.getItem(BK); } catch (e) { return false; } },
+    restore() { try { const b = localStorage.getItem(BK); if (b) { localStorage.setItem(KEY, b); localStorage.removeItem(BK); } } catch (e) {} mem = read(); save(); },
+    dropBackup() { try { localStorage.removeItem(BK); } catch (e) {} },
     async upsertEntry(e) { mem.entries[e.member_id + "_" + e.date] = { ...e, updated_at: e.updated_at || new Date().toISOString() }; save(); },
     // Saga fyrir fjölskyldutölur: allt frá og með dagsetningunni "from" til dagsins í dag.
     async loadHistory(from, today) {
