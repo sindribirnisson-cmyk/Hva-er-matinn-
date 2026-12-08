@@ -230,12 +230,12 @@ async function reload() {
   computeDates();
   try {
     const data = await store.load(DATES, TODAY);
-    if (!data) { D = null; UI.view = "welcome"; render(); return; }
+    if (!data) { D = null; if (UI.view !== "onb") startOnb(); render(); return; }
     D = data;
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "week", "avatar", "stats", "recap", "pet"].includes(UI.view)) {
+    if (!["main", "table", "wish", "week", "avatar", "stats", "recap", "pet", "onb"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -294,17 +294,17 @@ function render() {
   const a = document.activeElement, fk = a && a.dataset ? a.dataset.k : null;
   let ss = null, se = null; try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {}
   const scroll = document.querySelector(".wscroll")?.scrollTop;
-  const newView = render.lastView !== UI.view;
+  const viewKey = UI.view + (UI.view === "onb" ? ":" + UI.onb.step : "");
+  const newView = render.lastView !== viewKey;
   if (newView) { // nýr skjár byrjar efst
-    render.lastView = UI.view;
+    render.lastView = viewKey;
     try { window.scrollTo(0, 0); const sc = document.querySelector(".screen"); if (sc) sc.scrollTop = 0; } catch (e) {}
   }
 
   app.innerHTML =
     UI.view === "loading" ? `<p class="loading">Hleð…</p>` :
     UI.view === "error"   ? `<div class="card"><h2>Úps</h2><p class="lede">Náði ekki sambandi við gagnagrunninn.</p><p class="err">${esc(UI.err)}</p><button class="btn" data-act="retry">Reyna aftur</button></div>` :
-    UI.view === "welcome" ? welcomeHTML() :
-    UI.view === "setup"   ? setupHTML() :
+    UI.view === "onb"     ? onbHTML() :
     UI.view === "table"   ? tableEditorHTML() :
     UI.view === "wish"    ? wishScreenHTML() :
     UI.view === "week"    ? weekHTML() :
@@ -346,61 +346,223 @@ const WELCOME_FAM = [
   ["Óli",   { skin: 6, hair: "curly", hairColor: 0, mouth: "gap", hat: "cap", outfit: "jersey", shirt: 1, bg: 1 }],
   ["Amma",  { skin: 0, hair: "bun", hairColor: 9, glasses: "square", mouth: "smile", outfit: "lopi", shirt: 9, bg: 3 }]
 ].map(([name, av], i) => ({ id: "w" + i, name, kind: "person", avatar: fixAvatar(av) }));
-function welcomeHTML() {
-  const demo = store.mode === "local";
-  return `<section class="hello">
-    <div class="hello-art" aria-hidden="true">${tableSVG(null, WELCOME_FAM)}<span class="hello-masc">${mascotSVG({ type: "pot" }, 64, { anim: true, happy: true })}</span></div>
-    <h1>Hver er í mat <span>í kvöld?</span></h1>
-    <p class="lede">Allir skrá sig með einu pikki, mamma sér hversu marga diska á að leggja á borð, og óskalistinn hjálpar við að ákveða hvað er í matinn.</p>
-  </section>
-  ${demo ? `<div class="banner"><b>Prufuhamur.</b> Gögnin vistast bara í þessum vafra þar til Supabase er tengt.</div>` : ""}
-  <div class="card">
-    <h2>Nýtt heimili</h2>
-    <p class="lede">Settu inn fólkið við borðið og sætaröðina.</p>
-    <button class="btn" data-act="startsetup">Stofna heimili</button>
-    ${demo ? `<button class="btn ghost" data-act="demo" style="margin-left:6px">Prófa með sýnifjölskyldu</button>` : ""}
-  </div>
-  <div class="card">
-    <h2>Ganga í heimili</h2>
-    <p class="lede">Fékkstu kóða frá einhverjum í fjölskyldunni?</p>
-    <div class="wadd"><input class="inp" data-k="join" value="${esc(UI.join)}" placeholder="t.d. A7K2Q9" autocapitalize="characters" maxlength="8" aria-label="Boðskóði" ${demo ? "disabled" : ""}>
-    <button class="btn" data-act="join" ${demo ? "disabled" : ""}>Ganga í</button></div>
-    ${UI.err ? `<p class="err">${esc(UI.err)}</p>` : ""}
+/* ----- Nýskráning (fyrsta upplifun) ----- */
+// Skref fyrir skref: stofna heimili eða ganga í heimili. Ekkert vistast fyrr en ýtt er á "Stofna heimilið".
+// Í prufuham má keyra þetta aftur og aftur úr Stillingum: núverandi fjölskylda er þá geymd til hliðar.
+const ONB_CREATE = ["hello", "home", "me", "fig", "family", "table", "buddy", "done"];
+const ONB_JOIN = ["hello", "code", "whoami", "fig", "done"];
+const HOME_IDEAS = ["Fjölskyldan", "Heima", "Hreiðrið", "Kotið", "Matarklúbburinn"];
+const ME_IDEAS = ["Mamma", "Pabbi", "Amma", "Afi"];
+const testRun = () => !!(store && store.hasBackup && store.hasBackup());
+function newOnb() { return { step: "hello", mode: "create", figs: [], code: "", pet: false, keepAsk: false }; }
+function newSetup() {
+  const me = { id: uid(), name: "", kind: "person", guardians: [], is_admin: true, avatar: null };
+  return { name: "", members: [me], shape: "round", wood: "oak", mascot: randomMascot() };
+}
+function startOnb() { UI.onb = newOnb(); UI.setup = newSetup(); UI.err = ""; UI.view = "onb"; }
+const onbSteps = () => UI.onb.mode === "join" ? ONB_JOIN : ONB_CREATE;
+const meSetup = () => UI.setup.members[0];
+// Sex fígúrur til að velja úr. Sú valda er alltaf fremst.
+function rollFigs(keep) {
+  const f = Array.from({ length: keep ? 5 : 6 }, () => randomAvatar());
+  UI.onb.figs = keep ? [keep, ...f] : f;
+}
+// Mascot talar: lítil talbóla efst í hverju skrefi
+function onbSay(txt, happy) {
+  return `<div class="onb-say">${mascotSVG({ type: "pot" }, 64, { anim: true, happy })}<p class="bubble">${txt}</p></div>`;
+}
+function onbTop() {
+  const st = onbSteps(), i = st.indexOf(UI.onb.step), n = st.length - 2; // hvorki "hello" né "done" telja
+  const back = i > 0 && UI.onb.step !== "done";
+  return `<div class="onb-top">
+    ${back ? `<button class="iconbtn" data-act="onbback" aria-label="Til baka">${ICON.back}</button>` : `<span></span>`}
+    ${i > 0 && i <= n ? `<div class="onb-dots" aria-label="Skref ${i} af ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div>` : `<span></span>`}
+    ${testRun() ? `<button class="onb-test" data-act="onbrestore">🧪 Hætta prufu</button>` : `<span></span>`}
   </div>`;
 }
+function onbNext(label = "Áfram", ok = true, act = "onbnext") {
+  return `${UI.err ? `<p class="err" style="text-align:center">${esc(UI.err)}</p>` : ""}
+  <div class="onb-next"><button class="btn big" data-act="${act}" ${ok && !UI.busy ? "" : "disabled"}>${label} ${ICON.go}</button></div>`;
+}
+function onbHTML() {
+  const O = UI.onb, S = UI.setup, me = meSetup(), demo = store.mode === "local";
+  const step = O.step;
+  let body = "";
+  if (step === "hello") return `${onbTop()}<section class="hello onb-hello">
+      <div class="hello-art" aria-hidden="true">${tableSVG(null, WELCOME_FAM)}<span class="hello-masc">${mascotSVG({ type: "pot" }, 64, { anim: true, happy: true })}</span></div>
+      <h1>Hver er í mat <span>í kvöld?</span></h1>
+      <p class="lede">Allir skrá sig með einu pikki, og sá sem eldar sér strax hversu marga diska á að leggja á borð.</p>
+    </section>
+    <div class="onb-choice">
+      <button class="onb-card" data-act="onbcreate"><span class="emo">🏡</span><b>Stofna nýtt heimili</b><small>Tekur um eina mínútu</small></button>
+      <button class="onb-card" data-act="onbjoin"><span class="emo">💌</span><b>Ég fékk boð</b><small>Ganga í heimili með kóða</small></button>
+    </div>
+    ${demo ? `<p class="lede small" style="text-align:center"><button type="button" class="linkbtn" data-act="demo">Eða skoða sýnifjölskyldu fyrst</button></p>` : ""}`;
 
-/* ----- Uppsetning heimilis ----- */
-function newSetup() { return { name: "", members: [{ id: uid(), name: "", kind: "person", guardians: [], is_admin: true }] }; }
-function setupHTML() {
-  const S = UI.setup, adults = S.members.filter(m => m.kind !== "child" && m.name.trim());
-  const preview = S.members.filter(m => m.name.trim()).map((m, i) => ({ ...m, initials: initialsOf(m.name), seat: i }));
-  return `<div class="top"><div class="brand"><img src="icons/icon-192.png" alt=""><b>Nýtt heimili</b></div>
-    <button class="iconbtn" data-act="cancelsetup" aria-label="Hætta við">✕</button></div>
-  <div class="card">
-    <div class="field"><label for="hname">Nafn heimilisins</label><input id="hname" class="inp" data-k="hname" value="${esc(S.name)}" placeholder="t.d. Fjölskyldan á Hlíðarvegi"></div>
-  </div>
-  <div class="card">
-    <h2>Fólkið við borðið</h2>
-    <p class="lede">Raðaðu í sætaröð, byrjaðu efst við borðið og farðu réttsælis. Börn í barnastól sitja á milli forráðamanna sinna. Einn er stjórnandi: hann sér og breytir öllum og ákveður matinn. Hinir sjá bara sig. Lögun borðsins og nákvæma sætaskipan velurðu seinna í stillingum.</p>
-    ${preview.length ? `<div class="setup-prev">${tableSVG(null, preview)}</div>` : ""}
-    ${S.members.map((m, i) => `<div class="mrow">
-      <span class="num fig-num">${avatarSVG(figOf(m), 36)}<b>${i + 1}</b></span>
-      <input class="inp" data-k="mname:${m.id}" value="${esc(m.name)}" placeholder="Nafn" aria-label="Nafn ${i + 1}">
-      <div class="ctl">
-        <button type="button" data-act="mup" data-id="${m.id}" aria-label="Færa upp" ${i === 0 ? "disabled" : ""}>↑</button>
-        <button type="button" data-act="mdel" data-id="${m.id}" aria-label="Fjarlægja">✕</button>
+  if (step === "home") body = onbSay("Hæ! Ég er Potti 👋 Hvað á heimilið ykkar að heita?") + `
+    <div class="card onb-card-in">
+      <input class="inp big" data-k="hname" value="${esc(S.name)}" placeholder="t.d. Fjölskyldan" maxlength="40" aria-label="Nafn heimilisins" autocomplete="off">
+      <div class="chips onb-sugg">${HOME_IDEAS.map(n => `<button type="button" class="chip" data-act="onbfill" data-k2="hname" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <p class="onb-note">🔒 Gælunafn dugar. Ekki setja heimilisfang.</p>
+    </div>` + onbNext("Áfram", !!S.name.trim());
+
+  if (step === "me") body = onbSay(`Frábært! Og hvað kallar fjölskyldan <b>þig</b>?`) + `
+    <div class="card onb-card-in">
+      <input class="inp big" data-k="mename" value="${esc(me.name)}" placeholder="Fornafn eða gælunafn" maxlength="24" aria-label="Nafnið þitt" autocomplete="off">
+      <div class="chips onb-sugg">${ME_IDEAS.map(n => `<button type="button" class="chip" data-act="onbfill" data-k2="mename" data-v="${n}">${n}</button>`).join("")}</div>
+      <div class="onb-admin"><span class="star">★</span><p><b>Þú verður stjórnandi.</b> Þú sérð alla og ákveður matinn. Hinir sjá bara sig. Þú getur afhent hlutverkið seinna í Stillingum.</p></div>
+    </div>` + onbNext("Áfram", !!me.name.trim());
+
+  if (step === "whoami") {
+    const ppl = D ? persons() : [];
+    body = onbSay("Velkomin í hópinn! 🎉 Hver af þessum ert þú?") + `
+    <div class="onb-who">${ppl.map(p => `<button type="button" class="onb-person" data-act="onbwho" data-id="${p.id}" aria-pressed="${UI.me === p.id}">
+      <span class="av fig">${avatarSVG(figOf(p), 72)}</span><b>${esc(p.name)}</b></button>`).join("")}</div>` + onbNext("Þetta er ég", !!UI.me);
+  }
+
+  if (step === "fig") {
+    const cur = me.avatar;
+    body = onbSay(`Veldu fígúru${me.name ? ", " + esc(me.name) : ""}. Hún situr við borðið fyrir þig.`) + `
+    <div class="card onb-card-in onb-fig">
+      <div class="onb-figbig">${cur ? avatarSVG(cur, 150, { anim: true, mood: "happy" }) : `<span class="q">?</span>`}</div>
+      <div class="onb-figs" role="radiogroup" aria-label="Fígúrur">${O.figs.map((a, i) => `<button type="button" class="onb-figopt" role="radio" data-act="onbfig" data-i="${i}" aria-checked="${cur === a}">${avatarSVG(a, 72)}</button>`).join("")}</div>
+      <button type="button" class="btn ghost sm" data-act="onbroll">🎲 Sýndu mér fleiri</button>
+      <p class="onb-note">Hár, föt, gleraugu og fleira geturðu fínstillt seinna.</p>
+    </div>` + onbNext(O.mode === "join" ? "Klára" : "Áfram", !!cur);
+  }
+
+  if (step === "family") {
+    const adults = S.members.filter(m => m.kind !== "child" && m.name.trim());
+    const others = S.members.slice(1);
+    const preview = S.members.filter(m => m.name.trim()).map((m, i) => ({ ...m, initials: initialsOf(m.name), seat: i }));
+    body = onbSay("Hverjir borða með þér? Settu inn alla sem sitja við borðið.") + `
+    <div class="card onb-card-in">
+      ${preview.length ? `<div class="setup-prev">${tableSVG(null, preview, false, { shape: S.shape, wood: S.wood })}</div>` : ""}
+      <div class="mrow onb-merow"><span class="num fig-num">${avatarSVG(figOf(me), 36)}</span><b>${esc(me.name)} <small>(þú) ★</small></b></div>
+      ${others.map((m, i) => `<div class="mrow">
+        <span class="num fig-num">${avatarSVG(figOf(m), 36)}</span>
+        <input class="inp" data-k="mname:${m.id}" value="${esc(m.name)}" placeholder="${m.kind === "child" ? "Nafn barnsins" : "Nafn"}" maxlength="24" aria-label="Nafn ${i + 2}">
+        <div class="ctl"><button type="button" data-act="mdel" data-id="${m.id}" aria-label="Fjarlægja">✕</button></div>
+        <div class="opts">
+          <button type="button" class="chip" data-act="mkind" data-id="${m.id}" data-v="person" aria-pressed="${m.kind !== "child"}">Svarar sjálf/ur</button>
+          <button type="button" class="chip" data-act="mkind" data-id="${m.id}" data-v="child" aria-pressed="${m.kind === "child"}">👶 Barnastóll</button>
+          ${m.kind === "child" ? `<span>Situr hjá:</span>${adults.map(g =>
+            `<button type="button" class="chip" data-act="mguard" data-id="${m.id}" data-g="${g.id}" aria-pressed="${m.guardians.includes(g.id)}">${esc(g.name)}</button>`).join("")}` : ""}
+        </div>
+      </div>`).join("")}
+      <div class="chips onb-add">
+        <button type="button" class="chip" data-act="madd">＋ Bæta við manneskju</button>
+        <button type="button" class="chip" data-act="madd" data-v="child">＋ Barn í barnastól</button>
       </div>
-      <div class="opts">
-        <button type="button" class="chip" data-act="mkid" data-id="${m.id}" aria-pressed="${m.kind === "child"}">Barnastóll</button>
-        ${m.kind !== "child" ? `<button type="button" class="chip" data-act="madmin" data-id="${m.id}" aria-pressed="${!!m.is_admin}">Stjórnandi</button>` : ""}
-        ${m.kind === "child" ? `<span>Situr hjá:</span>${adults.filter(x => x.id !== m.id).map(g =>
-          `<button type="button" class="chip" data-act="mguard" data-id="${m.id}" data-g="${g.id}" aria-pressed="${m.guardians.includes(g.id)}">${esc(g.name)}</button>`).join("")}` : ""}
-      </div>
-    </div>`).join("")}
-    <button class="btn ghost" data-act="madd" style="margin-top:10px">+ Bæta við</button>
-  </div>
-  ${UI.err ? `<p class="err">${esc(UI.err)}</p>` : ""}
-  <button class="btn" data-act="savesetup" ${UI.busy ? "disabled" : ""}>Stofna heimilið</button>`;
+      <p class="onb-note">🔒 Bara fornöfn eða gælunöfn. Við spyrjum aldrei um aldur, afmælisdag eða netfang barna.</p>
+    </div>` + onbNext(others.some(m => m.name.trim()) ? "Áfram" : "Bara ég í bili", true);
+  }
+
+  if (step === "table") {
+    const preview = S.members.filter(m => m.name.trim()).map((m, i) => ({ ...m, initials: initialsOf(m.name), seat: i }));
+    body = onbSay("Hvernig er borðið heima hjá ykkur?") + `
+    <div class="card onb-card-in">
+      <div class="onb-table">${tableSVG(null, preview, false, { shape: S.shape, wood: S.wood })}</div>
+      <div class="chips onb-shapes" role="radiogroup" aria-label="Lögun">${Object.entries(SHAPES).map(([k, v]) => `<button type="button" class="chip shp" role="radio" data-act="onbshape" data-v="${k}" aria-checked="${S.shape === k}" aria-pressed="${S.shape === k}">${shapeIcon(k)}<span>${v.label}</span></button>`).join("")}</div>
+      <div class="chips" role="radiogroup" aria-label="Litur">${Object.entries(WOODS).map(([k, v]) => `<button type="button" class="chip woodchip" role="radio" data-act="onbwood" data-v="${k}" aria-checked="${S.wood === k}" aria-pressed="${S.wood === k}"><i style="background:${v.top};border-color:${v.rim}"></i>${v.label}</button>`).join("")}</div>
+      <p class="onb-note">Þú getur dregið fólk í rétt sæti seinna í Stillingum.</p>
+    </div>` + onbNext();
+  }
+
+  if (step === "buddy") {
+    const M = S.mascot;
+    body = onbSay("Síðasta spurningin! Eigið þið gæludýr? Það fær líka sæti á forsíðunni.") + `
+    <div class="onb-choice two">
+      <button class="onb-card" data-act="onbpet" data-v="1" aria-pressed="${O.pet}"><span class="emo">🐾</span><b>Já, við eigum dýr</b><small>Þú býrð það til á eftir</small></button>
+      <button class="onb-card" data-act="onbpet" data-v="0" aria-pressed="${!O.pet}"><span class="emo">✨</span><b>Nei, gefið okkur krútt</b><small>Veldu karakter hér fyrir neðan</small></button>
+    </div>
+    ${O.pet ? "" : `<div class="card onb-card-in">
+      <div class="onb-masc">${mascotSVG(M, 120, { happy: true })}<b>${esc(M.name)}</b></div>
+      <div class="avopts">${Object.entries(MASCOTS).map(([k, v]) => `<button type="button" class="avopt" role="radio" aria-checked="${M.type === k}" data-act="onbmasc" data-v="${k}">${mascotSVG({ type: k, color: v.color, deco: "none" }, 56, { anim: false })}<span>${v.label}</span></button>`).join("")}</div>
+    </div>`}` + onbNext(UI.busy ? "Augnablik…" : "Stofna heimilið ✨", true, "onbcreatehh");
+  }
+
+  if (step === "code") body = onbSay("Sláðu inn boðskóðann sem þú fékkst frá fjölskyldunni.") + `
+    <div class="card onb-card-in">
+      <input class="inp big code-inp" data-k="join" value="${esc(UI.join)}" placeholder="A7K2Q9" autocapitalize="characters" maxlength="8" aria-label="Boðskóði" autocomplete="off">
+      ${demo ? `<p class="onb-note">🧪 Í prufuham virkar enginn alvöru kóði. Sláðu inn hvað sem er, eða <button type="button" class="linkbtn" data-act="onbfill" data-k2="join" data-v="PRUFA1" style="padding:0">notaðu sýnikóða</button>. Þá gengur þú í sýnifjölskylduna.</p>` : ""}
+    </div>` + onbNext(UI.busy ? "Augnablik…" : "Ganga í heimilið", !!UI.join.trim(), "onbjoingo");
+
+  if (step === "done") {
+    const join = O.mode === "join", name = D ? D.household.name : S.name;
+    body = `<section class="onb-done">
+      <div class="onb-table">${D ? tableSVG(null, D.members, false, { shape: tableShape(), wood: tableWood() }) : ""}</div>
+      <h1>${join ? "Velkomin!" : "Tilbúið!"} <span>🎉</span></h1>
+      <p class="lede">${join ? `Nú ertu komin/n við borðið hjá <b>${esc(name)}</b>. Pikkaðu á Kem eða Ekki í mat á hverjum degi.` : `<b>${esc(name)}</b> er komið í gang. Næsta skref er að fá hina til að vera með.`}</p>
+    </section>
+    ${join ? "" : `<div class="card onb-card-in">
+      <h2>💌 Bjóða fjölskyldunni</h2>
+      ${demo ? `<p class="lede">Hér kemur boðskóðinn ykkar sem þú sendir í hópspjallið. Hann virkar þegar appið er tengt netinu (ekki í prufuham).</p>
+        <div class="code faded">${esc(D ? D.household.invite_code : "")}</div>`
+      : `<p class="lede">Sendu kóðann í hópspjallið. Fólk opnar appið, velur „Ég fékk boð“ og slær hann inn.</p>
+        <div class="code">${esc(D ? D.household.invite_code : "")}</div><button class="btn ghost" data-act="copycode">Afrita boð</button>`}
+    </div>`}
+    <div class="onb-next col">
+      <button class="btn big" data-act="onbfinish">Byrja! ${ICON.go}</button>
+      ${O.pet ? `<button class="btn ghost" data-act="onbfinish" data-then="pet">🐾 Búa til gæludýrið okkar</button>` : ""}
+      <button class="btn ghost" data-act="onbfinish" data-then="avatar">✨ Fínstilla fígúruna mína</button>
+    </div>`;
+  }
+  return onbTop() + `<div class="onb">${body}</div>`;
+}
+
+const focusInp = () => setTimeout(() => app.querySelector(".onb .inp.big")?.focus(), 30);
+function onbGo(step) { UI.err = ""; UI.onb.step = step; render(); if (step === "done") { lastPress = null; celebrate("cook"); } }
+async function onbNextStep() {
+  const O = UI.onb, S = UI.setup, me = meSetup();
+  switch (O.step) {
+    case "home": if (!S.name.trim()) return; onbGo("me"); focusInp(); return;
+    case "me": if (!me.name.trim()) return; if (!O.figs.length) rollFigs(me.avatar); onbGo("fig"); return;
+    case "whoami": if (!UI.me) return; rollFigs(me.avatar); onbGo("fig"); return;
+    case "fig":
+      if (!me.avatar) return;
+      if (O.mode === "join") {
+        const av = { ...me.avatar }, mid = UI.me;
+        try { await store.setAvatar(mid, av); const m = memberById(mid); if (m) m.avatar = av; } catch (e) { console.error(e); }
+        onbGo("done"); return;
+      }
+      onbGo("family"); return;
+    case "family": onbGo("table"); return;
+    case "table": onbGo("buddy"); return;
+  }
+}
+async function onbCreate() {
+  const S = UI.setup, me = meSetup();
+  const ms = S.members.filter(m => m.name.trim());
+  const adults = ms.filter(m => m.kind !== "child").map(m => m.id);
+  ms.forEach(m => { if (m.kind === "child") { m.guardians = m.guardians.filter(g => adults.includes(g)); if (!m.guardians.length) m.guardians = [me.id]; } });
+  // Sætaröð: fullorðnir dreifast jafnt um borðið, ég efst
+  const ev = evenPositions(adults.length, S.shape);
+  UI.busy = true; UI.err = ""; render();
+  try {
+    await store.createHousehold(S.name.trim(), ms.map((m, i) => ({ id: m.id, name: m.name.trim(), initials: initialsOf(m.name), seat: i, kind: m.kind, guardians: m.guardians, is_admin: m.id === me.id })));
+    if (me.avatar) await store.setAvatar(me.id, { ...me.avatar });
+    await store.saveTable(S.shape, S.wood, adults.map((id, i) => ({ id, seat: i, seat_pos: Math.round(ev[i] * 10000) / 10000 })));
+    if (!UI.onb.pet) { const M = S.mascot; await store.setMascot({ type: M.type, color: M.color, deco: M.deco || "none", name: M.name || "Lúlli" }); }
+    ls.set("km-me-" + store.householdId(), me.id);
+    UI.busy = false; await reload(); onbGo("done");
+  } catch (e) { console.error(e); UI.busy = false; UI.err = e.message || "Tókst ekki að stofna heimilið."; render(); }
+}
+async function onbJoin() {
+  const code = UI.join.trim(); if (!code) return;
+  UI.busy = true; UI.err = ""; render();
+  try {
+    // Í prufuham er enginn netþjónn: þá gengurðu í sýnifjölskylduna svo hægt sé að prófa ferlið.
+    if (store.mode === "local") await seedDemo(); else { await store.joinHousehold(code); await reload(); }
+    UI.busy = false; UI.join = ""; UI.me = ""; onbGo("whoami");
+  } catch (e) { UI.busy = false; UI.err = e.message || "Kóðinn fannst ekki."; render(); }
+}
+// Borði á forsíðunni á meðan prufuheimili úr nýskráningunni er í notkun
+function testBanner() {
+  if (!testRun()) return "";
+  return `<div class="banner fake">🧪 <b>Þetta er prufuheimili úr nýskráningunni.</b> Fjölskyldan þín er geymd á meðan.
+    <div class="chips" style="margin-top:8px"><button type="button" class="chip on" data-act="onbrestore">🏡 Fara aftur í fjölskylduna mína</button>
+    <button type="button" class="chip" data-act="onbkeep">${UI.onbKeepAsk ? "Ýttu aftur: gamla fjölskyldan hverfur" : "Halda þessu heimili"}</button></div></div>`;
 }
 
 /* ----- Aðalskjár ----- */
@@ -462,7 +624,7 @@ function headerHTML(title, sub) {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
       </button>
     </div>
-  </header>`;
+  </header>` + testBanner();
 }
 
 // Stóru takkarnir þrír: Í mat / Seint / Ekki
@@ -1069,6 +1231,9 @@ function settingsHTML() {
     ${isAdminMe() ? `<h2 style="margin-top:22px">Stjórnandi</h2>
     <p class="lede">Stjórnandinn sér alla og ákveður matinn. Hver á að vera stjórnandi?</p>
     <div class="chips">${persons().map(p => `<button type="button" class="chip" data-act="setadmin" data-id="${p.id}" aria-pressed="${p.id === adminId()}">${esc(p.name)}</button>`).join("")}</div>` : ""}
+    ${store.mode === "local" ? `<h2 style="margin-top:22px">Nýskráning</h2>
+    <p class="lede">Prófaðu hvernig er að byrja í appinu, eins og ný fjölskylda. Fjölskyldan ykkar er geymd á meðan og þú kemst aftur í hana með einu pikki.</p>
+    ${testRun() ? `<button class="btn ghost" data-act="onbrestore">🏡 Fara aftur í fjölskylduna mína</button>` : `<button class="btn ghost" data-act="onbtest">🔁 Prófa nýskráningu aftur</button>`}` : ""}
     <h2 style="margin-top:22px">Á þessu tæki</h2>
     <p class="lede">Ef þú ferð út af heimilinu þarftu boðskóðann til að komast aftur inn.</p>
     <button class="btn ghost" data-act="leave">${UI.leaveAsk ? "Ýttu aftur til að staðfesta" : "Fara út af heimilinu"}</button>
@@ -1257,11 +1422,11 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
 }
 const vb = b => { const p = 8; return `${b[0] - p} ${b[1] - p} ${b[2] - b[0] + 2 * p} ${b[3] - b[1] + 2 * p}`; };
 
-function tableSVG(k, previewMembers, canNudge) {
+function tableSVG(k, previewMembers, canNudge, pv = {}) {
   const preview = !!previewMembers;
   const ppl = preview ? previewMembers.filter(m => m.kind !== "child") : persons();
   const kidList = preview ? previewMembers.filter(m => m.kind === "child") : kids();
-  const shape = preview ? "round" : tableShape(), wood = preview ? "oak" : tableWood();
+  const shape = preview ? shapeOf(pv.shape) : tableShape(), wood = preview ? woodOf(pv.wood) : tableWood();
   const pos = seatPositions(ppl, shape);
   const status = id => preview ? "in" : eff(id, k).s;
   const fresh = preview || prevSeats.day !== k;
@@ -1552,39 +1717,51 @@ app.addEventListener("click", async ev => {
 
   switch (act) {
     case "retry": UI.view = "loading"; render(); reload(); return;
-    case "demo": await seedDemo(); return;
-    case "startsetup": UI.setup = newSetup(); UI.err = ""; UI.view = "setup"; render(); return;
-    case "cancelsetup": UI.view = "welcome"; UI.err = ""; render(); return;
-    case "join": {
-      const code = UI.join.trim(); if (!code) return;
-      UI.err = ""; try { await store.joinHousehold(code); UI.join = ""; await reload(); }
-      catch (e) { UI.err = e.message || "Kóðinn fannst ekki."; render(); }
+    case "demo": UI.view = "loading"; render(); await seedDemo(); return;
+    // ----- Nýskráning -----
+    case "onbcreate": UI.onb.mode = "create"; UI.onb.step = "home"; UI.err = ""; render(); focusInp(); return;
+    case "onbjoin": UI.onb.mode = "join"; UI.onb.step = "code"; UI.err = ""; render(); focusInp(); return;
+    case "onbback": { const st = onbSteps(), i = st.indexOf(UI.onb.step); UI.err = ""; UI.onb.step = st[Math.max(0, i - 1)]; render(); return; }
+    case "onbnext": onbNextStep(); return;
+    case "onbfill": {
+      const v = b.dataset.v, k2 = b.dataset.k2;
+      if (k2 === "hname") UI.setup.name = v; else if (k2 === "mename") meSetup().name = v; else if (k2 === "join") UI.join = v;
+      render(); return;
+    }
+    case "onbfig": meSetup().avatar = UI.onb.figs[+b.dataset.i]; render(); blip("in"); return;
+    case "onbroll": rollFigs(meSetup().avatar); render(); return;
+    case "onbshape": UI.setup.shape = b.dataset.v; render(); return;
+    case "onbwood": UI.setup.wood = b.dataset.v; render(); return;
+    case "onbpet": UI.onb.pet = b.dataset.v === "1"; render(); return;
+    case "onbmasc": { const t = b.dataset.v; UI.setup.mascot = { ...UI.setup.mascot, type: t, color: MASCOTS[t].color }; render(); blip("in"); return; }
+    case "onbwho": { const m = memberById(id); UI.me = id; ls.set("km-me-" + D.household.id, id); meSetup().name = m.name; meSetup().avatar = m.avatar || null; render(); return; }
+    case "onbcreatehh": onbCreate(); return;
+    case "onbjoingo": onbJoin(); return;
+    case "onbfinish": {
+      const then = b.dataset.then; UI.onb = null; UI.setup = null; UI.view = "loading"; await reload();
+      if (then === "avatar" && UI.me) { const m = memberById(UI.me); UI.av = fixAvatar(m.avatar || randomAvatar()); UI.avTab = "hair"; UI.view = "avatar"; render(); }
+      if (then === "pet") { UI.pet = { id: uid(), household_id: D.household.id, name: "", kind: "dog", color: PET_COLORS[2], pattern: "none", archived: false }; UI.petStep = "kind"; UI.petDelAsk = false; UI.view = "pet"; render(); }
       return;
     }
-    case "madd": UI.setup.members.push({ id: uid(), name: "", kind: "person", guardians: [] }); render();
+    case "onbtest":
+      store.snapshot(); if (unsub) unsub(); unsub = null; store.leave(); D = null; UI.settings = false; startOnb(); render(); return;
+    case "onbrestore":
+      store.restore(); UI.onb = null; UI.setup = null; UI.onbKeepAsk = false; UI.settings = false; UI.view = "loading"; render(); await reload(); toast("Komin aftur í fjölskylduna þína 🏡"); return;
+    case "onbkeep":
+      if (!UI.onbKeepAsk) { UI.onbKeepAsk = true; render(); return; }
+      UI.onbKeepAsk = false; store.dropBackup(); render(); toast("Nýja heimilið er nú þitt heimili"); return;
+    case "madd": {
+      const child = b.dataset.v === "child";
+      UI.setup.members.push({ id: uid(), name: "", kind: child ? "child" : "person", guardians: child ? [meSetup().id] : [] }); render();
       setTimeout(() => app.querySelector(`[data-k="mname:${UI.setup.members.at(-1).id}"]`)?.focus(), 0); return;
+    }
     case "mdel": UI.setup.members = UI.setup.members.filter(m => m.id !== id);
       UI.setup.members.forEach(m => m.guardians = m.guardians.filter(g => g !== id));
-      if (!UI.setup.members.length) UI.setup.members.push({ id: uid(), name: "", kind: "person", guardians: [] });
       render(); return;
-    case "mup": { const a = UI.setup.members, i = a.findIndex(m => m.id === id); if (i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]]; render(); return; }
-    case "madmin": UI.setup.members.forEach(m => m.is_admin = m.id === id); render(); return;
-    case "mkid": { const m = UI.setup.members.find(x => x.id === id); m.kind = m.kind === "child" ? "person" : "child"; m.guardians = []; render(); return; }
+    case "mkind": { const m = UI.setup.members.find(x => x.id === id); m.kind = b.dataset.v; m.guardians = m.kind === "child" ? [meSetup().id] : [];
+      UI.setup.members.forEach(x => { if (x.kind === "child") x.guardians = x.guardians.filter(g => g !== id || m.kind !== "child"); }); render(); return; }
     case "mguard": { const m = UI.setup.members.find(x => x.id === id), g = b.dataset.g;
       m.guardians = m.guardians.includes(g) ? m.guardians.filter(x => x !== g) : [...m.guardians, g]; render(); return; }
-    case "savesetup": {
-      const S = UI.setup, ms = S.members.filter(m => m.name.trim());
-      if (!S.name.trim()) { UI.err = "Gefðu heimilinu nafn."; render(); return; }
-      if (!ms.filter(m => m.kind !== "child").length) { UI.err = "Settu inn a.m.k. eina manneskju."; render(); return; }
-      if (ms.some(m => m.kind === "child" && !m.guardians.length)) { UI.err = "Veldu hjá hverjum barnið situr."; render(); return; }
-      UI.busy = true; UI.err = ""; render();
-      try {
-        await store.createHousehold(S.name.trim(), ms.map((m, i) => ({ id: m.id, name: m.name.trim(), initials: initialsOf(m.name), seat: i, kind: m.kind, guardians: m.guardians, is_admin: m.kind !== "child" && !!m.is_admin })));
-        UI.busy = false; UI.setup = null; await reload();
-        if (store.mode !== "local") UI.settings = true, render();
-      } catch (e) { UI.busy = false; UI.err = e.message || "Tókst ekki að stofna heimilið."; render(); }
-      return;
-    }
     case "settings": UI.settings = true; render(); return;
     case "tbledit": openTableEditor(); return;
     case "tblcancel": UI.tbl = null; UI.view = "main"; render(); return;
@@ -1621,7 +1798,7 @@ app.addEventListener("click", async ev => {
     case "leave":
       if (!UI.leaveAsk) { UI.leaveAsk = true; render(); return; }
       UI.leaveAsk = false;
-      if (unsub) unsub(); unsub = null; store.leave(); D = null; UI.settings = false; UI.view = "welcome"; render(); return;
+      if (unsub) unsub(); unsub = null; store.leave(); D = null; UI.settings = false; startOnb(); render(); return;
     case "day": UI.sel = b.dataset.date; UI.copyMsg = ""; UI.fallback = ""; render(); return;
     case "st": {
       const p = b.dataset.p, s = b.dataset.s, cur = eff(p, UI.sel), h = cur.hint;
@@ -1775,13 +1952,14 @@ app.addEventListener("keydown", ev => {
   if (tapSeat && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); sendNudge(tapSeat.dataset.id); render(); return; }
   if (ev.key !== "Enter") return;
   if (ev.target.id === "newidea") { ev.preventDefault(); addIdea(); }
-  if (ev.target.dataset.k === "join") { ev.preventDefault(); app.querySelector('[data-act="join"]')?.click(); }
+  if (UI.view === "onb" && ev.target.matches(".inp")) { ev.preventDefault(); app.querySelector('.onb-next .btn:not([disabled])')?.click(); }
 });
 app.addEventListener("input", ev => {
   const t = ev.target, k = t.dataset.k; if (!k) return;
   const v = t.value;
-  if (k === "join") { UI.join = v; return; }
-  if (k === "hname") { UI.setup.name = v; return; }
+  if (k === "join") { UI.join = v; if (UI.view === "onb") render(); return; }
+  if (k === "hname") { UI.setup.name = v; render(); return; }
+  if (k === "mename") { meSetup().name = v; render(); return; }
   if (k.startsWith("mname:")) { UI.setup.members.find(m => m.id === k.slice(6)).name = v; render(); return; }
   if (k === "newidea") { UI.newIdea = v; render(); return; }
   if (k === "petname") { UI.pet.name = v; return; }

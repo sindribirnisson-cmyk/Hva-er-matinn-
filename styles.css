@@ -917,3 +917,75 @@ svg image.av3ph{animation-name:av3phi}
 @keyframes stepin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 .stepnext{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--brand);font-weight:800;font-size:.9rem;cursor:pointer;padding:6px 2px;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.stepnow.anim{animation:none}}
+
+/* ===== Nýskráning (fyrsta upplifun) ===== */
+.onb-top{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;min-height:44px;margin-bottom:10px}
+.onb-dots{display:flex;gap:5px;justify-content:center;min-width:0}
+.onb-dots i{flex:0 1 22px;min-width:8px;height:7px;border-radius:4px;background:var(--line);transition:background .3s,width .3s}
+.onb-dots i.on{background:var(--brand)}
+.onb-test{border:0;background:var(--late-soft);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
+.onb-hello h1{margin-top:6px}
+.onb-choice{display:grid;gap:12px;margin:6px 0 10px}
+.onb-choice.two{grid-template-columns:1fr 1fr}
+.onb-card{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;
+  border:2px solid var(--line);background:var(--surface);border-radius:22px;padding:16px 18px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.06);transition:transform .15s,border-color .15s}
+.onb-card:active{transform:scale(.98)}
+.onb-card .emo{grid-row:1 / span 2;font-size:2rem;width:56px;height:56px;border-radius:18px;background:var(--brand-soft);display:grid;place-items:center}
+.onb-card b{font:800 1.15rem/1.2 var(--display);letter-spacing:-.01em}
+.onb-card small{color:var(--muted);font-weight:700;font-size:.86rem}
+.onb-card[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.onb-choice.two .onb-card{grid-template-columns:1fr;text-align:center;justify-items:center;row-gap:4px;padding:14px 10px}
+.onb-choice.two .onb-card .emo{grid-row:auto}
+.onb-say{display:flex;align-items:flex-end;gap:10px;margin:4px 0 14px}
+.onb-say>svg,.onb-say>img,.onb-say>span{flex:0 0 auto}
+.onb-say .bubble{background:var(--surface);font:800 1.2rem/1.3 var(--display);letter-spacing:-.01em;text-align:left;padding:14px 18px;max-width:none;flex:1;
+  border-radius:22px 22px 22px 6px;box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.06);margin:0;animation:onbpop .4s cubic-bezier(.2,1.4,.4,1)}
+.onb-say .bubble::after{display:none}
+@keyframes onbpop{from{opacity:0;transform:scale(.85) translateY(6px);transform-origin:0 100%}to{opacity:1;transform:none}}
+.onb-card-in{padding:18px}
+.onb .setup-prev .table{max-width:240px;display:block;margin:0 auto 6px}
+.inp.big{font:800 1.3rem var(--display);min-height:58px;border-radius:18px;padding:12px 16px}
+.inp.big:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 4px var(--brand-soft)}
+.code-inp{text-align:center;letter-spacing:.2em;text-transform:uppercase}
+.onb-sugg{margin-top:10px}
+.onb-note{color:var(--muted);font-size:.86rem;font-weight:700;margin:12px 0 0}
+.onb-admin{display:flex;gap:12px;align-items:flex-start;margin-top:14px;background:var(--brand-soft);border-radius:16px;padding:12px 14px}
+.onb-admin .star{font-size:1.3rem;color:var(--sun);text-shadow:0 1px 0 rgba(0,0,0,.1)}
+.onb-admin p{margin:0;font-size:.92rem;font-weight:600}
+.onb-next{display:flex;justify-content:center;margin:18px 0 8px}
+.onb-next.col{flex-direction:column;align-items:stretch;gap:10px;max-width:360px;margin-inline:auto}
+.btn.big{min-height:56px;padding:14px 28px;font-size:1.08rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px}
+.onb-fig{text-align:center}
+.onb-figbig{width:150px;height:150px;margin:0 auto 12px;border-radius:50%;background:var(--brand-soft);display:grid;place-items:center;overflow:hidden}
+.onb-figbig .q{font:800 3rem var(--display);color:var(--brand)}
+.onb-figs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:330px;margin:0 auto 14px}
+.onb-figopt{border:3px solid transparent;background:var(--bg);border-radius:22px;padding:6px;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.onb-figopt:active{transform:scale(.95)}
+.onb-figopt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.onb-figopt svg,.onb-figopt img{border-radius:50%}
+.onb-merow{grid-template-columns:auto 1fr}
+.onb-merow b small{color:var(--muted);font-weight:700}
+.onb-add{margin-top:12px}
+.onb-add .chip{padding:8px 14px;font-size:.92rem;border-style:dashed}
+.onb-table .table{max-width:300px;margin:0 auto 12px;display:block}
+.onb-shapes{margin-bottom:10px}
+.onb-shapes .chip.shp{display:inline-flex;align-items:center;gap:4px;padding:3px 12px 3px 4px}
+.onb-shapes .chip.shp svg{width:32px;height:32px;fill:var(--table);stroke:var(--table-rim);stroke-width:2}
+.onb-shapes .chip.shp[aria-pressed="true"] svg{fill:#fff;stroke:#fff}
+.woodchip{display:inline-flex;align-items:center;gap:6px}
+.woodchip i{width:16px;height:16px;border-radius:50%;border:2px solid}
+.onb-masc{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px}
+.onb-masc b{font:800 1.1rem var(--display)}
+.onb-who{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.onb-person{display:flex;flex-direction:column;align-items:center;gap:6px;border:3px solid transparent;background:var(--surface);border-radius:22px;padding:12px 6px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.05)}
+.onb-person .av{width:72px;height:72px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.onb-person b{font:800 .98rem var(--display)}
+.onb-person[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.onb-done{text-align:center}
+.onb-done h1{font:800 clamp(2.2rem,9vw,3rem)/1.05 var(--display);letter-spacing:-.03em;margin:6px 0 8px}
+.onb-done .lede{margin-inline:auto;max-width:34ch}
+.code.faded{opacity:.55}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-reduced-motion:reduce){.onb-say .bubble{animation:none}}
