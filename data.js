@@ -81,6 +81,7 @@ function localStore() {
     // Margar færslur í einu (sýnisaga), vistað einu sinni.
     async bulk(fn) { fn(mem); save(); },
     async setAvatar(id, av) { const m = mem.members.find(x => x.id === id); if (m) { m.avatar = av; save(); } },
+    async updateMember(id, patch) { const m = mem.members.find(x => x.id === id); if (m) { Object.assign(m, patch); save(); } },
     // Gæludýr fjölskyldunnar. Aldrei eytt, bara merkt archived.
     async upsertPet(p) { (mem.pets ||= {})[p.id] = { ...p }; save(); },
     async setMascot(m) { mem.household.mascot = m; save(); },
@@ -196,6 +197,8 @@ async function supabaseStore() {
     },
     // Þarf supabase/005_figurur.sql (dálkurinn avatar).
     async setAvatar(id, av) { ok(await sb.from("members").update({ avatar: av }).eq("id", id)); },
+    // Laust sæti fær nafn. (placeholder er bara til í prufuham, svo það fer ekki í gagnagrunninn.)
+    async updateMember(id, patch) { const { placeholder, ...p } = patch; ok(await sb.from("members").update(p).eq("id", id)); },
     async upsertPet(p) { ok(await sb.from("pets").upsert(p)); },
     // Þarf supabase/007_tegundir_og_lukkufigura.sql
     async setMascot(m) { const { error } = await sb.rpc("set_mascot", { p_household: hid, p_mascot: m }); if (error) throw error; },
