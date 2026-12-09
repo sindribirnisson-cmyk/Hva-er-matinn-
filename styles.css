@@ -918,74 +918,110 @@ svg image.av3ph{animation-name:av3phi}
 .stepnext{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--brand);font-weight:800;font-size:.9rem;cursor:pointer;padding:6px 2px;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.stepnow.anim{animation:none}}
 
-/* ===== Nýskráning (fyrsta upplifun) ===== */
-.onb-top{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;min-height:44px;margin-bottom:10px}
+/* ===== Nýskráning (fyrsta upplifun) — símamiðuð ===== */
+/* Einn skjár í einu, eins og app: haus efst, efni í miðju, aðaltakki neðst innan seilingar þumalsins.
+   Í tölvu birtist þetta í símabreidd. */
+#app.onbv{max-width:460px;padding:10px 16px 0}
+.onb-screen{display:flex;flex-direction:column;min-height:calc(100dvh - 10px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.onb{flex:1}
+.onb-top{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;min-height:52px;
+  margin:0 -16px 6px;padding:4px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.onb-top .iconbtn{width:44px;height:44px}
 .onb-dots{display:flex;gap:5px;justify-content:center;min-width:0}
-.onb-dots i{flex:0 1 22px;min-width:8px;height:7px;border-radius:4px;background:var(--line);transition:background .3s,width .3s}
+.onb-dots i{flex:0 1 26px;min-width:8px;height:6px;border-radius:3px;background:var(--line);transition:background .3s}
 .onb-dots i.on{background:var(--brand)}
-.onb-test{border:0;background:var(--late-soft);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
-.onb-hello h1{margin-top:6px}
-.onb-choice{display:grid;gap:12px;margin:6px 0 10px}
-.onb-choice.two{grid-template-columns:1fr 1fr}
-.onb-card{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;
-  border:2px solid var(--line);background:var(--surface);border-radius:22px;padding:16px 18px;cursor:pointer;
-  box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.06);transition:transform .15s,border-color .15s}
-.onb-card:active{transform:scale(.98)}
-.onb-card .emo{grid-row:1 / span 2;font-size:2rem;width:56px;height:56px;border-radius:18px;background:var(--brand-soft);display:grid;place-items:center}
-.onb-card b{font:800 1.15rem/1.2 var(--display);letter-spacing:-.01em}
-.onb-card small{color:var(--muted);font-weight:700;font-size:.86rem}
-.onb-card[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.onb-choice.two .onb-card{grid-template-columns:1fr;text-align:center;justify-items:center;row-gap:4px;padding:14px 10px}
-.onb-choice.two .onb-card .emo{grid-row:auto}
-.onb-say{display:flex;align-items:flex-end;gap:10px;margin:4px 0 14px}
-.onb-say>svg,.onb-say>img,.onb-say>span{flex:0 0 auto}
-.onb-say .bubble{background:var(--surface);font:800 1.2rem/1.3 var(--display);letter-spacing:-.01em;text-align:left;padding:14px 18px;max-width:none;flex:1;
-  border-radius:22px 22px 22px 6px;box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.06);margin:0;animation:onbpop .4s cubic-bezier(.2,1.4,.4,1)}
+.onb-test{border:0;background:var(--late-soft);color:var(--ink);border-radius:999px;padding:8px 12px;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
+.onb-foot{position:sticky;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:8px;
+  margin:10px -16px 0;padding:18px 16px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(to bottom,transparent,var(--bg) 22px)}
+.onb-foot .err{text-align:center;margin:0}
+.btn.big{min-height:56px;padding:14px 24px;font-size:1.08rem;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:18px}
+.btn.ghost.big{box-shadow:none}
+.linkbtn.later{align-self:center;padding:8px 12px;color:var(--muted);text-decoration:none;font-size:.95rem;min-height:40px}
+.linkbtn.inline{padding:0;display:inline}
+.onb-hello{padding-top:6px}
+.onb-hello .hello-art{max-width:250px}
+.onb-hello h1{font-size:clamp(2.1rem,10vw,2.8rem);margin-top:4px}
+.onb-say{display:flex;align-items:flex-end;gap:8px;margin:6px 0 18px}
+.onb-say>svg,.onb-say>img,.onb-say>span{flex:0 0 auto;width:52px;height:auto}
+.onb-say .bubble{background:var(--surface);text-align:left;padding:12px 16px;max-width:none;flex:1;margin:0;
+  border-radius:20px 20px 20px 6px;box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.06);animation:onbpop .4s cubic-bezier(.2,1.4,.4,1)}
 .onb-say .bubble::after{display:none}
-@keyframes onbpop{from{opacity:0;transform:scale(.85) translateY(6px);transform-origin:0 100%}to{opacity:1;transform:none}}
-.onb-card-in{padding:18px}
-.onb .setup-prev .table{max-width:240px;display:block;margin:0 auto 6px}
-.inp.big{font:800 1.3rem var(--display);min-height:58px;border-radius:18px;padding:12px 16px}
+.onb-say .bubble p{margin:0;font:700 1.16rem/1.3 var(--display);letter-spacing:-.01em}
+.onb-say .bubble p b{color:var(--brand);font-weight:800}
+.onb-say .bubble small{display:block;margin-top:4px;color:var(--muted);font-weight:700;font-size:.88rem;line-height:1.35}
+@keyframes onbpop{from{opacity:0;transform:scale(.88) translateY(6px);transform-origin:0 100%}to{opacity:1;transform:none}}
+.onb-label{display:block;font-weight:800;font-size:.9rem;margin:0 0 6px 4px}
+.inp.big{font:800 1.3rem var(--display);min-height:60px;border-radius:18px;padding:12px 16px;font-size:max(1.3rem,16px)}
 .inp.big:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 4px var(--brand-soft)}
 .code-inp{text-align:center;letter-spacing:.2em;text-transform:uppercase}
-.onb-sugg{margin-top:10px}
-.onb-note{color:var(--muted);font-size:.86rem;font-weight:700;margin:12px 0 0}
-.onb-admin{display:flex;gap:12px;align-items:flex-start;margin-top:14px;background:var(--brand-soft);border-radius:16px;padding:12px 14px}
-.onb-admin .star{font-size:1.3rem;color:var(--sun);text-shadow:0 1px 0 rgba(0,0,0,.1)}
+.onb-hint{color:var(--muted);font-weight:700;font-size:.88rem;margin:14px 0 6px 4px}
+.onb-sugg .chip{padding:9px 14px;font-size:.95rem}
+.onb-note{color:var(--muted);font-size:.86rem;font-weight:700;margin:14px 4px 0}
+.onb-admin{display:flex;gap:12px;align-items:flex-start;margin-top:18px;background:var(--brand-soft);border-radius:16px;padding:12px 14px}
+.onb-admin .star{font-size:1.3rem;color:var(--sun)}
 .onb-admin p{margin:0;font-size:.92rem;font-weight:600}
-.onb-next{display:flex;justify-content:center;margin:18px 0 8px}
-.onb-next.col{flex-direction:column;align-items:stretch;gap:10px;max-width:360px;margin-inline:auto}
-.btn.big{min-height:56px;padding:14px 28px;font-size:1.08rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px}
-.onb-fig{text-align:center}
-.onb-figbig{width:150px;height:150px;margin:0 auto 12px;border-radius:50%;background:var(--brand-soft);display:grid;place-items:center;overflow:hidden}
-.onb-figbig .q{font:800 3rem var(--display);color:var(--brand)}
-.onb-figs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:330px;margin:0 auto 14px}
-.onb-figopt{border:3px solid transparent;background:var(--bg);border-radius:22px;padding:6px;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
-.onb-figopt:active{transform:scale(.95)}
-.onb-figopt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.onb-figopt svg,.onb-figopt img{border-radius:50%}
-.onb-merow{grid-template-columns:auto 1fr}
-.onb-merow b small{color:var(--muted);font-weight:700}
-.onb-add{margin-top:12px}
-.onb-add .chip{padding:8px 14px;font-size:.92rem;border-style:dashed}
-.onb-table .table{max-width:300px;margin:0 auto 12px;display:block}
-.onb-shapes{margin-bottom:10px}
-.onb-shapes .chip.shp{display:inline-flex;align-items:center;gap:4px;padding:3px 12px 3px 4px}
-.onb-shapes .chip.shp svg{width:32px;height:32px;fill:var(--table);stroke:var(--table-rim);stroke-width:2}
-.onb-shapes .chip.shp[aria-pressed="true"] svg{fill:#fff;stroke:#fff}
-.woodchip{display:inline-flex;align-items:center;gap:6px}
-.woodchip i{width:16px;height:16px;border-radius:50%;border:2px solid}
-.onb-masc{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px}
+/* Fígúra */
+.onb-fig{padding:14px 14px 16px;text-align:center}
+.onb-figbig{position:relative;width:116px;height:116px;margin:0 auto 10px}
+.onb-figbig>svg,.onb-figbig>img{width:116px;height:116px;border-radius:50%}
+.onb-dice{position:absolute;right:-8px;bottom:4px;width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--surface);font-size:1.3rem;cursor:pointer;box-shadow:0 3px 10px rgba(30,35,64,.12)}
+.onb-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:10px}
+.onb-tabs button{border:0;background:none;border-radius:11px;padding:9px 6px;font-weight:800;cursor:pointer;color:var(--muted)}
+.onb-tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(30,35,64,.1)}
+.onb-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:0 14px}
+.onb-cats::-webkit-scrollbar{display:none}
+.onb-cats .chip{flex:0 0 auto;padding:7px 13px}
+.onb-fig .avopts.avscroll{margin:0 -14px;padding:2px 14px 6px}
+.onb-fig .avopts.avscroll>.avopt{flex:0 0 96px}
+.onb-swatches{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+/* Fjöldi */
+.onb-count{text-align:center;padding:14px 16px 16px}
+.onb-table .table{max-width:min(250px,34vh);margin:0 auto 6px;display:block}
+.onb-num{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:2px 0 6px}
+.onb-num b{font:800 3.2rem/1 var(--display);color:var(--brand);letter-spacing:-.03em}
+.onb-num span{font-weight:800;color:var(--muted)}
+.onb-range{width:100%;height:44px;accent-color:var(--brand);cursor:pointer}
+.onb-nums{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:4px 0 14px}
+.onb-nums button{aspect-ratio:1;min-height:40px;border:2px solid var(--line);background:var(--bg);border-radius:12px;font:800 1.05rem var(--display);cursor:pointer;padding:0}
+.onb-nums button[aria-checked="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.onb-kids{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--kid-soft);border-radius:16px;padding:10px 12px}
+.onb-kids small{display:block;color:var(--muted);font-weight:700;font-size:.8rem}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--surface);font:800 1.3rem var(--display);cursor:pointer}
+.stepper b{min-width:24px;text-align:center;font:800 1.3rem var(--display)}
+/* Borð */
+.onb-tablecard{padding:14px}
+.onb-shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+.onb-woods{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.woodopt{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid transparent;background:none;border-radius:14px;padding:6px 0;cursor:pointer;font-weight:700;font-size:.72rem;color:var(--muted)}
+.woodopt i{width:30px;height:30px;border-radius:50%;border:3px solid}
+.woodopt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+/* Gæludýr / karakter */
+.onb-choice.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.onb-card{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:3px solid var(--line);background:var(--surface);border-radius:22px;padding:14px 8px;cursor:pointer}
+.onb-card .emo{font-size:2rem;width:56px;height:56px;border-radius:18px;background:var(--brand-soft);display:grid;place-items:center}
+.onb-card b{font:800 1.2rem/1.2 var(--display)}
+.onb-card small{color:var(--muted);font-weight:700;font-size:.82rem}
+.onb-card[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.onb-mcard{padding:14px}
+.onb-masc{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:8px}
 .onb-masc b{font:800 1.1rem var(--display)}
-.onb-who{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
-.onb-person{display:flex;flex-direction:column;align-items:center;gap:6px;border:3px solid transparent;background:var(--surface);border-radius:22px;padding:12px 6px;cursor:pointer;
-  box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.05)}
-.onb-person .av{width:72px;height:72px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
-.onb-person b{font:800 .98rem var(--display)}
+.onb-mcard .avopts.avscroll{margin:0 -14px;padding:2px 14px 6px}
+.onb .avedit,.onb .petsteps{margin-bottom:12px}
+/* Ganga í heimili */
+.onb-who{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.onb-person{display:flex;flex-direction:column;align-items:center;gap:6px;border:3px solid transparent;background:var(--surface);border-radius:20px;padding:10px 4px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(30,35,64,.04),0 6px 20px rgba(30,35,64,.05);min-width:0}
+.onb-person .av{width:64px;height:64px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.onb-person .av.q{background:var(--bg);border:2px dashed var(--line);font:800 1.6rem var(--display);color:var(--muted)}
+.onb-person b{font:800 .92rem var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .onb-person[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+/* Búið */
 .onb-done{text-align:center}
-.onb-done h1{font:800 clamp(2.2rem,9vw,3rem)/1.05 var(--display);letter-spacing:-.03em;margin:6px 0 8px}
-.onb-done .lede{margin-inline:auto;max-width:34ch}
+.onb-done h1{font:800 clamp(2.2rem,10vw,2.8rem)/1.05 var(--display);letter-spacing:-.03em;margin:4px 0 6px}
+.onb-done .lede{margin-inline:auto;max-width:32ch}
+.onb-invite{padding:16px}
 .code.faded{opacity:.55}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 @media (prefers-reduced-motion:reduce){.onb-say .bubble{animation:none}}
