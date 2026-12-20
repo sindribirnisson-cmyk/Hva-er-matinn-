@@ -1722,10 +1722,14 @@ function cartMeals() {
   const c = cart(), out = [];
   DATES.forEach(k => {
     const menu = (D.meta[k] || {}).menu; if (!menu) return;
-    const r = recipeFor(menu), pr = portionsFor(k), idea = D.ideas.find(i => i.slug === slug(menu));
-    out.push({ date: k, name: menu, label: menu + " (" + WD[fromKey(k).getDay()].toLowerCase() + ")", portions: pr.n, pr, items: r ? r.items : [], idea, known: !!r });
+    const pr = portionsFor(k), wd = " (" + WD[fromKey(k).getDay()].toLowerCase() + ")";
+    // Réttur eða sætt sem er þegar pantað kemur ekki aftur í listann (nema skipt sé um rétt).
+    if (c.ordered[k + "|m"] !== slug(menu)) {
+      const r = recipeFor(menu), idea = D.ideas.find(i => i.slug === slug(menu));
+      out.push({ date: k, name: menu, label: menu + wd, portions: pr.n, pr, items: r ? r.items : [], idea, known: !!r });
+    }
     const sw = c.sweets[k] && sweetById(c.sweets[k]);
-    if (sw) out.push({ date: k, name: sw.name, label: sw.name + " (" + WD[fromKey(k).getDay()].toLowerCase() + ")", portions: pr.n, pr, items: sw.items, sweet: sw, known: true });
+    if (sw && c.ordered[k + "|s"] !== sw.id) out.push({ date: k, name: sw.name, label: sw.name + wd, portions: pr.n, pr, items: sw.items, sweet: sw, known: true });
   });
   return out;
 }
@@ -1769,13 +1773,14 @@ function cartHTML() {
   const dishes = meals.filter(m => !m.sweet);
   const mealsCard = `<section class="card">
     <div class="shead"><h2>Réttirnir</h2>${dishes.length ? `<span class="badge">${dishes.length}</span>` : ""}</div>
-    ${dishes.length ? `<ul class="tw-list">${meals.map(m => `<li>
+    ${meals.length ? `<ul class="tw-list">${meals.map(m => `<li>
       <span class="emo-sm">${m.sweet ? m.sweet.emo : dishPic(m.idea || { name: m.name })}</span>
       <span class="tw-main"><b>${esc(m.name)}${m.sweet ? ` <span class="ptag">Sætt</span>` : ""}</b>
       <small class="last">${WDFULL[fromKey(m.date).getDay()].replace(/^./, x => x.toUpperCase())} · ${m.pr.guess ? "fyrir alla (" + m.pr.people + ")" : "fyrir " + m.pr.people}${m.known ? "" : " · engin uppskrift enn, bættu hráefninu við hér fyrir neðan"}</small></span>
       ${m.sweet && admin ? `<button type="button" class="xbtn" data-act="sweet" data-date="${m.date}" data-v="no" aria-label="Taka ${esc(m.name)} af listanum">✕</button>` : ""}
     </li>`).join("")}</ul>
     <p class="lede small">Magnið fylgir því hverjir eru í mat. Ef einhver skráir sig úr mat minnkar listinn sjálfkrafa.</p>`
+    : c.orders.length ? `<p class="empty"><span class="emo-bub">✅</span>Allt pantað!<br><small>Nýir réttir sem eru valdir birtast hér. Fyrri pantanir eru neðst.</small></p>`
     : `<p class="empty"><span class="emo-bub">🛒</span>Engir réttir valdir enn<br><small>${admin ? "Ýttu á „Elda“ á óskalistanum og hráefnið birtist hér." : "Þegar búið er að velja kvöldmatinn birtist hráefnið hér."}</small></p>
        <button class="btn ghost" data-act="openwish" style="display:block;margin:10px auto 0">Fara á óskalistann</button>`}
   </section>`;
@@ -1818,7 +1823,17 @@ function cartHTML() {
     <p class="lede small">Þegar Krónan tengist fer karfan beint til þeirra og þetta skref hverfur.</p>
     <button class="btn" data-act="cartdone">Loka</button>
   </div></div>` : "";
-  return subHeader("Innkaupalisti", "Kvöldmatur næstu daga") + mealsCard + sweets + listCard + (items.length ? delivCard : "") + done;
+  const histCard = c.orders.length ? `<section class="card ohist">
+    <h2>Fyrri pantanir</h2>
+    ${c.orders.map(o => { const od = DELIVERY.find(x => x.id === o.delivery) || { emo: "🛒", name: "Pöntun" };
+      return `<details class="order"><summary><span class="emo-sm">${od.emo}</span><span class="tw-main"><b>${esc(od.name)}${o.store ? " · " + esc(o.store) : ""}</b>
+        <small class="last">Pantað ${fmtDate(o.at.slice(0, 10))} kl. ${hhmm(o.at)} · ${o.items.length} ${o.items.length === 1 ? "vara" : "vörur"}</small></span></summary>
+        ${o.meals.length ? `<p class="lede small" style="margin:6px 0">${esc(o.meals.join(", "))}</p>` : ""}
+        <ul class="olist">${o.items.map(x => `<li><span>${esc(x.name)}</span><b>${esc(x.qty)}</b></li>`).join("")}</ul>
+        <button type="button" class="btn ghost sm" data-act="reorder" data-id="${o.id}">Afrita listann aftur</button>
+      </details>`; }).join("")}
+  </section>` : "";
+  return subHeader("Innkaupalisti", "Kvöldmatur næstu daga") + mealsCard + sweets + listCard + (items.length ? delivCard : "") + histCard + done;
 }
 function cartAdd() {
   const name = (UI.cartNew || "").trim(); if (!name) { toast("Skrifaðu hvað vantar"); return; }
@@ -1829,6 +1844,12 @@ function cartAdd() {
 function cartText() {
   const c = cart();
   return cartItems().filter(x => !c.have[x.key]).map(x => x.name + (qtyTxt(x) ? " " + qtyTxt(x) : "")).join("\n");
+}
+const needsStore = d => d === "pickup" || d === "cooler";
+async function reorder(id) {
+  const o = cart().orders.find(x => x.id === id); if (!o) return;
+  try { await navigator.clipboard.writeText(o.text); toast("Listinn afritaður. Límdu hann í Krónuappið."); }
+  catch (e) { UI.cartDone = { emo: "📋", txt: "Afritaðu listann hér fyrir neðan.", fallback: o.text }; render(); }
 }
 async function cartSend() {
   const c = cart(), d = DELIVERY.find(x => x.id === c.delivery); if (!d) return;
@@ -1841,6 +1862,15 @@ async function cartSend() {
   }[c.delivery];
   let fallback = "";
   try { await navigator.clipboard.writeText(txt); } catch (e) { fallback = txt; }
+  // Pöntunin fer í söguna og listinn tæmist. Réttirnir sem voru pantaðir koma ekki aftur nema skipt sé um rétt.
+  const meals = cartMeals(), items = cartItems().filter(x => !c.have[x.key]);
+  cartSet(x => {
+    x.orders.unshift({ id: uid(), at: new Date().toISOString(), delivery: x.delivery, store: needsStore(x.delivery) ? x.store : "", day: x.day, slot: x.slot,
+      meals: meals.map(m => m.label), items: items.map(i => ({ name: i.name, qty: qtyTxt(i) })), text: txt });
+    x.orders = x.orders.slice(0, 30);
+    meals.forEach(m => { x.ordered[m.date + (m.sweet ? "|s" : "|m")] = m.sweet ? m.sweet.id : slug(m.name); });
+    x.checked = {}; x.have = {}; x.extras = []; x.day = "";
+  });
   UI.cartDone = { emo: d.emo, txt: msg, fallback };
   render(); celebrate("cook");
 }
@@ -2127,6 +2157,7 @@ app.addEventListener("click", async ev => {
     case "delday": cartSet(c => { c.day = b.dataset.v; }); return;
     case "cartsend": cartSend(); return;
     case "cartdone": UI.cartDone = null; render(); return;
+    case "reorder": reorder(id); return;
     case "promo": ls.set("km-promo", b.dataset.v); render(); return;
     case "del":
       if (UI.delAsk !== id) { UI.delAsk = id; render(); return; }
