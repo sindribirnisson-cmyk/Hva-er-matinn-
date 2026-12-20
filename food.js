@@ -2,7 +2,7 @@
 // Hver mynd er tengd við emoji svo allt sem áður notaði emoji fær teikninguna sjálfkrafa.
 // Emoji sem engin teikning er til fyrir birtist áfram eins og áður.
 const K = "#10231B";
-const S = `stroke="${K}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+const S = `stroke="${K}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"`;
 const C = { bun: "#F2B45A", bunD: "#D98E35", meat: "#7A4128", cheese: "#FFD24A", lettuce: "#5CC27A", tomato: "#F2553D", cream: "#FFF7EA",
   fish: "#8EC9F0", pasta: "#F7D774", sauce: "#E2483A", green: "#2FA66A", rice: "#FFFDF8", brown: "#B86B3C", pink: "#FF9BB3", plate: "#FFFFFF" };
 
@@ -15,7 +15,7 @@ const ART = {
     <path d="M7 34c3-3 6 2 9-1s6 2 9-1 6 2 9-1 6 2 9-1 6 2 9-1c2 2 4 3 5 3l-2 4H7z" fill="${C.lettuce}"/>
     <path d="M10 37h44c2 0 3 2 2 4H8c-1-2 0-4 2-4z" fill="${C.tomato}"/>
     <rect x="7" y="40" width="50" height="8" rx="4" fill="${C.meat}"/>${SH("M9 45h46c0 1-1 3-3 3H11c-2 0-2-2-2-3z", K, .3)}<path d="M14 42.5h4M24 43h5M36 42.5h4M46 43h4" stroke="#A4613F" stroke-width="1.6"/>
-    <path d="M11 40l6 6 5-6 7 7 6-7 6 6 6-6 5 5 2-5z" fill="${C.cheese}"/>
+    <path d="M9 39h46l-3 3c-2 0-3 1-3 3s-2 3-3 1-1-3-3-3H35c-2 0-2 2-2 4s-3 2-3 0-1-4-3-4h-9c-2 0-3 1-3 3s-3 2-3 0z" fill="${C.cheese}"/>
     <path d="M9 49h46c0 5-4 8-9 8H18c-5 0-9-3-9-8z" fill="${C.bun}"/>${SH("M40 49h15c0 5-4 8-9 8h-8c3-2 3-6 2-8z", "#B8641E", .35)}`,
   "🍕": `<path d="M32 59L7 15c15-9 35-9 50 0z" fill="${C.cheese}"/>${SH("M32 59L44 14c5 0 9 1 13 1z", "#E0A21E", .5)}
     <path d="M7 15c15-9 35-9 50 0l-3 6c-14-7-30-7-44 0z" fill="${C.bunD}"/>${HL("M14 13c6-3 14-4 22-4", 1.8)}
@@ -62,9 +62,11 @@ const ART = {
     <path d="M17 46c-1 2-3 3-5 2M15 50c-2 1-3 3-1 5" stroke="${C.cream}" stroke-width="2" fill="none"/>
     ${HL("M34 15c6-1 11 3 11 8", 2.4)}<g stroke="none" fill="#E89A5E"><circle cx="37" cy="27" r="1.3"/><circle cx="43" cy="30" r="1.1"/><circle cx="31" cy="22" r="1.1"/></g>`,
   "🍖": `<ellipse cx="32" cy="52" rx="26" ry="7" fill="${C.plate}"/>
-    <path d="M13 41c-6-11 5-29 23-29 13 0 19 10 15 21-4 13-21 19-32 14z" fill="#C24A3A"/>${SH("M48 20c4 10-3 24-18 26-4 0-8-1-11-3 14 1 26-8 29-23z", K, .25)}
-    <path d="M17 38c-2-9 7-20 18-20" fill="none" stroke="#F9A46B" stroke-width="3.4"/><path d="M24 30c3-4 7-6 11-6" fill="none" stroke="#E87D6A" stroke-width="2"/>
-    <path d="M17 45l-8 8c-4-1-6 3-3 5 2 3 6 1 5-3l8-8" fill="${C.cream}"/>${HL("M28 16c5-2 11-1 14 2", 2)}`,
+    <path d="M12 40c-5-12 7-28 24-28 13 0 19 10 15 21-4 13-20 18-31 13z" fill="#A9582E"/>${SH("M48 20c4 10-3 24-18 26-4 0-8-1-11-3 14 1 26-8 29-23z", K, .28)}
+    <path d="M17 36c-1-10 8-19 19-19 6 0 10 3 11 7" fill="none" stroke="#D98A52" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M22 30l4 4M28 24l4 4M35 21l3 4M41 24l2 4" stroke="#6E3417" stroke-width="1.6"/>
+    <path d="M16 44l-7 7c-4-1-6 3-3 5 2 3 6 1 5-3l7-7" fill="${C.cream}"/>${HL("M27 16c5-2 11-1 14 2", 2)}
+    <path d="M40 50c3-2 5 1 8-1M18 52c3-2 5 1 8-1" stroke="${C.green}" stroke-width="2"/>`,
   "🌭": `<path d="M7 35c0-7 4-9 11-9h28c7 0 11 2 11 9 0 9-9 15-25 15S7 44 7 35z" fill="${C.bun}"/>${SH("M8 39c4 6 12 10 24 10 13 0 21-5 24-11 0 7-9 12-24 12S9 45 8 39z", "#B8641E", .4)}
     <rect x="3" y="27" width="58" height="11" rx="5.5" fill="#D9573E"/>${HL("M9 30h44", 1.8)}
     <path d="M9 33c4-3 6 3 10 0s6 3 10 0 6 3 10 0 6 3 10 0 4 1 6 1" fill="none" stroke="${C.cheese}" stroke-width="2.8"/>
@@ -72,7 +74,7 @@ const ART = {
   "🥞": `<ellipse cx="32" cy="52" rx="27" ry="7" fill="${C.plate}"/>
     <g fill="${C.bun}"><rect x="9" y="40" width="46" height="10" rx="5"/><rect x="10" y="30" width="44" height="10" rx="5"/><rect x="11" y="20" width="42" height="10" rx="5"/></g>
     ${SH("M46 20h2a5 5 0 0 1 0 10h-2zM47 30h2a5 5 0 0 1 0 10h-2zM48 40h2a5 5 0 0 1 0 10h-2z", "#B8641E", .45)}
-    <path d="M14 21c0 7 3 11 5 9s1-8 7-8c4 0 3 9 8 9 3 0 2-7 6-8 3 0 3 6 5 6s3-5 3-8z" fill="#B5651D"/>${HL("M19 23c2-1 4-1 6 0", 1.8)}
+    <path d="M13 21c0-1 1-1 2-1h34c1 0 2 0 2 1 0 3-2 4-3 4s-1 3-1 6-3 3-3 0v-4c0-2-2-2-3 0-1 3-3 3-3 0s-2-3-4-1c-2 3-1 9-4 9s-2-6-3-8-3-2-4 0-3 2-3-1-2-3-3-1-4 2-4-1z" fill="#B5651D"/>${HL("M19 23c2-1 4-1 6 0", 1.8)}
     <rect x="27" y="13" width="11" height="8" rx="2" fill="${C.cheese}"/>${HL("M29 15h4", 1.6)}
     <circle cx="16" cy="14" r="2.8" fill="#4F6BD8"/><circle cx="48" cy="15" r="2.6" fill="#4F6BD8"/><circle cx="44" cy="10" r="2.4" fill="${C.tomato}"/>`,
   "🥗": `<path d="M5 30h54c0 15-12 25-27 25S5 45 5 30z" fill="${C.cream}"/>${SH("M44 31h15c0 12-10 22-24 24 8-6 10-15 9-24z", K, .12)}
