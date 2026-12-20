@@ -1,6 +1,7 @@
 import { use3d, got3, ask3o, start3d, known, ph3 } from "./avatar3d.js";
 import { petObjs, PET_CAM } from "./pets3d.js";
 import { clayF } from "./avatar.js";
+import { want3d, flatSVG } from "./flat.js";
 // Gæludýr fjölskyldunnar. Fjölskyldan setur inn sín eigin dýr (nafn, dýr, tegund, feldur, litur, mynstur)
 // og má eiga eins mörg og hún vill. Ef ekkert dýr er skráð fær fjölskyldan lukkufígúru í staðinn.
 // Gæludýrin verða aldrei veik, svöng eða leið: bara glaðari þegar vel gengur.
@@ -325,7 +326,8 @@ export function petSVG(p, size = 72) {
     if (url) inner = `${bowl}<image class="av3d${fish ? " pswim" : ""}" width="100" height="100" href="${url}"/>`;
     else { ask3o(k, () => petObjs(p, B, fl), cam); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}"${fish ? ' data-c3="pswim"' : ""}>${known(k) ? "" : ph3(fish ? [[50, 54, 17, 11, c]] : p.kind === "bird" ? [[50, 62, 20, 22, c], [50, 38, 15, 14, c]] : [[50, 70, 26, 18, c], [50, 44, 22, 20, c]])}</g>`; if (fish) inner = bowl + inner; }
   }
-  return `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${inner}</g></svg>`;
+  const out = `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${inner}</g></svg>`;
+  return want3d() ? out : flatSVG(out);
 }
 
 // Hvað segir gæludýrið (eða lukkufígúran)? Alltaf jákvætt.

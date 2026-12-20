@@ -4,13 +4,14 @@
 // Eldri fígúrur (með "acc") virka áfram.
 
 import { use3d, key3, got3, ask3, start3d, known, ph3 } from "./avatar3d.js";
+import { want3d, outlineF, flatSVG, INK } from "./flat.js";
 
 export const AV = {
   skin:      ["#FFE7D6", "#FFDCC2", "#F8CDA8", "#EDB48B", "#DDA176", "#CF9168", "#B27650", "#8E5B3C", "#6E4430", "#B9E3FF", "#D8C8FF", "#C5F0C8"],
   hairColor: ["#2E2228", "#4A3328", "#6B4530", "#9A5B2E", "#C27A3A", "#E3B24F", "#F2D88A", "#E0663F", "#B93A2E", "#E8E4DC", "#8E8E9E", "#7B5CFF", "#FF7BB5", "#3BB39A", "#2F7DF6", "#FF9F45"],
   eyeColor:  ["#3B2A22", "#6B4A2E", "#3C7FD0", "#3E9A62", "#8E7A3A", "#6E7787", "#7B5CFF"],
   shirt:     ["#6C4DF6", "#13A26B", "#2F7DF6", "#F08A1C", "#FF6B4A", "#FF7BB5", "#FFC845", "#1E2340", "#E8E4DC", "#3BB39A", "#B93A2E", "#8E8E9E"],
-  bg:        ["#EEEAFF", "#DDF5EA", "#E3EEFF", "#FFEFD9", "#FFE3DC", "#FFF3C4", "#FCE4F2", "#E6F7F4", "#F1F1F4", "#1E2340"],
+  bg:        ["#FFE49A", "#BDEBD3", "#BFE3FF", "#FFD9B5", "#FFC9D6", "#FFF0B3", "#F4CDEB", "#C6EEE4", "#F3E3C7", "#10231B"],
   hair:      ["short", "swoop", "sidepart", "buzz", "spiky", "mohawk", "afro", "curly", "wavy", "bob", "long", "ponytail", "pigtails", "braids", "bun", "topknot", "none"],
   brows:     ["soft", "thick", "arched", "raised", "cross", "none"],
   eyes:      ["big", "lashes", "sparkle", "happy", "wink", "sleepy", "stars", "hearts", "dots"],
@@ -102,6 +103,7 @@ export function bakeFigs(root = document) {
 // Leir-/vínyláferð eins og í þrívíddarteikningum: mjúk birta ofan frá vinstri, skuggi á brúnum og mjúkur gljái.
 // Unnið úr útlínu hvers hluta (höfuð, hár, föt) svo allar samsetningar fái sama þrívíddarútlit.
 export function clayF(fid, blur, depth, spec = .5, warm = "#fff", pad = 15) {
+  if (!want3d()) return outlineF(fid, blur);
   return `<filter id="${fid}" x="-${pad}%" y="-${pad}%" width="${100 + 2 * pad}%" height="${100 + 2 * pad}%" color-interpolation-filters="sRGB">
     <feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="b"/>
     <feDiffuseLighting in="b" surfaceScale="${depth}" diffuseConstant="1.24" lighting-color="${warm}" result="d0"><feDistantLight azimuth="240" elevation="62"/></feDiffuseLighting><feGaussianBlur in="d0" stdDeviation="${blur * .35}" result="d"/>
@@ -354,6 +356,8 @@ export function avatarSVG(a, size = 40, opts = {}) {
     </g>`;
   // Þrívídd: tilbúin mynd úr skjákortinu ef hún er til, annars gamla teikningin þar til hún er klár
   const is3 = use3d();
+  // Flati stíllinn: heilir litir, blekútlína og blekhringur utan um myndina
+  if (!want3d()) inner = flatSVG(inner).replace('stroke="#000" stroke-opacity=".06" stroke-width="1.6"', `stroke="${INK}" stroke-width="3"`);
   if (is3) {
     start3d();
     const zb = opts.zb, k = key3(a, opts) + (zb ? "|z" + zb.join(",") : ""), url = got3(k);
@@ -379,7 +383,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   if (opts.x != null && !opts.anim && !is3) {
     const k = figKey(a, size, opts), done = PNG.get(k);
     const href = done || `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size * 3}" height="${size * 3}" viewBox="0 0 100 100">${inner}</svg>`)}`;
-    return `<image class="figin" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}"${done ? "" : ` data-k="${k}"`} href="${href}"/>`;
+    return `<image class="figin" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}"${done ? "" : ` data-k="${k.replace(/"/g, "&quot;")}"`} href="${href}"/>`;
   }
   if (opts.x != null) return `<svg class="figin${animCls}" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible">${inner}</svg>`;
   return `<svg class="fig${animCls}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
