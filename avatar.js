@@ -88,7 +88,7 @@ export function bakeFigs(root = document) {
     const k = el.dataset.k; el.removeAttribute("data-k");
     if (PNG.has(k)) { if (typeof PNG.get(k) === "string") el.setAttribute("href", PNG.get(k)); return; }
     PNG.set(k, null);
-    const img = new Image(), px = Math.round((+el.getAttribute("width") || 40) * 3);
+    const img = new Image(), px = Math.min(512, Math.round((+el.getAttribute("width") || 40) * Math.max(5, (window.devicePixelRatio || 1) * 2.5)));
     img.onload = () => {
       try {
         const c = document.createElement("canvas"); c.width = c.height = px;
@@ -138,8 +138,8 @@ function hairStrands(hc, hcS) {
     d += `M${50 + (t - .5) * 8} 15 Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)} `;
   }
   return `<path d="${d}" stroke="${dk}" stroke-width=".9" stroke-opacity=".55" fill="none" stroke-linecap="round"/>
-    <path d="M30 31 Q50 19 70 31" stroke="${hl}" stroke-width="3.2" stroke-opacity=".55" fill="none" stroke-linecap="round" stroke-dasharray="7 3 11 3 6 4"/>
-    <path d="M34 27 Q50 18 66 27" stroke="${hl}" stroke-width="1.2" stroke-opacity=".7" fill="none" stroke-linecap="round" stroke-dasharray="4 4"/>`;
+    <path d="M33 27.5 Q41 22.5 48 22" stroke="${hl}" stroke-width="2.2" stroke-opacity=".7" fill="none" stroke-linecap="round"/>
+    <path d="M53 22 Q60 22.6 65 25.5" stroke="${hl}" stroke-width="1.6" stroke-opacity=".55" fill="none" stroke-linecap="round"/>`;
 }
 export function avatarSVG(a, size = 40, opts = {}) {
   a = fixAvatar(a);
@@ -190,9 +190,9 @@ export function avatarSVG(a, size = 40, opts = {}) {
     short:    `<path d="M23 48 Q21 18 50 18 Q79 18 77 48 Q74 36 62 33 Q52 37 40 34 Q28 38 23 48Z" fill="${hc}"/>${shine("M38 24 Q46 21 54 22")}`,
     swoop:    `<path d="M23 48 Q20 17 52 17 Q80 19 77 46 Q72 31 56 30 Q44 42 23 48Z" fill="${hc}"/>${shine("M40 23 Q50 20 60 23")}`,
     sidepart: `<path d="M23 48 Q21 18 50 18 Q79 18 77 48 Q76 34 66 31 L40 31 Q30 34 27 40 Q25 44 23 48Z" fill="${hc}"/><path d="M40 20 Q38 26 40 31" stroke="${hcD}" stroke-width="1.6" fill="none"/>${shine("M44 22 Q54 20 64 23")}`,
-    buzz:     `<path d="M24 44 Q23 20 50 20 Q77 20 76 44 Q70 30 50 29 Q30 30 24 44Z" fill="${hc}" opacity=".75"/>`,
+    buzz:     `<path d="M24 44 Q23 20 50 20 Q77 20 76 44 Q70 30 50 29 Q30 30 24 44Z" ${flatSt ? `fill="${mixC(hc, skin, .3)}"` : `fill="${hc}" opacity=".75"`}/>`,
     spiky:    `<path d="M22 47 L25 25 L34 31 L38 15 L47 27 L53 12 L59 27 L67 16 L69 31 L78 26 L78 47 Q70 34 50 33 Q30 34 22 47Z" fill="${hc}"/>`,
-    mohawk:   `<path d="M24 44 Q23 24 50 22 Q77 24 76 44 Q70 32 50 31 Q30 32 24 44Z" fill="${hc}" opacity=".45"/><path d="M42 33 L40 18 L46 22 L48 6 L53 20 L58 10 L58 24 L62 20 L60 33Z" fill="${hc}"/>`,
+    mohawk:   `<path d="M24 44 Q23 24 50 22 Q77 24 76 44 Q70 32 50 31 Q30 32 24 44Z" ${flatSt ? `fill="${mixC(hc, skin, .55)}"` : `fill="${hc}" opacity=".45"`}/><path d="M42 33 L40 18 L46 22 L48 6 L53 20 L58 10 L58 24 L62 20 L60 33Z" fill="${hc}"/>`,
     afro:     "",
     curly:    `<g fill="${hc}">${CURL.curlyT.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join("")}</g>`,
     wavy:     `<path d="M23 48 Q21 18 50 18 Q79 18 77 48 Q72 36 64 34 Q58 40 50 34 Q42 40 36 34 Q28 36 23 48Z" fill="${hc}"/>${shine("M38 24 Q46 21 54 22")}`,
@@ -207,7 +207,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   }[a.hair] || "";
 
   // ---- Augu
-  const eye = (x, lash) => `<ellipse cx="${x}" cy="51" rx="5.8" ry="6.8" fill="url(#${id}w)"/><g class="avlook"><circle cx="${x + 0.6}" cy="52" r="4.5" fill="url(#${id}i)"/><circle cx="${x + 0.6}" cy="52.3" r="2.4" fill="${ink}"/></g><path d="M${x - 5.6} 49.2 Q${x} 43.6 ${x + 5.6} 49.2" stroke="${ink}" stroke-opacity=".22" stroke-width="1.6" fill="none"/><ellipse cx="${x - 1.2}" cy="49.6" rx="1.9" ry="2.1" fill="#fff"/><circle cx="${x + 2.2}" cy="54.3" r=".95" fill="#fff" opacity=".9"/>${lash ? `<path d="M${x - 6} 47 L${x - 8.5} 44.5 M${x - 3} 45 L${x - 4} 41.8 M${x + 6} 47 L${x + 8.5} 44.5" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`;
+  const eye = (x, lash) => `<ellipse cx="${x}" cy="51" rx="5.8" ry="6.8" fill="url(#${id}w)"/><g class="avlook"><circle cx="${x + 0.6}" cy="52" r="4.5" fill="url(#${id}i)"/><circle cx="${x + 0.6}" cy="52.3" r="2.4" fill="${ink}"/></g>${flatSt ? `<path d="M${x - 5.8} 51.4 A5.8 6.8 0 0 1 ${x + 5.8} 51.4" stroke="${ink}" stroke-width="1.7" fill="none" stroke-linecap="round"/>` : `<path d="M${x - 5.6} 49.2 Q${x} 43.6 ${x + 5.6} 49.2" stroke="${ink}" stroke-opacity=".22" stroke-width="1.6" fill="none"/>`}<ellipse cx="${x - 1.2}" cy="49.6" rx="1.9" ry="2.1" fill="#fff"/><circle cx="${x + 2.2}" cy="54.3" r=".95" fill="#fff" opacity=".9"/>${lash ? `<path d="M${x - 6} 47 L${x - 8.5} 44.5 M${x - 3} 45 L${x - 4} 41.8 M${x + 6} 47 L${x + 8.5} 44.5" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`;
   const arc = x => `<path d="M${x - 5} 52 Q${x} 45.5 ${x + 5} 52" stroke="${ink}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
   const star = x => `<path d="M${x} 45 L${x + 1.9} 49.6 L${x + 6.6} 50 L${x + 3} 53.2 L${x + 4.1} 58 L${x} 55.4 L${x - 4.1} 58 L${x - 3} 53.2 L${x - 6.6} 50 L${x - 1.9} 49.6Z" fill="#FFC845" stroke="#E09A1A" stroke-width="1" stroke-linejoin="round"/>`;
   const heart = (x, c) => `<path d="M${x} 57 Q${x - 8} 51 ${x - 5} 47 Q${x - 2} 44 ${x} 48 Q${x + 2} 44 ${x + 5} 47 Q${x + 8} 51 ${x} 57Z" fill="${c || "#FF4F7B"}"/>`;
@@ -377,10 +377,10 @@ export function avatarSVG(a, size = 40, opts = {}) {
         <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/>
         
         ${cheeks}${beard}
-        <g class="aveyes">${eyes}</g><g filter="url(#${id}c3)">${brows}</g>${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseF != null ? noseF : nose}${mouth}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
+        <g class="aveyes">${eyes}</g>${flatSt ? "" : `<g filter="url(#${id}c3)">${brows}</g>`}${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseF != null ? noseF : nose}${mouth}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
         ${top ? `<g clip-path="url(#${id}fc)"><g filter="url(#${id}bl)"><rect width="100" height="100" fill="${shade(skin, 0.55)}" opacity=".42" mask="url(#${id}ms)"/></g></g>` : ""}
         <g filter="url(#${id}c)">${hairG(top)}</g>${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".3"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".22"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g>${flatSt ? hairStrands(hc, hcS) : ""}</g>` : ""}${curlT}
-        <g filter="url(#${id}c2)">${hat}${extra}</g>
+        ${flatSt && brows ? `<g class="avbrows">${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${c}" stroke-width="${w}"`)}</g>` : ""}<g filter="url(#${id}c2)">${hat}${extra}</g>
       </g>
       </g>
       <circle cx="50" cy="50" r="49.2" fill="none" stroke="#000" stroke-opacity=".06" stroke-width="1.6"/>
@@ -388,7 +388,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   // Þrívídd: tilbúin mynd úr skjákortinu ef hún er til, annars gamla teikningin þar til hún er klár
   const is3 = use3d();
   // Flati stíllinn: heilir litir, blekútlína og blekhringur utan um myndina
-  if (!want3d()) inner = flatSVG(inner, { hi: false }).replace(/stroke-opacity=".22" stroke-width="1.6"/g, 'stroke-opacity=".95" stroke-width="2.2"').replace('stroke="#000" stroke-opacity=".06" stroke-width="1.6"', `stroke="${INK}" stroke-width="${Math.max(1.6, Math.min(3, 120 / size)).toFixed(2)}"`);
+  if (!want3d()) inner = flatSVG(inner, { hi: false }).replace('stroke="#000" stroke-opacity=".06" stroke-width="1.6"', `stroke="${INK}" stroke-width="${Math.max(1.6, Math.min(3, 120 / size)).toFixed(2)}"`);
   if (is3) {
     start3d();
     const zb = opts.zb, k = key3(a, opts) + (zb ? "|z" + zb.join(",") : ""), url = got3(k);
@@ -413,7 +413,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   // Inni í borðmyndinni: teiknað sem tilbúin mynd svo birtan sé reiknuð einu sinni, ekki í hvert sinn sem eitthvað hreyfist við borðið
   if (opts.x != null && !opts.anim && !is3) {
     const k = figKey(a, size, opts), done = PNG.get(k);
-    const href = done || `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size * 3}" height="${size * 3}" viewBox="0 0 100 100">${inner}</svg>`)}`;
+    const href = done || `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size * 5}" height="${size * 5}" viewBox="0 0 100 100">${inner}</svg>`)}`;
     return `<image class="figin" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}"${done ? "" : ` data-k="${k.replace(/"/g, "&quot;")}"`} href="${href}"/>`;
   }
   if (opts.x != null) return `<svg class="figin${animCls}" x="${opts.x}" y="${opts.y}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible">${inner}</svg>`;

@@ -60,7 +60,7 @@ export function mascotSVG(m, size = 72, opts = {}) {
   const type = MASCOTS[m.type] ? m.type : "cloud";
   const c = MASCOT_COLORS[m.color != null ? m.color : MASCOTS[type].color] || MASCOT_COLORS[0];
   const cD = shade(c, c === "#FFFFFF" ? 0.85 : 0.8), cL = shade(c, 1.35);
-  const ol = `stroke="${cD}" stroke-width="2" stroke-opacity=".4"`;
+  const ol = want3d() ? `stroke="${cD}" stroke-width="2" stroke-opacity=".4"` : `stroke="#10231B" stroke-width="1.8" stroke-opacity=".9"`;
   const happy = !!opts.happy, d = m.deco || "none", id = "ms" + (n++);
   let body = "", top = 20, neck = 0;
   switch (type) {
