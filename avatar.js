@@ -4,7 +4,7 @@
 // Eldri fígúrur (með "acc") virka áfram.
 
 import { use3d, key3, got3, ask3, start3d, known, ph3 } from "./avatar3d.js";
-import { want3d, outlineF, flatSVG, INK } from "./flat.js";
+import { want3d, outlineF, softF, STYLE, flatSVG, INK } from "./flat.js";
 
 export const AV = {
   skin:      ["#FFE7D6", "#FFDCC2", "#F8CDA8", "#EDB48B", "#DDA176", "#CF9168", "#B27650", "#8E5B3C", "#6E4430", "#B9E3FF", "#D8C8FF", "#C5F0C8"],
@@ -103,7 +103,7 @@ export function bakeFigs(root = document) {
 // Leir-/vínyláferð eins og í þrívíddarteikningum: mjúk birta ofan frá vinstri, skuggi á brúnum og mjúkur gljái.
 // Unnið úr útlínu hvers hluta (höfuð, hár, föt) svo allar samsetningar fái sama þrívíddarútlit.
 export function clayF(fid, blur, depth, spec = .5, warm = "#fff", pad = 15) {
-  if (!want3d()) return outlineF(fid, blur);
+  if (!want3d()) return STYLE === "soft" ? softF(fid, blur, depth, spec) : outlineF(fid, blur);
   return `<filter id="${fid}" x="-${pad}%" y="-${pad}%" width="${100 + 2 * pad}%" height="${100 + 2 * pad}%" color-interpolation-filters="sRGB">
     <feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="b"/>
     <feDiffuseLighting in="b" surfaceScale="${depth}" diffuseConstant="1.24" lighting-color="${warm}" result="d0"><feDistantLight azimuth="240" elevation="62"/></feDiffuseLighting><feGaussianBlur in="d0" stdDeviation="${blur * .35}" result="d"/>
@@ -179,7 +179,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
                 const seg = [0, 1, 2, 3, 4].map(i => { const y = 52 + i * 6.4, w = 4.6 - i * .25, cx = x + d * i * .5;
                   return `<ellipse cx="${cx - 1.9}" cy="${y}" rx="${w}" ry="3.3" transform="rotate(-32 ${cx - 1.9} ${y})"/><ellipse cx="${cx + 1.9}" cy="${y + 3.2}" rx="${w}" ry="3.3" transform="rotate(32 ${cx + 1.9} ${y + 3.2})"/>`; }).join("");
                 const ex = x + d * 2.2;
-                return `<g fill="${hc}" stroke="${darkHair ? hcL : hcD}" stroke-width=".9">${seg}<path d="M${ex - 3} 86 Q${ex - 4.6} 92 ${ex - 2.4} 95 Q${ex} 92.5 ${ex + 2.4} 95 Q${ex + 4.6} 92 ${ex + 3} 86Z"/></g><rect x="${ex - 3.6}" y="83.6" width="7.2" height="3.6" rx="1.8" fill="${shirt}" stroke="${shade(shirt, .7)}" stroke-width=".8"/>`; }).join(""),
+                return `<g fill="${hc}" stroke="${darkHair ? hcL : hcD}" stroke-opacity="${STYLE === "soft" ? .45 : 1}" stroke-width=".9">${seg}<path d="M${ex - 3} 86 Q${ex - 4.6} 92 ${ex - 2.4} 95 Q${ex} 92.5 ${ex + 2.4} 95 Q${ex + 4.6} 92 ${ex + 3} 86Z"/></g><rect x="${ex - 3.6}" y="83.6" width="7.2" height="3.6" rx="1.8" fill="${shirt}" stroke="${shade(shirt, .7)}" stroke-width=".8"/>`; }).join(""),
     ponytail: `<path d="M70 28 Q94 30 88 60 Q84 74 76 80 Q82 60 72 44Z" fill="${hc}"/><circle cx="74" cy="31" r="3.4" fill="${shirt}"/>`,
     afro:     `<g fill="${hc}">${CURL.afro.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="14"/>`).join("")}</g>`,
     curly:    `<g fill="${hc}">${CURL.curlyB.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="10.5"/>`).join("")}</g>`,
@@ -214,13 +214,15 @@ export function avatarSVG(a, size = 40, opts = {}) {
   // ---- Augu
   const eye = (x, lash) => `<ellipse cx="${x}" cy="51" rx="5.8" ry="6.8" fill="url(#${id}w)"/><g class="avlook"><circle cx="${x + 0.6}" cy="52" r="4.5" fill="url(#${id}i)"/><circle cx="${x + 0.6}" cy="52.3" r="2.4" fill="${ink}"/></g>${flatSt ? `<path d="M${x - 5.8} 51.4 A5.8 6.8 0 0 1 ${x + 5.8} 51.4" stroke="${ink}" stroke-width="1.7" fill="none" stroke-linecap="round"/>` : `<path d="M${x - 5.6} 49.2 Q${x} 43.6 ${x + 5.6} 49.2" stroke="${ink}" stroke-opacity=".22" stroke-width="1.6" fill="none"/>`}<ellipse cx="${x - 1.2}" cy="49.6" rx="1.9" ry="2.1" fill="#fff"/><circle cx="${x + 2.2}" cy="54.3" r=".95" fill="#fff" opacity=".9"/>${lash ? `<path d="M${x - 6} 47 L${x - 8.5} 44.5 M${x - 3} 45 L${x - 4} 41.8 M${x + 6} 47 L${x + 8.5} 44.5" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`;
   // Flati stíllinn: stór, glansandi teiknimyndaaugu (stór lithimna, ljós máni neðst, tveir glampar)
+  const SOFT = STYLE === "soft";
   const irisL = shade(iris, 1.55), irisD = shade(iris, 0.55);
   const eyeF = (x, lash) => {
     const cy = 51.6, rx = 6.6, ry = 7.6, ix = x + 0.4;
     return `<ellipse cx="${x}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff"/>`
-      + `<g class="avlook"><circle cx="${ix}" cy="${cy + 1}" r="5.5" fill="${iris}"/>`
+      + (SOFT ? `<path d="M${x - rx} ${cy} A${rx} ${ry} 0 0 1 ${x + rx} ${cy} Q${x} ${cy - 3.4} ${x - rx} ${cy}Z" fill="${ink}" opacity=".12"/>` : "")
+      + `<g class="avlook"><circle cx="${ix}" cy="${cy + 1}" r="5.5" fill="${SOFT ? `url(#${id}i)` : iris}"/>`
       + `<path d="M${ix - 4.6} ${cy + 2.4} A5.5 5.5 0 0 0 ${ix + 4.6} ${cy + 2.4} A6.2 4.4 0 0 1 ${ix - 4.6} ${cy + 2.4}Z" fill="${irisL}"/>`
-      + `<circle cx="${ix}" cy="${cy + 1}" r="5.5" fill="none" stroke="${irisD}" stroke-width=".9"/>`
+      + `<circle cx="${ix}" cy="${cy + 1}" r="5.5" fill="none" stroke="${irisD}" stroke-width="${SOFT ? .6 : .9}"/>`
       + `<circle cx="${ix}" cy="${cy + 1.2}" r="2.9" fill="${ink}"/></g>`
       + `<path d="M${x - rx} ${cy} A${rx} ${ry} 0 0 1 ${x + rx} ${cy}" stroke="${ink}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`
       + `<ellipse cx="${ix - 1.9}" cy="${cy - 1.6}" rx="2.3" ry="2.6" fill="#fff"/><circle cx="${ix + 2.4}" cy="${cy + 3.4}" r="1.1" fill="#fff"/>`
@@ -267,7 +269,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   const ckB = `<ellipse cx="34" cy="60" rx="6.4" ry="4.2" fill="url(#${id}k)"/><ellipse cx="66" cy="60" rx="6.4" ry="4.2" fill="url(#${id}k)"/>`;
   const ckF = `<g fill="${shade(skin, 0.7)}" opacity=".6">${[[31,58],[35,60],[33,62],[65,58],[69,60],[67,62]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r=".9"/>`).join("")}</g>`;
   const ckBF = `<g fill="#FF7F98" opacity=".42"><ellipse cx="33" cy="61" rx="7" ry="4.6"/><ellipse cx="67" cy="61" rx="7" ry="4.6"/></g><g fill="#fff" opacity=".55"><circle cx="31" cy="59.4" r="1.1"/><circle cx="65" cy="59.4" r="1.1"/></g>`;
-  const cheeks = { blush: flatSt ? ckBF : ckB, freckles: ckF, both: (flatSt ? ckBF : ckB) + ckF }[a.cheeks] || "";
+  const cheeks = { blush: flatSt && !SOFT ? ckBF : ckB, freckles: ckF, both: (flatSt && !SOFT ? ckBF : ckB) + ckF }[a.cheeks] || "";
 
   // ---- Munnur
   const mk = opts.mood === "happy" && !["tongue", "gap", "braces", "teeth"].includes(a.mouth) ? "grin" : a.mouth;
@@ -372,7 +374,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
       ${g("f", ".4", ".32", st(0, skinL) + st(.5, skin) + st(1, shade(skin, 0.93)))}
       ${g("e", ".4", ".35", st(0, skin) + st(1, shade(skin, 0.84)))}
       ${g("b", ".5", ".38", st(0, shade(bg, 1.35)) + st(.7, bg) + st(1, shade(bg, 0.93)))}
-      ${g("k", ".5", ".5", st(0, "#FF7F98", .55) + st(1, "#FF7F98", 0))}
+      ${g("k", ".5", ".5", st(0, "#FF6F8C", SOFT ? .8 : .55) + st(SOFT ? .45 : 0, "#FF6F8C", SOFT ? .5 : .55) + st(1, "#FF7F98", 0))}
       ${g("w", ".45", ".35", st(0, "#FFFFFF") + st(1, "#EEF0F6"))}
       ${g("i", ".5", ".8", st(0, shade(iris, 1.45)) + st(.6, iris) + st(1, shade(iris, 0.6)))}
       <linearGradient id="${id}h" x1="0" y1="0" x2=".35" y2="1">${st(0, shade(hc, 1.28))}${st(.45, hc)}${st(1, shade(hc, 0.78))}</linearGradient>
@@ -400,7 +402,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
         <g class="aveyes">${eyes}</g>${flatSt ? "" : `<g filter="url(#${id}c3)">${brows}</g>`}${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseF != null ? noseF : nose}${mouth}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
         ${top ? `<g clip-path="url(#${id}fc)"><g filter="url(#${id}bl)"><rect width="100" height="100" fill="${shade(skin, 0.55)}" opacity=".42" mask="url(#${id}ms)"/></g></g>` : ""}
         <g filter="url(#${id}c)">${hairG(top)}</g>${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".3"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".22"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g>${flatSt ? hairStrands(hc, hcS) : ""}</g>` : ""}${curlT}
-        ${flatSt && brows ? `<g class="avbrows" transform="translate(0 -2.6)">${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${skin}" stroke-width="${(w * 1.45 + 2.2).toFixed(1)}"`)}${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${c}" stroke-width="${(w * 1.45).toFixed(1)}"`)}</g>` : ""}<g filter="url(#${id}c2)">${hat}${extra}</g>
+        ${flatSt && brows ? `<g class="avbrows" transform="translate(0 -2.6)">${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${skin}" stroke-width="${(w * (SOFT ? 1.2 : 1.45) + (SOFT ? 1.6 : 2.2)).toFixed(1)}"`)}${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${c}" stroke-width="${(w * (SOFT ? 1.2 : 1.45)).toFixed(1)}"`)}</g>` : ""}<g filter="url(#${id}c2)">${hat}${extra}</g>
       </g>
       </g>
       <circle cx="50" cy="50" r="49.2" fill="none" stroke="#000" stroke-opacity=".06" stroke-width="1.6"/>
