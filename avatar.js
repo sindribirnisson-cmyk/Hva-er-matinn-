@@ -131,7 +131,7 @@ function backStrands(hc) {
   return `<path d="${d}" stroke="${dk}" stroke-width=".9" stroke-opacity=".5" fill="none" stroke-linecap="round"/><path d="${h}" stroke="${hl}" stroke-width="2.2" stroke-opacity=".55" fill="none" stroke-linecap="round" stroke-dasharray="9 4"/>`;
 }
 // Flati stíllinn: hárlínur sem fylgja hárinu frá hvirflinum og ljós gljáabogi, svo hárið virki raunverulegra
-function hairStrands(hc, hcS) {
+function hairStrands(hc, hcS, fid = "") {
   const hl = shade(hc, 1.5), dk = shade(hc, 0.5);
   const soft = STYLE === "soft";
   let d = "", d2 = "", hi = "";
@@ -152,7 +152,7 @@ function hairStrands(hc, hcS) {
   if (soft) return `<path d="${d}" stroke="${dk}" stroke-width=".8" stroke-opacity=".5" fill="none" stroke-linecap="round"/>
     <path d="${d2}" stroke="${dk}" stroke-width=".5" stroke-opacity=".35" fill="none" stroke-linecap="round"/>
     <path d="M50 15 Q50 22 50 26" stroke="${dk}" stroke-width="2.6" stroke-opacity=".25" fill="none" stroke-linecap="round"/>
-    <g stroke="${(n => ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) < 70)(parseInt(hc.slice(1), 16)) ? "#8C8AB4" : mixC(shade(hc, 1.7), "#FFF6E8", .25)}" stroke-opacity=".6" fill="none" stroke-linecap="round">${hi}</g>
+    ${fid ? `<filter id="${fid}gs" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".35"/></filter>` : ""}<g filter="${fid ? `url(#${fid}gs)` : "none"}" stroke="${(n => ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) < 45)(parseInt(hc.slice(1), 16)) ? "#8C8AB4" : mixC(shade(hc, 1.7), "#FFF6E8", .25)}" stroke-opacity=".55" fill="none" stroke-linecap="round">${hi}</g>
     `;
   return `<path d="${d}" stroke="${dk}" stroke-width=".9" stroke-opacity=".55" fill="none" stroke-linecap="round"/>
     <path d="M33 27.5 Q41 22.5 48 22" stroke="${hl}" stroke-width="2.2" stroke-opacity=".7" fill="none" stroke-linecap="round"/>
@@ -249,7 +249,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   // Millistigið: vönduð teiknimyndaaugu. Stór lithimna með mynstri og dökkum hring, lítill augasteinn,
   // skuggi undir augnlokinu, þrír glampar og augnhárlína sem þykknar út í lítinn væng.
   const eyeS = (x, lash) => {
-    const d = x < 50 ? -1 : 1, cy = 51.4, rx = 6.4, ry = 7.8, ix = x + 0.3 * -d * 0 + 0.3, iy = cy + .7, r = 5.6, cid = `${id}ec${x}`;
+    const d = x < 50 ? -1 : 1, cy = 52, rx = 6.3, ry = 7, ix = x + 0.2, iy = cy + .3, r = 5.7, cid = `${id}ec${x}`;
     const irisDark = (n => ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) < 100)(parseInt(iris.slice(1), 16));
     const irisHi = irisDark ? mixC(iris, "#E9A35A", .6) : shade(iris, 1.75);
     let rays = "";
@@ -259,21 +259,21 @@ export function avatarSVG(a, size = 40, opts = {}) {
       + `<ellipse cx="${x}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#FFFFFF"/>`
       + `<g clip-path="url(#${cid})">`
       +   `<g class="avlook"><circle cx="${ix}" cy="${iy}" r="${r}" fill="url(#${id}i2)"/>`
-      +     `<path d="${rays}" stroke="${irisHi}" stroke-width=".38" stroke-opacity=".45" stroke-linecap="round"/>`
+      +     `<path d="${rays}" stroke="${irisHi}" stroke-width=".3" stroke-opacity=".28" stroke-linecap="round"/>`
       +     `<path d="M${ix - 4.2} ${iy + 1.6} A4.6 4.6 0 0 0 ${ix + 4.2} ${iy + 1.6} A5.4 3.6 0 0 1 ${ix - 4.2} ${iy + 1.6}Z" fill="${irisHi}" opacity=".55"/>`
       +     `<circle cx="${ix}" cy="${iy}" r="${r - .35}" fill="none" stroke="${irisD}" stroke-width=".55"/>`
-      +     `<circle cx="${ix}" cy="${iy + .1}" r="1.9" fill="#140E14"/></g>`
+      +     `<circle cx="${ix}" cy="${iy + .3}" r="2.4" fill="#1C1218"/></g>`
       +   `<ellipse cx="${x}" cy="${cy - ry - .6}" rx="${rx + 2}" ry="4.2" fill="${mixC(skin, "#7A4A52", .45)}" opacity=".38"/>`
       + `</g>`
-      + `<ellipse cx="${ix - 1.9}" cy="${iy - 2.4}" rx="1.7" ry="2.1" fill="#fff"/><circle cx="${ix + 2.1}" cy="${iy + 2.3}" r=".8" fill="#fff"/><circle cx="${ix + 1.1}" cy="${iy - 3.3}" r=".45" fill="#fff" opacity=".85"/>`
+      + `<ellipse cx="${ix - 1.8}" cy="${iy - 2}" rx="2" ry="2.4" fill="#fff"/><circle cx="${ix + 2.1}" cy="${iy + 2.3}" r=".8" fill="#fff"/><circle cx="${ix + 1.1}" cy="${iy - 3.3}" r=".45" fill="#fff" opacity=".85"/>`
       + (() => { const P = (t, k = 1) => [(x + d * rx * k * Math.cos(t * Math.PI / 180)).toFixed(2), (cy - ry * k * Math.sin(t * Math.PI / 180)).toFixed(2)].join(" ");
           let top = "", bot = "";
-          for (let t = 158; t >= 14; t -= 6) top += (top ? " L" : "M") + P(t, 1.07 + .2 * Math.max(0, (100 - t) / 96) - .04 * Math.max(0, (t - 100) / 58));
+          for (let t = 158; t >= 14; t -= 6) top += (top ? " L" : "M") + P(t, 1.05 + .12 * Math.max(0, (100 - t) / 96) - .02 * Math.max(0, (t - 100) / 58));
           for (let t = 14; t <= 158; t += 6) bot += " L" + P(t, .97);
           const tip = P(14, 1.08).split(" ").map(Number);
-          return `<path d="${top} L${(tip[0] + d * 2.2).toFixed(2)} ${(tip[1] - 2.4).toFixed(2)} L${(tip[0] - d * .5).toFixed(2)} ${(tip[1] + .9).toFixed(2)}${bot}Z" fill="${ink}" stroke="${ink}" stroke-width=".7" stroke-linejoin="round"/>`; })()
+          return `<path d="${top} L${(tip[0] + d * 1.2).toFixed(2)} ${(tip[1] - 1.3).toFixed(2)} L${(tip[0] - d * .3).toFixed(2)} ${(tip[1] + .6).toFixed(2)}${bot}Z" fill="${ink}" stroke="${ink}" stroke-width=".7" stroke-linejoin="round"/>`; })()
       + `<path d="M${x - d * 1} ${cy + ry - .4} Q${out - d * 1.2} ${cy + ry - 1.4} ${out - d * .2} ${cy + 2.4}" stroke="${shade(skin, .7)}" stroke-width=".6" fill="none" stroke-linecap="round" opacity=".45"/>`
-      + (lash ? `<path d="M${out + d * .9} ${cy - 3.2} Q${out + d * 3} ${cy - 4} ${out + d * 3.6} ${cy - 6.4} M${out - d * .6} ${cy - 5.4} Q${out + d * 1.6} ${cy - 7} ${out + d * 1.8} ${cy - 9.6} M${out - d * 2.8} ${cy - 6.9} Q${out - d * 1.2} ${cy - 9.2} ${out - d * 1.2} ${cy - 11.4}" stroke="${ink}" stroke-width="1.25" fill="none" stroke-linecap="round"/>` : "");
+      + (lash ? `<path d="M${out + d * .9} ${cy - 3.2} Q${out + d * 3} ${cy - 4} ${out + d * 3.6} ${cy - 6.4} M${out - d * .6} ${cy - 5.4} Q${out + d * 1.6} ${cy - 7} ${out + d * 1.8} ${cy - 9.6} " stroke="${ink}" stroke-width="1.25" fill="none" stroke-linecap="round"/>` : "");
   };
   const arc = x => `<path d="M${x - 5} 52 Q${x} 45.5 ${x + 5} 52" stroke="${ink}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
   const star = x => `<path d="M${x} 45 L${x + 1.9} 49.6 L${x + 6.6} 50 L${x + 3} 53.2 L${x + 4.1} 58 L${x} 55.4 L${x - 4.1} 58 L${x - 3} 53.2 L${x - 6.6} 50 L${x - 1.9} 49.6Z" fill="#FFC845" stroke="#E09A1A" stroke-width="1" stroke-linejoin="round"/>`;
@@ -332,6 +332,8 @@ export function avatarSVG(a, size = 40, opts = {}) {
     braces: `<path d="M42.5 62 Q50 62 57.5 62 Q57 70.5 50 70.5 Q43 70.5 42.5 62Z" fill="${ink}"/><path d="M43.5 62.6 H56.5 V65.2 Q50 66 43.5 65.2Z" fill="#fff"/><path d="M43.5 64 H56.5" stroke="#9EA3AE" stroke-width="1.2"/><g fill="#6C4DF6">${[45.5, 48.5, 51.5, 54.5].map(x => `<rect x="${x - .8}" y="63.2" width="1.6" height="1.6"/>`).join("")}</g>`,
     lips:   `<path d="M43.5 63 Q47 61 50 62.5 Q53 61 56.5 63 Q53 68 50 68 Q47 68 43.5 63Z" fill="#E0456A"/><path d="M44 63.2 Q50 64.6 56 63.2" stroke="#B9304F" stroke-width="1" fill="none"/>`
   }[mk] || "";
+  // Millistigið: mýkri og hlýrri munnur
+  const mouthS = SOFT ? mouth.replace(/stroke="#2B2033" stroke-width="2.6"/g, 'stroke="#4A2430" stroke-width="2"').replace(/stroke="#2B2033" stroke-width="([\d.]+)"/g, (m, w) => `stroke="#4A2430" stroke-width="${(w * .8).toFixed(2)}"`) : mouth;
   const beard = {
     stubble:  `<path d="M28 58 Q30 76 50 77 Q70 76 72 58 Q68 70 50 71 Q32 70 28 58Z" fill="${hc}" opacity=".28"/>`,
     mustache: `<path d="M42 61.5 Q46 57.5 50 60.5 Q54 57.5 58 61.5 Q54 63 50 61.8 Q46 63 42 61.5Z" fill="${hc}"/>`,
@@ -447,9 +449,9 @@ export function avatarSVG(a, size = 40, opts = {}) {
         <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/>
         
         ${cheeks}${beard}
-        <g class="aveyes">${eyes}</g>${flatSt ? "" : `<g filter="url(#${id}c3)">${brows}</g>`}${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseF != null ? noseF : nose}${mouth}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
+        <g class="aveyes">${eyes}</g>${flatSt ? "" : `<g filter="url(#${id}c3)">${brows}</g>`}${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseF != null ? noseF : nose}${mouthS}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
         ${top ? `<g clip-path="url(#${id}fc)"><g filter="url(#${id}bl)"><rect width="100" height="100" fill="${shade(skin, 0.55)}" opacity=".42" mask="url(#${id}ms)"/></g></g>` : ""}
-        <g filter="url(#${id}c)">${hairG(top)}</g>${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".3"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".22"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g>${flatSt ? hairStrands(hc, hcS) : ""}</g>` : ""}${curlT}
+        <g filter="url(#${id}c)">${hairG(top)}</g>${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".3"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".22"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g>${flatSt ? hairStrands(hc, hcS, id) : ""}</g>` : ""}${curlT}
         ${flatSt && brows ? `<g class="avbrows" transform="translate(0 -2.6)">${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${skin}" stroke-opacity="${SOFT ? 0 : 1}" stroke-width="${(w * (SOFT ? 1 : 1.45) + (SOFT ? 1.4 : 2.2)).toFixed(1)}"`)}${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${c}" stroke-width="${(w * (SOFT ? 1 : 1.45)).toFixed(1)}"`)}</g>` : ""}<g filter="url(#${id}c2)">${hat}${extra}</g>
       </g>
       </g>
