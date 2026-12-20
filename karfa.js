@@ -86,7 +86,8 @@ export function buildList(meals) {
 }
 
 // Staða körfunnar er geymd á tækinu (hakað, á til heima, eigin vörur, sætt, afhending).
-const blank = () => ({ checked: {}, have: {}, extras: [], sweets: {}, delivery: "", store: "", slot: "", day: "" });
+// ordered: hvaða réttir eru þegar pantaðir ("dagur|m" -> réttur, "dagur|s" -> sætt), orders: pöntunarsagan, nýjast fyrst.
+const blank = () => ({ checked: {}, have: {}, extras: [], sweets: {}, delivery: "", store: "", slot: "", day: "", ordered: {}, orders: [] });
 export function loadCart(hid) {
   try { return { ...blank(), ...(JSON.parse(localStorage.getItem("km-karfa-" + hid)) || {}) }; } catch (e) { return blank(); }
 }

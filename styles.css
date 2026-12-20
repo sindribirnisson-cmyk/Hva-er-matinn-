@@ -1066,3 +1066,12 @@ svg image.av3ph{animation-name:av3phi}
 .sheet .card h2{text-align:left}
 ol.steps{margin:0 0 14px;padding-left:22px;font-weight:700}
 ol.steps li{margin:4px 0}
+.order{border-top:1px solid var(--line);padding:6px 0}
+.ohist h2+.order{border-top:0}
+.order summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:4px 0}
+.order summary::-webkit-details-marker{display:none}
+.order summary::after{content:"›";margin-left:auto;font:800 1.4rem/1 var(--display);color:var(--muted);transition:transform .2s}
+.order[open] summary::after{transform:rotate(90deg)}
+.olist{list-style:none;margin:0 0 10px;padding:0;font-size:.9rem}
+.olist li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px dashed var(--line)}
+.olist b{font-weight:800;white-space:nowrap}
