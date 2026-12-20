@@ -418,7 +418,7 @@ function figBuilderHTML(a) {
     const face = colorTab ? `<i class="swatch" style="background:${v}"></i>` : zoomAv(avThumb(a, t, v), t);
     return `<button type="button" class="avopt${colorTab ? " color" : ""}" role="radio" aria-checked="${on}" data-act="onbav" data-f="${t}" data-v="${val}" aria-label="${colorTab ? "Litur " + (i + 1) : AV_LABEL[t][v]}">${face}${colorTab ? "" : `<span>${AV_LABEL[t][v]}</span>`}</button>`;
   }).join("");
-  return `<div class="onb-figbig">${avatarSVG(a, 150, { anim: true })}<button type="button" class="onb-dice" data-act="onbrand" aria-label="Koma mér á óvart">🎲</button></div>
+  return `<div class="onb-figbig">${avatarSVG(a, 176, { anim: true })}<button type="button" class="onb-dice" data-act="onbrand" aria-label="Koma mér á óvart">🎲</button></div>
     <div class="onb-tabs" role="tablist">
       <button type="button" role="tab" data-act="onbfigtab" data-v="quick" aria-selected="${O.figTab !== "extra"}">Grunnur</button>
       <button type="button" role="tab" data-act="onbfigtab" data-v="extra" aria-selected="${O.figTab === "extra"}">✨ Aukahlutir</button>
@@ -913,7 +913,7 @@ function avatarHTML() {
   }).join("");
   return subHeader("Fígúran mín", me ? me.name : "") + `
   <section class="card avedit">
-    <div class="avbig">${avatarSVG(a, 168, { anim: true })}</div>
+    <div class="avbig">${avatarSVG(a, 260, { anim: true })}</div>
     <div class="avrow"><button type="button" class="btn ghost sm" data-act="avrand">🎲 Koma mér á óvart</button><button type="button" class="btn ghost sm" data-act="avrand" data-wild="1">🤪 Brjálað</button></div>
     <p class="lede small">${AV_TABS.length} flokkar og yfir 200 valmöguleikar. Prófaðu þig áfram!</p>
   </section>
