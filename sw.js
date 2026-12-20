@@ -1,9 +1,10 @@
 // Service worker: geymir app-skelina svo appið opnast hratt og virkar þótt netið sé slæmt.
-const CACHE = "kvoldmatur-v27";
+const CACHE = "kvoldmatur-v28";
 const SHELL = [
-  "./", "./index.html", "./styles.css", "./app.js", "./data.js", "./avatar.js", "./av3d.js", "./avatar3d.js", "./pets3d.js", "./mascot3d.js", "./pets.js", "./mascot.js", "./history.js", "./karfa.js", "./config.js",
+  "./", "./index.html", "./styles.css", "./einkenni.css", "./app.js", "./data.js", "./avatar.js", "./av3d.js", "./avatar3d.js", "./pets3d.js", "./mascot3d.js", "./pets.js", "./mascot.js", "./history.js", "./karfa.js", "./config.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png", "./icons/favicon-64.png", "./icons/icon-maskable-512.png"
+  "./icons/apple-touch-icon.png", "./icons/favicon-64.png", "./icons/icon-maskable-512.png",
+  "./img/brand/wish.svg", "./img/brand/week.svg", "./img/brand/cart.svg", "./img/brand/stats.svg", "./img/brand/pot.svg"
 ];
 
 self.addEventListener("install", e => {

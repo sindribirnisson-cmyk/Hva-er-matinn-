@@ -1,0 +1,184 @@
+/* =====================================================================
+   EINKENNI 2026: „Kvöldmatur“ fær sitt eigið útlit
+   Flatt og öruggt: hlýr pappírsgrunnur, dökk blekútlína, harðir skuggar
+   (eins og prentað límmiðaspjald), heilir litafletir í stað litbrigða og
+   teiknaðar myndir í stað emoji. Smaragðsgrænn er aðalliturinn.
+   Þessi skrá er hlaðin á eftir styles.css og leggst ofan á hana.
+   ===================================================================== */
+:root{
+  --k:#10231B;                 /* blek: útlínur, texti og skuggar */
+  --paper:#FFF7EA;             /* hlýr pappír */
+  --emerald:#0E8F62; --emerald-deep:#076B48; --mint:#C9EFD9;
+  --butter:#FFD24A; --pink:#FFB4C6; --tomato:#F2553D; --sky:#A9DBFF; --oat:#F3E3C7;
+  --bw:2.5px;                  /* þykkt útlínu */
+  --hs:0 4px 0 var(--k);       /* harður skuggi */
+  --hs-sm:0 3px 0 var(--k);
+
+  --bg:var(--paper); --surface:#FFFDF8; --ink:var(--k); --muted:#4F6157; --line:#E8DCC6;
+  --accent:var(--tomato); --brand:var(--emerald); --brand-deep:var(--emerald-deep); --brand-soft:var(--mint);
+  --in:#12965F; --in-soft:#D3F2E1; --late:#F08A1C; --late-soft:#FFE8C7;
+  --out:#9AA39D; --out-soft:#ECE6DA;
+  --btn:var(--emerald); --btn-shadow:var(--k);
+  --tab-on:var(--k); --tab-on-ink:var(--paper);
+  --sun:var(--butter); --coral:var(--tomato);
+  --display:"Fraunces","Bricolage Grotesque",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --k:#050D09; --paper:#0F1A15; --bg:#0F1A15; --surface:#18271F; --ink:#FFF7EA; --muted:#A8B8AE; --line:#2A3D33;
+    --brand:#3FD39A; --brand-soft:#173A2C; --mint:#173A2C; --tab-on:#FFF7EA; --tab-on-ink:#0F1A15;
+    --hs:0 4px 0 #050D09; --hs-sm:0 3px 0 #050D09;
+  }
+}
+:root[data-theme="dark"]{
+  --k:#050D09; --paper:#0F1A15; --bg:#0F1A15; --surface:#18271F; --ink:#FFF7EA; --muted:#A8B8AE; --line:#2A3D33;
+  --brand:#3FD39A; --brand-soft:#173A2C; --mint:#173A2C; --tab-on:#FFF7EA; --tab-on-ink:#0F1A15;
+  --hs:0 4px 0 #050D09; --hs-sm:0 3px 0 #050D09;
+}
+/* Útlínulitur sem sést líka í dökku */
+:root{--edge:var(--k)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--edge:#3C5446}}
+:root[data-theme="dark"]{--edge:#3C5446}
+
+/* ---------- Letur: Fraunces í fyrirsögnum, mjúkt og ákveðið ---------- */
+h1,h2,h3,.brand b,.tile b,.dtxt b,.big b,.rc h2,.rc-big,.recap-banner b,.recap-cta b,.count strong{
+  font-family:var(--display);font-variation-settings:"SOFT" 100,"WONK" 1;font-weight:900;letter-spacing:-.02em}
+.hero.card h1{font-weight:900;letter-spacing:-.03em}
+
+/* ---------- Spjöld: blekútlína og harður skuggi, engin mjúk móða ---------- */
+.card,.person,.tile,.dinner,.recap-banner,.recap-cta,.who-btn,.onb-card{
+  border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs)!important}
+.card{border-radius:24px}
+.sheet .card{box-shadow:none!important;border-bottom:0!important}
+.banner{background:var(--sky);color:var(--k);border:var(--bw) solid var(--edge);border-radius:16px;font-weight:600}
+.banner b{font-weight:900}
+
+/* ---------- Takkar ---------- */
+.btn{border:var(--bw) solid var(--edge);box-shadow:var(--hs-sm);font-weight:900;letter-spacing:.005em}
+.btn:active{box-shadow:0 0 0 var(--k);transform:translateY(3px)}
+.btn.ghost{border:var(--bw) solid var(--edge);box-shadow:var(--hs-sm);background:var(--surface)}
+.iconbtn,.me select{border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs-sm)}
+.linkbtn{color:var(--emerald-deep);text-decoration-thickness:2px;text-underline-offset:3px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .linkbtn{color:var(--brand)}}
+:root[data-theme="dark"] .linkbtn{color:var(--brand)}
+.tchip,.chip{border:2px solid var(--edge)!important}
+.tchip[aria-pressed="true"],.tchip[aria-checked="true"]{box-shadow:var(--hs-sm)}
+
+/* ---------- Dagar: stimplar ---------- */
+.day{border:var(--bw) solid var(--edge);border-radius:14px;box-shadow:var(--hs-sm);margin-bottom:4px}
+.day[aria-pressed="true"]{background:var(--emerald);color:#fff;border-color:var(--edge)}
+.day b{font-family:var(--display);font-variation-settings:"SOFT" 100;font-weight:900}
+
+/* ---------- Haus: nýtt merki ---------- */
+.brand img{border-radius:12px;border:var(--bw) solid var(--edge);box-shadow:var(--hs-sm);width:38px;height:38px}
+.brand b{font-size:1.3rem}
+
+/* ---------- „Í matinn í kvöld“: heill litaflötur ---------- */
+.dinner{background:var(--butter)!important;color:var(--k)}
+.dinner .dtxt small{color:var(--k);opacity:.75}
+.dinner .dtxt span{color:var(--k);opacity:.85}
+.dinner.empty{background:var(--surface)!important;border-style:solid!important}
+.dinner .plate{border:var(--bw) solid var(--k);box-shadow:var(--hs-sm)!important}
+.dinner.empty .plate{background:var(--butter) url(img/brand/pot.svg) center/78% no-repeat!important;font-size:0}
+.dinner.empty .plate > *{display:none}
+
+/* ---------- Hetjan „Í kvöld.“: grænn flötur með borðinu ---------- */
+.hero.card{background:var(--emerald);color:#fff}
+.hero.card h1 .dot{color:var(--butter)}
+.hero .big b{color:var(--butter)}
+.hero .big span,.hero .legend,.hero .empty,.hero .plannote{color:#fff}
+.hero .big em{color:rgba(255,255,255,.8)}
+.hero .legend i.in{background:var(--butter)}
+.hero .legend i.none{border-color:#fff}
+.hero .seat .nmp rect{stroke:var(--k);stroke-width:1.6;filter:none}
+.hero .seat .nmp .nm{fill:var(--k)}
+.hero .plateline .pl{border:2px solid var(--k)}
+.hero .pets .pname,.hero .pets small{color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero.card{background:#0B5E41}}
+:root[data-theme="dark"] .hero.card{background:#0B5E41}
+
+/* ---------- Svarhnappar: flatir, blekrammi, harður skuggi ---------- */
+.choice button{border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs)!important;background:var(--surface);color:var(--ink)}
+.choice button:active{box-shadow:0 1px 0 var(--k)!important;transform:translateY(3px)}
+.choice .c-in[aria-pressed="true"]{background:var(--in)!important;color:#fff}
+.choice .c-late[aria-pressed="true"]{background:var(--late)!important;color:var(--k)}
+.choice .c-out[aria-pressed="true"]{background:var(--out)!important;color:#fff}
+.choice button[aria-pressed="true"] svg{filter:none}
+.seg{border:2px solid var(--edge)}
+
+/* ---------- Flýtireitir: heilir litir + teiknaðar myndir ---------- */
+.tiles{gap:12px}
+.tile{border-radius:22px;color:var(--k)!important;position:relative;overflow:hidden}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--k)!important}
+.tile .emo,.tile .minical{display:none!important}
+.tile::before{content:"";display:block;width:64px;height:64px;margin-bottom:8px;background:center/contain no-repeat;flex:0 0 auto}
+.tiles .wish-tile{background:var(--pink)!important}
+.tiles .wish-tile::before{background-image:url(img/brand/wish.svg)}
+.tiles .week-tile{background:var(--sky)!important}
+.tiles .week-tile::before{background-image:url(img/brand/week.svg)}
+.tiles .cart-tile{background:var(--mint)!important}
+.tiles .cart-tile::before{background-image:url(img/brand/cart.svg);margin:0;width:56px;height:56px}
+.tiles .stats-tile{background:var(--butter)!important}
+.tiles .stats-tile::before{background-image:url(img/brand/stats.svg);margin:0;width:56px;height:56px}
+.tile small{opacity:.85;color:var(--k)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tiles .cart-tile{background:#9BE3BE!important}}
+:root[data-theme="dark"] .tiles .cart-tile{background:#9BE3BE!important}
+
+/* ---------- Samantekt vikunnar og annað sem var með litbrigðum ---------- */
+.recap-banner,.recap-cta{background:var(--butter)!important;color:var(--k)}
+.todaywish{background:var(--mint)}
+.alldone{background:var(--butter)!important;color:var(--k)!important;border:2px solid var(--k)}
+.sbar{border:2px solid var(--edge)}
+.sbar i{background:var(--emerald)!important}
+.rc{border:var(--bw) solid var(--k);box-shadow:var(--hs)}
+.rc1,.rc5{background:var(--sky)!important} .rc2{background:var(--mint)!important}
+.rc3{background:var(--butter)!important} .rc4{background:var(--pink)!important}
+.sweetq{background:var(--pink)!important}
+.wow-card{background:var(--butter)!important;border:var(--bw) solid var(--k);box-shadow:var(--hs)}
+
+/* ---------- Diskar fyrir rétti: hreinn hvítur diskur með blekrönd ---------- */
+.dish-card .emo-big,.emo-sm,.dinner:not(.empty) .plate,.wow-dish,.rc-dish{
+  background:#fff!important;box-shadow:inset 0 0 0 6px #F3EADB,var(--hs-sm)!important;border:var(--bw) solid var(--k)}
+.dish-card[aria-pressed="true"] .emo-big{box-shadow:inset 0 0 0 6px #F3EADB,0 0 0 4px var(--tomato)!important}
+.dish-card{border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs-sm)!important}
+
+/* ---------- Tómir skjáir ---------- */
+.empty .emo-bub{background:var(--butter)!important;border:var(--bw) solid var(--k);box-shadow:var(--hs-sm)!important}
+
+/* ---------- Merki og smápillur ---------- */
+.badge{border:2px solid var(--edge)}
+.youtag{background:var(--k);color:var(--paper)}
+.nudge-banner{border:var(--bw) solid var(--edge);box-shadow:var(--hs-sm)}
+
+/* ---------- Fígúruhringir við borðið: ákveðnari útlína ---------- */
+.seat.in .ch{stroke:var(--butter)}
+.seat.none .ch{stroke:#fff}
+.seat .qb circle{fill:var(--butter);stroke:var(--k)}
+.seat .qb text{fill:var(--k)}
+.who-btn{border-radius:18px}
+
+/* ---------- Gæludýrasvæðið á græna fletinum ---------- */
+.hero .bubble{background:var(--surface);color:var(--ink);border:2px solid var(--k)}
+.hero .bubble::after{border-top-color:var(--k)}
+.hero .petlinks .linkbtn{background:var(--surface)!important;color:var(--k)!important;border:2px solid var(--k);box-shadow:var(--hs-sm);text-decoration:none}
+.hero .pet,.hero .pet b,.hero .pet small,.hero .pet span{color:#fff}
+
+/* ---------- Titlar: flatir verðlaunapeningar ---------- */
+.award{border:var(--bw) solid var(--edge);box-shadow:var(--hs)!important}
+.awards .award .aw-emo.medal{background:var(--m)!important;border:var(--bw) solid var(--k);box-shadow:var(--hs-sm)!important}
+.awards .award:nth-child(6n+1) .aw-emo.medal{--m:var(--butter)}
+.awards .award:nth-child(6n+2) .aw-emo.medal{--m:var(--sky)}
+.awards .award:nth-child(6n+3) .aw-emo.medal{--m:var(--pink)}
+.awards .award:nth-child(6n+4) .aw-emo.medal{--m:var(--mint)}
+.awards .award:nth-child(6n+5) .aw-emo.medal{--m:#FFB27A}
+.awards .award:nth-child(6n+6) .aw-emo.medal{--m:#D9CBFF}
+.aw-emo.medal i{background:#FFFDF8!important;border:2px solid var(--k);box-shadow:none!important}
+.aw-emo.medal::before{background:var(--emerald)!important;top:44px}
+.aw-emo.medal::after{display:none}
+.stat,.statbox,.sbox{border-color:var(--edge)}
+
+/* ---------- Dökk stilling: halda ljósum spjöldum á græna fletinum læsilegum ---------- */
+.dinner.empty,.dinner.empty .dtxt small,.dinner.empty .dtxt span{color:var(--ink)}
+.hero .seat .nmp rect{fill:#FFFDF8}
+.hero .seat .nmp .nm{fill:#10231B!important}
+.hero .petlinks .linkbtn{background:#FFFDF8!important;color:#10231B!important;border-color:#10231B}
