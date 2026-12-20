@@ -17,18 +17,37 @@ export function outlineF(fid, blur) {
   </filter>`;
 }
 
-// Gerir öll litbrigði að einum lit (miðjulitnum) og tekur mýktina úr skuggum.
-export function flatSVG(s) {
+// Litbrigðum er breytt í teiknimyndaskyggingu („cel“): ljós flötur, harður skuggi á annarri hliðinni
+// og lítill glampi. Engin mýkt, en dýpt eins og í vandaðri myndskreytingu.
+const hex = c => /^#[0-9a-f]{6}$/i.test(c);
+function tone(c, f) {
+  if (!hex(c)) return c;
+  const n = parseInt(c.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.max(0, Math.min(255, Math.round(f > 1 ? x + (255 - x) * (f - 1) : x * f))));
+  return "#" + v.map(x => x.toString(16).padStart(2, "0")).join("");
+}
+export function flatSVG(s, opt = {}) {
   s = s.replace(/<(radialGradient|linearGradient)\b([^>]*)>([\s\S]*?)<\/\1>/g, (m, tag, attrs, body) => {
     const stops = [...body.matchAll(/<stop\b[^>]*>/g)].map(x => x[0]);
     if (!stops.length) return m;
     const off = t => { const v = /offset="([^"]+)"/.exec(t); return v ? parseFloat(v[1]) * (v[1].endsWith("%") ? .01 : 1) : 0; };
-    // Ljósi bletturinn (gljái) á að hverfa; annars miðjuliturinn
-    let pick = stops.reduce((b, t) => Math.abs(off(t) - .5) < Math.abs(off(b) - .5) ? t : b, stops[0]);
+    const pick = stops.reduce((b, t) => Math.abs(off(t) - .5) < Math.abs(off(b) - .5) ? t : b, stops[0]);
     const col = (/stop-color="([^"]+)"/.exec(pick) || [])[1] || "#fff";
     const op = (/stop-opacity="([^"]+)"/.exec(pick) || [])[1];
-    const stop = `<stop offset="0" stop-color="${col}"${op != null ? ` stop-opacity="${op}"` : ""}/>`;
-    return `<${tag}${attrs}>${stop}</${tag}>`;
+    const o = op != null ? ` stop-opacity="${op}"` : "";
+    // Gegnsæ lög (ljós ofan, skuggi neðan): bara harði skugginn neðst helst
+    if (op != null && parseFloat(op) < 1) {
+      const last = stops[stops.length - 1], lc = (/stop-color="([^"]+)"/.exec(last) || [])[1] || "#000", lo = (/stop-opacity="([^"]+)"/.exec(last) || [])[1] || "0";
+      if (parseFloat(lo) > 0 && stops.length > 2) return `<${tag}${attrs}><stop offset="0" stop-color="${lc}" stop-opacity="0"/><stop offset=".64" stop-color="${lc}" stop-opacity="0"/><stop offset=".64" stop-color="${lc}" stop-opacity="${lo}"/><stop offset="1" stop-color="${lc}" stop-opacity="${lo}"/></${tag}>`;
+      return `<${tag}${attrs}><stop offset="0" stop-color="${col}"${o}/></${tag}>`;
+    }
+    if (!hex(col) || stops.length < 2) return `<${tag}${attrs}><stop offset="0" stop-color="${col}"${o}/></${tag}>`;
+    const hi = tone(col, 1.22), sh = tone(col, opt.hi === false ? 0.9 : 0.84);
+    const st = (a, c) => `<stop offset="${a}" stop-color="${c}"${o}/>`;
+    // Geislalitbrigði: glampi efst til vinstri, skuggi á ytri brún. Línuleg: skuggi neðst.
+    const bands = tag === "radialGradient"
+      ? (opt.hi === false ? st(0, col) : st(0, hi) + st(.16, hi) + st(.16, col)) + st(.72, col) + st(.72, sh) + st(1, sh)
+      : st(0, col) + st(.62, col) + st(.62, sh) + st(1, sh);
+    return `<${tag}${attrs}>${bands}</${tag}>`;
   });
   // Mjúkir skuggar verða að hreinum flötum skuggum
   s = s.replace(/<feGaussianBlur\b[^>]*\/>/g, "");

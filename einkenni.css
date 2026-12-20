@@ -206,8 +206,8 @@ input.inp,.field input,.extra input,textarea{border-color:var(--edge)!important}
 input:focus,textarea:focus{outline:3px solid var(--butter);outline-offset:1px}
 .onb-dots i{background:var(--rule)}
 .onb-dots i.on{background:var(--emerald)}
-.emo-sm .food-svg{width:80%;height:80%}
-.emo-big .food-svg{width:74%;height:74%}
+.emo-sm .food-svg{width:90%;height:90%}
+.emo-big .food-svg{width:82%;height:82%}
 /* Samantekt vikunnar: teiknað umslag í stað emoji */
 .rb-emo,.recap-cta > span{font-size:0!important;width:48px;height:48px;flex:0 0 48px;background:url(img/brand/recap.svg) center/contain no-repeat}
 /* Smiðir fyrir gæludýr og karaktera: flatt svið, sól á bak við og motta undir */
@@ -224,3 +224,15 @@ input:focus,textarea:focus{outline:3px solid var(--butter);outline-offset:1px}
 .rc,.rc h2,.rc p,.rc small,.rc .rc-big{color:#10231B!important}
 .rc2{background:#C9EFD9!important}
 .rc .dots span,.rc .wk span{color:#10231B}
+
+/* =====================================================================
+   UMFERÐ 3: stærra svið þegar maður velur fígúruna sína
+   ===================================================================== */
+.avbig{position:relative;width:100%;display:grid;place-items:center;padding:18px 0 22px;margin:-6px 0 0;border-radius:20px;
+  background:radial-gradient(closest-side,var(--butter) 0 97%,transparent 99%) 50% 50%/min(290px,78vw) min(290px,78vw) no-repeat}
+.avbig .fig{width:min(240px,64vw);height:min(240px,64vw);box-shadow:0 6px 0 var(--k)!important;border-radius:50%}
+.onb-figbig{width:176px;height:176px;margin:4px auto 14px}
+.onb-figbig>svg,.onb-figbig>img{width:176px;height:176px;box-shadow:0 5px 0 var(--k);border-radius:50%}
+.onb-figbig::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:var(--butter);z-index:-1}
+.onb-figbig{isolation:isolate}
+.onb-dice{border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs-sm)!important;right:-14px;bottom:2px;width:52px;height:52px}
