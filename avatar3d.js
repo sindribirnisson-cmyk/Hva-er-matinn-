@@ -351,7 +351,9 @@ export const AV_THUMB_PX = 192;
 import { renderObjsAsync as _render, can3d as _can } from "./av3d.js";
 const VER = "v1";
 const IMG = new Map(), PX = 448, THUMB = 240;
-export const use3d = () => _can();
+import { want3d } from "./flat.js";
+// Sjálfgefið er flati teiknistíllinn; þrívíddin bara ef kveikt er á henni í Stillingum
+export const use3d = () => want3d() && _can();
 export function key3(a, opts = {}) {
   const x = { ...fixAvatar(a) }; delete x.bg; delete x.bgPattern;
   return VER + JSON.stringify([x, opts.crown ? 1 : 0, opts.mood === "happy" ? 1 : 0]);

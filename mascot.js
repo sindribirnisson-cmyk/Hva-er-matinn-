@@ -1,4 +1,5 @@
 import { clayF } from "./avatar.js";
+import { want3d, flatSVG } from "./flat.js";
 import { use3d, got3, ask3o, start3d, known, ph3 } from "./avatar3d.js";
 import { mascotObjs, MASCOT_CAM } from "./mascot3d.js";
 // Krúttkarakterar: fjölskyldur án gæludýrs fá sinn eigin karakter sem er hvorki manneskja né alvöru dýr.
@@ -178,7 +179,8 @@ export function mascotSVG(m, size = 72, opts = {}) {
     if (url) inner = `<image class="av3d" x="-5" y="-5" width="110" height="110" href="${url}"/>`;
     else { ask3o(k, () => mascotObjs(type, c, d, happy), MASCOT_CAM); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}" data-box="-5">${known(k) ? "" : ph3([[50, 58, 32, 34, c]])}</g>`; }
   }
-  return `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<defs>${clayF(id + "c", 2.8, 3.6)}</defs><ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}">${inner}</g></svg>`;
+  const out = `<svg class="mascot-svg${opts.anim === false ? "" : " anim"}" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${mdefs}<defs>${clayF(id + "c", 2.8, 3.6)}</defs><ellipse cx="50" cy="95.5" rx="30" ry="5" fill="url(#${id}sh)"/><g class="mbody" id="${id}">${inner}</g></svg>`;
+  return want3d() ? out : flatSVG(out);
 }
 
 export function randomMascot(seed) {

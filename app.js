@@ -4,6 +4,7 @@ import { use3d, AV_ZOOM3, AV_THUMB_TABS } from "./avatar3d.js";
 import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMascot } from "./mascot.js";
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
+import { foodArt, foodAt } from "./food.js";
 import { CATS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
 
 /* ---------- Dagsetningar og texti ---------- */
@@ -1009,7 +1010,7 @@ function statsHTML() {
       <div><b>${me.wishes}</b><span>óskir</span></div>
       <div><b>${me.granted}</b><span>rættust</span></div>
     </div>
-    ${me.favIdea ? `<p class="lede small">Uppáhaldið þitt: <b>${esc(me.favIdea.name)}</b> ${dishPic(me.favIdea).startsWith("<") ? "" : dishPic(me.favIdea)}</p>` : ""}
+    ${me.favIdea ? `<p class="lede small">Uppáhaldið þitt: <b>${esc(me.favIdea.name)}</b> ${me.favIdea.photo ? "" : `<span class="emo-inl">${dishPic(me.favIdea)}</span>`}</p>` : ""}
   </section>` : ""}
   <p class="lede small" style="text-align:center">Tölurnar uppfærast jafnóðum. Hver nær næsta titli? 😉</p>`;
 }
@@ -1249,6 +1250,10 @@ function settingsHTML() {
     <div class="chips" role="radiogroup" aria-label="Útlit">
       ${[["auto", "📱 Eins og síminn"], ["light", "☀️ Ljóst"], ["dark", "🌙 Dökkt"]].map(([v, l]) => `<button type="button" class="chip" role="radio" data-act="theme" data-v="${v}" aria-checked="${th === v}" aria-pressed="${th === v}">${l}</button>`).join("")}
     </div>
+    <h2 style="margin-top:22px">Fígúrur</h2>
+    <div class="chips" role="radiogroup" aria-label="Fígúrur">
+      ${[["0", "✏️ Teiknaðar"], ["1", "🧸 Þrívídd"]].map(([v, l]) => `<button type="button" class="chip" role="radio" data-act="fig3d" data-v="${v}" aria-checked="${ls.get("km-fig3d", "0") === v}" aria-pressed="${ls.get("km-fig3d", "0") === v}">${l}</button>`).join("")}
+    </div>
     <h2 style="margin-top:22px">Hljóð</h2>
     <div class="chips">${[["1", "🔈 Lítil hljóð"], ["0", "🔇 Ekkert hljóð"]].map(([v, l]) => `<button type="button" class="chip" data-act="sound" data-v="${v}" aria-pressed="${ls.get("km-sound", "1") === v}">${l}</button>`).join("")}</div>
     <h2 style="margin-top:22px">Gæludýr</h2>
@@ -1427,7 +1432,7 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const nm = shortName(p.name), fs = opts.edit ? 12.5 : 11.5, tw = Math.max(32, nm.length * fs * 0.64 + 16), ty = cy + (opts.edit ? 33 : 32);
     grow(cx - 30, cy - 30, cx + 30, cy + 30);
     grow(cx - tw / 2, ty - 9, cx + tw / 2, ty + 9);
-    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18" style="fill:url(#${pg})"/><circle class="dish-in" cx="${px}" cy="${py}" r="11.5" style="fill:url(#${pg}i)"/><path class="dish-hi" d="M${px - 13} ${py - 6} A14 14 0 0 1 ${px - 4} ${py - 13.5}"/>${opts.food ? `<text class="food" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
+    if (isIn(s) && !opts.edit) dishes += `<g class="${pop}"><circle class="dish ${s}" cx="${px}" cy="${py}" r="18" style="fill:url(#${pg})"/><circle class="dish-in" cx="${px}" cy="${py}" r="11.5" style="fill:url(#${pg}i)"/><path class="dish-hi" d="M${px - 13} ${py - 6} A14 14 0 0 1 ${px - 4} ${py - 13.5}"/>${opts.food ? foodAt(opts.food, px, py, 20) : ""}</g>`;
     const tap = !opts.edit && opts.tap && opts.tap(p.id);
     const ed = opts.edit ? ` data-seat="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}. Dragðu eða notaðu örvatakka til að færa."`
       : tap ? ` data-act="nudge" data-id="${p.id}" tabindex="0" role="button" aria-label="Minna ${esc(p.name)} á að svara"` : "";
@@ -1451,7 +1456,7 @@ function tableInner(shape, ppl, kidList, pos, statusOf, kidOn, opts = {}) {
     const pop = !fresh && prev["kid:" + c.id] !== "in" ? "pop" : "";
     const [cx, cy] = at(shape, t, CH + 4), [px, py] = at(shape, t, -18);
     grow(cx - 16, cy - 16, cx + 16, cy + 16);
-    if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish kidd" cx="${px}" cy="${py}" r="11" style="fill:url(#${pg})"/>${opts.food ? `<text class="food sm" x="${px}" y="${py + 0.5}">${opts.food}</text>` : ""}</g>`;
+    if (!opts.edit) dishes += `<g class="${pop}"><circle class="dish kidd" cx="${px}" cy="${py}" r="11" style="fill:url(#${pg})"/>${opts.food ? foodAt(opts.food, px, py, 13, "food sm") : ""}</g>`;
     seats += `<g class="seat kid"><title>${esc(c.name)}</title><g class="sitter ${pop}"><circle class="ch" cx="${cx}" cy="${cy}" r="16"/>${avatarSVG(figOf(c), 30, { x: cx - 15, y: cy - 15 })}</g></g>`;
   });
 
@@ -1590,7 +1595,7 @@ const DISH_EMOJI = [
 ];
 const dishEmoji = name => { const n = name.toLowerCase(); for (const [re, e] of DISH_EMOJI) if (re.test(n)) return e; return "🍽️"; };
 // Mynd af rétti: eigin ljósmynd, valið emoji eða sjálfvalið emoji eftir nafni.
-const dishPic = i => i && i.photo ? `<img class="dpic" src="${esc(i.photo)}" alt="">` : (i && i.emoji) || dishEmoji((i && i.name) || "");
+const dishPic = i => i && i.photo ? `<img class="dpic" src="${esc(i.photo)}" alt="">` : foodArt((i && i.emoji) || dishEmoji((i && i.name) || ""));
 const PICK_EMOJI = ["🍔","🍕","🌮","🍝","🍣","🐟","🍲","🍗","🍖","🌭","🥞","🥗","🍚","🍛","🍜","🍳","🥘","🫕","🥙","🍱","🥩","🧆","🍤","🥧"];
 // "Síðast eldað": hversu langt síðan
 function agoTxt(k) {
@@ -1651,13 +1656,13 @@ function wishScreenHTML() {
     <h2>Bæta við eigin rétt</h2>
     <p class="lede small">T.d. „Lasagna ömmu“. Veldu mynd eða taktu ljósmynd.</p>
     <div class="newdish">
-      <span class="emo-big preview">${UI.newPhoto ? `<img class="dpic" src="${UI.newPhoto}" alt="">` : UI.newEmoji || dishEmoji(UI.newIdea || "")}</span>
+      <span class="emo-big preview">${UI.newPhoto ? `<img class="dpic" src="${UI.newPhoto}" alt="">` : foodArt(UI.newEmoji || dishEmoji(UI.newIdea || ""))}</span>
       <div class="wadd"><input type="text" id="newidea" class="inp" data-k="newidea" value="${esc(UI.newIdea)}" placeholder="Nafn á rétti" maxlength="80" aria-label="Nýr réttur" autocomplete="off">
       <button class="btn" type="button" data-act="addidea">Bæta við</button></div>
     </div>
     <div class="emopick" role="radiogroup" aria-label="Mynd">
       <label class="emo-opt photo" aria-label="Taka eða velja ljósmynd">📷<input type="file" accept="image/*" data-act="photo" hidden></label>
-      ${PICK_EMOJI.map(e => `<button type="button" class="emo-opt" role="radio" data-act="pickemo" data-e="${e}" aria-checked="${UI.newEmoji === e && !UI.newPhoto}">${e}</button>`).join("")}
+      ${PICK_EMOJI.map(e => `<button type="button" class="emo-opt" role="radio" data-act="pickemo" data-e="${e}" aria-checked="${UI.newEmoji === e && !UI.newPhoto}" aria-label="${e}">${foodArt(e)}</button>`).join("")}
     </div>
   </section>
   ${(() => { const hist = D.ideas.filter(i => i.last_cooked && i.last_cooked <= TODAY).sort((a, b) => a.last_cooked < b.last_cooked ? 1 : -1).slice(0, 5);
@@ -2038,6 +2043,8 @@ app.addEventListener("click", async ev => {
     case "nudge": sendNudge(id); render(); return;
     case "dtime": setMeta(UI.sel, { dinner_time: b.dataset.t }); render(); if (b.dataset.t) toast("Matur kl. " + b.dataset.t + " 🍽️"); return;
     case "theme": ls.set("km-theme", b.dataset.v); applyTheme(b.dataset.v); render(); return;
+    // Skipt um teiknistíl: endurhlaðið svo allar myndir séu teiknaðar upp á nýtt
+    case "fig3d": if (ls.get("km-fig3d", "0") !== b.dataset.v) { ls.set("km-fig3d", b.dataset.v); location.reload(); } return;
     case "openavatar": {
       if (!UI.me) { toast("Veldu fyrst hver þú ert."); return; }
       const m = memberById(UI.me); UI.av = fixAvatar(m.avatar || randomAvatar()); UI.avTab = "hair"; UI.settings = false; UI.view = "avatar"; render(); return;

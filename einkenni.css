@@ -40,7 +40,10 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--edge:#3C5446}}
 :root[data-theme="dark"]{--edge:#3C5446}
 
-/* ---------- Letur: Fraunces í fyrirsögnum, mjúkt og ákveðið ---------- */
+/* ---------- Letur: Fraunces alls staðar, mjúkt og ákveðið ---------- */
+:root{--body:"Fraunces",Georgia,serif}
+body{font-family:var(--body);font-variation-settings:"SOFT" 100,"WONK" 0;font-optical-sizing:auto;font-weight:500}
+button,input,select,textarea{font-family:var(--body);font-variation-settings:"SOFT" 100,"WONK" 0}
 h1,h2,h3,.brand b,.tile b,.dtxt b,.big b,.rc h2,.rc-big,.recap-banner b,.recap-cta b,.count strong{
   font-family:var(--display);font-variation-settings:"SOFT" 100,"WONK" 1;font-weight:900;letter-spacing:-.02em}
 .hero.card h1{font-weight:900;letter-spacing:-.03em}
@@ -82,20 +85,16 @@ h1,h2,h3,.brand b,.tile b,.dtxt b,.big b,.rc h2,.rc-big,.recap-banner b,.recap-c
 .dinner.empty .plate{background:var(--butter) url(img/brand/pot.svg) center/78% no-repeat!important;font-size:0}
 .dinner.empty .plate > *{display:none}
 
-/* ---------- Hetjan „Í kvöld.“: grænn flötur með borðinu ---------- */
-.hero.card{background:var(--emerald);color:#fff}
-.hero.card h1 .dot{color:var(--butter)}
-.hero .big b{color:var(--butter)}
-.hero .big span,.hero .legend,.hero .empty,.hero .plannote{color:#fff}
-.hero .big em{color:rgba(255,255,255,.8)}
-.hero .legend i.in{background:var(--butter)}
-.hero .legend i.none{border-color:#fff}
+/* ---------- Hetjan „Í kvöld.“: ljóst spjald, borðið stendur á mintugrænni mottu ---------- */
+.hero.card{background:var(--surface)}
+.hero.card h1 .dot{color:var(--tomato)}
+.hero .big b{color:var(--emerald)}
+.hero .table{background:radial-gradient(closest-side,var(--mint) 0 92%,transparent 92.5%) center/88% 80% no-repeat}
+.hero .legend i.in{background:var(--in)}
 .hero .seat .nmp rect{stroke:var(--k);stroke-width:1.6;filter:none}
-.hero .seat .nmp .nm{fill:var(--k)}
-.hero .plateline .pl{border:2px solid var(--k)}
-.hero .pets .pname,.hero .pets small{color:#fff}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero.card{background:#0B5E41}}
-:root[data-theme="dark"] .hero.card{background:#0B5E41}
+.hero .plateline .pl{border:2px solid var(--edge)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero .big b{color:var(--brand)}}
+:root[data-theme="dark"] .hero .big b{color:var(--brand)}
 
 /* ---------- Svarhnappar: flatir, blekrammi, harður skuggi ---------- */
 .choice button{border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs)!important;background:var(--surface);color:var(--ink)}
@@ -151,17 +150,16 @@ h1,h2,h3,.brand b,.tile b,.dtxt b,.big b,.rc h2,.rc-big,.recap-banner b,.recap-c
 .nudge-banner{border:var(--bw) solid var(--edge);box-shadow:var(--hs-sm)}
 
 /* ---------- Fígúruhringir við borðið: ákveðnari útlína ---------- */
-.seat.in .ch{stroke:var(--butter)}
-.seat.none .ch{stroke:#fff}
+.seat .ch{stroke-width:3}
+.seat.none .ch{stroke:var(--k);stroke-opacity:.45}
 .seat .qb circle{fill:var(--butter);stroke:var(--k)}
 .seat .qb text{fill:var(--k)}
 .who-btn{border-radius:18px}
 
-/* ---------- Gæludýrasvæðið á græna fletinum ---------- */
-.hero .bubble{background:var(--surface);color:var(--ink);border:2px solid var(--k)}
-.hero .bubble::after{border-top-color:var(--k)}
-.hero .petlinks .linkbtn{background:var(--surface)!important;color:var(--k)!important;border:2px solid var(--k);box-shadow:var(--hs-sm);text-decoration:none}
-.hero .pet,.hero .pet b,.hero .pet small,.hero .pet span{color:#fff}
+/* ---------- Talbóla lukkukaraktersins ---------- */
+.hero .bubble{background:var(--surface);color:var(--ink);border:2px solid var(--edge)}
+.hero .bubble::after{border-top-color:var(--edge)}
+.petlinks .linkbtn{background:var(--surface)!important;color:var(--ink)!important;border:2px solid var(--edge);box-shadow:var(--hs-sm);text-decoration:none}
 
 /* ---------- Titlar: flatir verðlaunapeningar ---------- */
 .award{border:var(--bw) solid var(--edge);box-shadow:var(--hs)!important}
@@ -181,4 +179,48 @@ h1,h2,h3,.brand b,.tile b,.dtxt b,.big b,.rc h2,.rc-big,.recap-banner b,.recap-c
 .dinner.empty,.dinner.empty .dtxt small,.dinner.empty .dtxt span{color:var(--ink)}
 .hero .seat .nmp rect{fill:#FFFDF8}
 .hero .seat .nmp .nm{fill:#10231B!important}
-.hero .petlinks .linkbtn{background:#FFFDF8!important;color:#10231B!important;border-color:#10231B}
+
+/* ---------- Teiknaðir réttir ---------- */
+.food-svg{width:72%;height:72%;display:block;overflow:visible}
+.emo-opt .food-svg{width:30px;height:30px}
+.emo-inl .food-svg{width:1.6em;height:1.6em;display:inline-block;vertical-align:-.45em}
+.tile .emo .food-svg{width:30px;height:30px}
+/* Diskarnir á borðinu: hreinn hvítur diskur með blekrönd */
+.table .dish{fill:#FFFDF8!important;stroke:var(--k)!important;stroke-width:2.2;stroke-dasharray:none;filter:none}
+.table .dish-in{fill:none!important;stroke:#E8DCC6;stroke-width:1.5}
+.table .dish-hi{display:none}
+
+/* =====================================================================
+   UMFERÐ 2: blekið alls staðar. Allir rammar (reitir, flísar, valmöguleikar,
+   innsláttarreitir) fá blekútlínu; fínar skiptilínur í listum haldast mjúkar.
+   ===================================================================== */
+:root{--rule:#E8DCC6;--line:var(--edge)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rule:#2A3D33}}
+:root[data-theme="dark"]{--rule:#2A3D33}
+.prow2,.wsum-list li,.tw-list li,.hist li,.ci,.order{border-top-color:var(--rule)!important}
+.olist li{border-top-color:var(--rule)!important}
+.dots i.none{background:var(--rule)}
+.dinner.empty{border-style:solid!important}
+.onb-say .bubble{border:var(--bw) solid var(--edge);box-shadow:var(--hs-sm)}
+input.inp,.field input,.extra input,textarea{border-color:var(--edge)!important}
+input:focus,textarea:focus{outline:3px solid var(--butter);outline-offset:1px}
+.onb-dots i{background:var(--rule)}
+.onb-dots i.on{background:var(--emerald)}
+.emo-sm .food-svg{width:80%;height:80%}
+.emo-big .food-svg{width:74%;height:74%}
+/* Samantekt vikunnar: teiknað umslag í stað emoji */
+.rb-emo,.recap-cta > span{font-size:0!important;width:48px;height:48px;flex:0 0 48px;background:url(img/brand/recap.svg) center/contain no-repeat}
+/* Smiðir fyrir gæludýr og karaktera: flatt svið, sól á bak við og motta undir */
+.petbig{background:
+  radial-gradient(closest-side,var(--butter) 0 98%,transparent 100%) 50% 34%/150px 150px no-repeat,
+  radial-gradient(closest-side,var(--mint) 0 97%,transparent 100%) 50% 90%/62% 34px no-repeat!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .petbig{background:
+  radial-gradient(closest-side,#3A3417 0 98%,transparent 100%) 50% 34%/150px 150px no-repeat,
+  radial-gradient(closest-side,var(--mint) 0 97%,transparent 100%) 50% 90%/62% 34px no-repeat!important}}
+:root[data-theme="dark"] .petbig{background:
+  radial-gradient(closest-side,#3A3417 0 98%,transparent 100%) 50% 34%/150px 150px no-repeat,
+  radial-gradient(closest-side,var(--mint) 0 97%,transparent 100%) 50% 90%/62% 34px no-repeat!important}
+/* Samantekt vikunnar: litríku spjöldin halda ljósum lit og dökkum texta líka í dökkri stillingu */
+.rc,.rc h2,.rc p,.rc small,.rc .rc-big{color:#10231B!important}
+.rc2{background:#C9EFD9!important}
+.rc .dots span,.rc .wk span{color:#10231B}
