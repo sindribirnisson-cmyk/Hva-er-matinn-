@@ -5,6 +5,7 @@
 
 import { use3d, key3, got3, ask3, start3d, known, ph3 } from "./avatar3d.js";
 import { want3d, outlineF, softF, STYLE, flatSVG, INK } from "./flat.js";
+import { SCENES, SCENE_LABEL, sceneSVG } from "./scenes.js";
 
 export const AV = {
   skin:      ["#FFE7D6", "#FFDCC2", "#F8CDA8", "#EDB48B", "#DDA176", "#CF9168", "#B27650", "#8E5B3C", "#6E4430", "#B9E3FF", "#D8C8FF", "#C5F0C8"],
@@ -23,7 +24,7 @@ export const AV = {
   hat:       ["none", "cap", "backcap", "beanie", "santa", "crown", "tiara", "party", "wizard", "chef", "viking", "bunny", "cat", "flowers", "headphones", "bandana", "cowboy", "tophat"],
   extra:     ["none", "bow", "flower", "earrings", "star", "bandaid", "paint", "heart"],
   outfit:    ["tee", "hoodie", "stripes", "lopi", "collar", "overalls", "dress", "jersey", "tie"],
-  bgPattern: ["plain", "dots", "stars", "hearts", "stripes"]
+  bgPattern: ["plain", "dots", "stars", "hearts", "stripes", ...SCENES]
 };
 export const AV_LABEL = {
   hair:  { short: "Stutt", swoop: "Toppur", sidepart: "Skipt", buzz: "Snoðað", spiky: "Broddar", mohawk: "Hanakambur", afro: "Afró", curly: "Krullur", wavy: "Liðað", bob: "Drengjakoll", long: "Sítt", ponytail: "Tagl", pigtails: "Tíkó", braids: "Fléttur", bun: "Snúður", topknot: "Hnútur", none: "Ekkert" },
@@ -37,7 +38,7 @@ export const AV_LABEL = {
   hat:   { none: "Ekkert", cap: "Derhúfa", backcap: "Öfug derhúfa", beanie: "Lambhúshetta", santa: "Jólahúfa", crown: "Kóróna", tiara: "Tíara", party: "Partýhattur", wizard: "Galdrahattur", chef: "Kokkahúfa", viking: "Víkingahjálmur", bunny: "Kanínueyru", cat: "Kisueyru", flowers: "Blómakrans", headphones: "Heyrnartól", bandana: "Klútur", cowboy: "Kúrekahattur", tophat: "Pípuhattur" },
   extra: { none: "Ekkert", bow: "Slaufa", flower: "Blóm", earrings: "Eyrnalokkar", star: "Stjörnuspenna", bandaid: "Plástur", paint: "Andlitsmálning", heart: "Hjarta" },
   outfit:{ tee: "Bolur", hoodie: "Hettupeysa", stripes: "Röndótt", lopi: "Lopapeysa", collar: "Skyrta", overalls: "Smekkbuxur", dress: "Kjóll", jersey: "Treyja", tie: "Bindi" },
-  bgPattern: { plain: "Einlitt", dots: "Doppur", stars: "Stjörnur", hearts: "Hjörtu", stripes: "Rendur" }
+  bgPattern: { plain: "Einlitt", dots: "Doppur", stars: "Stjörnur", hearts: "Hjörtu", stripes: "Rendur", ...SCENE_LABEL }
 };
 
 // Sama tilviljun fyrir sama fræ (svo hver og einn fái alltaf sömu sjálfgefnu fígúru).
@@ -172,7 +173,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
   const shine = d => flatSt && STYLE !== "soft" && d ? `<path d="${d}" stroke="${shade(hc, 1.55)}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".75"/><path d="${d.replace(/M(\d+) (\d+)/, (m, x, y) => `M${+x + 3} ${+y + 4}`)}" stroke="${shade(hc, 1.35)}" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".5"/>` : "";
 
   // ---- Bakgrunnur
-  const pat = {
+  const pat = SCENES.includes(a.bgPattern) ? sceneSVG(a.bgPattern, id) : {
     dots:    `<g fill="#fff" opacity=".45">${[[14,18],[34,10],[86,30],[90,62],[10,60],[22,86],[80,88]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join("")}</g>`,
     stars:   `<g fill="#fff" opacity=".6">${[[14,20],[86,24],[12,64],[88,66]].map(([x,y]) => `<path d="M${x} ${y-5} L${x+1.5} ${y-1.5} L${x+5} ${y} L${x+1.5} ${y+1.5} L${x} ${y+5} L${x-1.5} ${y+1.5} L${x-5} ${y} L${x-1.5} ${y-1.5}Z"/>`).join("")}</g>`,
     hearts:  `<g fill="#FF8FB8" opacity=".45">${[[14,22],[86,26],[12,66],[89,68]].map(([x,y]) => `<path d="M${x} ${y+4} Q${x-7} ${y-1} ${x-3} ${y-5} Q${x} ${y-6} ${x} ${y-2} Q${x} ${y-6} ${x+3} ${y-5} Q${x+7} ${y-1} ${x} ${y+4}Z"/>`).join("")}</g>`,
@@ -307,6 +308,17 @@ export function avatarSVG(a, size = 40, opts = {}) {
     long:   `<g filter="url(#${id}c2)"><path d="M48 49 Q47 56 47 58 Q50 61 53 58 Q53 56 52 49Z" fill="${noseC}"/></g>`
   }[a.nose] || "";
   // Flati stíllinn: nefið teiknað með skugga og ljósi, ekki útlínu
+  // Millistigið: lítið, kringlótt og krúttlegt nef með mjúkri birtu, örsmáum nösum og glampa
+  const nsD = shade(skin, .7), nsG = `<radialGradient id="${id}ns" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${mixC(skin, "#FFFFFF", .35)}"/><stop offset=".55" stop-color="${mixC(skin, "#FF8E82", .22)}"/><stop offset="1" stop-color="${mixC(skin, "#E0706A", .32)}"/></radialGradient>`;
+  const noseSo = (rx, ry, cy, nost) => `${nsG}<ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id}ns)"/>`
+    + (nost ? `<path d="M${50 - rx * .55} ${cy + ry * .55} Q${50 - rx * .35} ${cy + ry * .9} ${50 - rx * .12} ${cy + ry * .7} M${50 + rx * .55} ${cy + ry * .55} Q${50 + rx * .35} ${cy + ry * .9} ${50 + rx * .12} ${cy + ry * .7}` + `" stroke="${nsD}" stroke-width=".7" fill="none" stroke-linecap="round" opacity=".75"/>` : "")
+    + `<ellipse cx="${50 - rx * .32}" cy="${cy - ry * .38}" rx="${rx * .28}" ry="${ry * .22}" fill="#fff" opacity=".75"/>`;
+  const noseSoft = SOFT && a.nose !== "none" ? {
+    button: noseSo(3.2, 2.5, 57.6, 1),
+    dot:    noseSo(2.2, 1.8, 57.8, 0),
+    round:  noseSo(4, 3, 57.4, 1),
+    long:   `<path d="M49.4 50 Q48.4 55 47.6 57.6" stroke="${nsD}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".55"/>` + noseSo(3, 2.3, 58, 1)
+  }[a.nose] || "" : null;
   const noseF = flatSt && a.nose !== "none" ? {
     button: `<ellipse cx="50" cy="57" rx="3.6" ry="3.2" fill="${noseC}"/><path d="M46.6 58.6 Q50 61.4 53.4 58.6" stroke="${shade(skin, 0.62)}" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="48.8" cy="55.8" r="1" fill="#fff" opacity=".7"/>`,
     dot:    `<ellipse cx="50" cy="57.2" rx="2.4" ry="2" fill="${noseC}"/><path d="M48 58.6 Q50 60 52 58.6" stroke="${shade(skin, 0.62)}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
@@ -332,8 +344,25 @@ export function avatarSVG(a, size = 40, opts = {}) {
     braces: `<path d="M42.5 62 Q50 62 57.5 62 Q57 70.5 50 70.5 Q43 70.5 42.5 62Z" fill="${ink}"/><path d="M43.5 62.6 H56.5 V65.2 Q50 66 43.5 65.2Z" fill="#fff"/><path d="M43.5 64 H56.5" stroke="#9EA3AE" stroke-width="1.2"/><g fill="#6C4DF6">${[45.5, 48.5, 51.5, 54.5].map(x => `<rect x="${x - .8}" y="63.2" width="1.6" height="1.6"/>`).join("")}</g>`,
     lips:   `<path d="M43.5 63 Q47 61 50 62.5 Q53 61 56.5 63 Q53 68 50 68 Q47 68 43.5 63Z" fill="#E0456A"/><path d="M44 63.2 Q50 64.6 56 63.2" stroke="#B9304F" stroke-width="1" fill="none"/>`
   }[mk] || "";
-  // Millistigið: mýkri og hlýrri munnur
-  const mouthS = SOFT ? mouth.replace(/stroke="#2B2033" stroke-width="2.6"/g, 'stroke="#4A2430" stroke-width="2"').replace(/stroke="#2B2033" stroke-width="([\d.]+)"/g, (m, w) => `stroke="#4A2430" stroke-width="${(w * .8).toFixed(2)}"`) : mouth;
+  // Millistigið: sætir munnar í sama stíl og augun (mjúkir litir, tunga, tennur, ljós á neðri vör)
+  const MI = "#6A2635", ML = "#4A2430", TG = "#FF8C9C", TGD = "#E8687E", TE = "#FFFDF7", lipL = shade(skin, 1.12), lipD = mixC(skin, "#C2566A", .35);
+  const open = (dp, extra = "") => `<clipPath id="${id}mc"><path d="${dp}Z"/></clipPath><path d="${dp}Z" fill="${MI}"/><g clip-path="url(#${id}mc)"><ellipse cx="50" cy="70.6" rx="5" ry="3.2" fill="${TG}"/><path d="M50 68.6 V71.4" stroke="${TGD}" stroke-width=".6" stroke-linecap="round"/>${extra}</g><path d="${dp}Z" fill="none" stroke="${ML}" stroke-width=".9" stroke-linejoin="round"/>`;
+  const lip = `<path d="M47.2 72.6 Q50 73.6 52.8 72.6" stroke="${lipL}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  const dimples = `<path d="M42.8 62.4 Q42.2 63.4 43.1 64.2 M57.2 62.4 Q57.8 63.4 56.9 64.2" stroke="${ML}" stroke-width=".7" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  const topTeeth = `<path d="M43 61.6 H57 V64.4 Q50 65.4 43 64.4Z" fill="${TE}"/>`;
+  const mouthSoft = {
+    smile:  `<path d="M43.6 62.8 Q50 69.4 56.4 62.8 Q50 66.6 43.6 62.8Z" fill="${ML}" stroke="${ML}" stroke-width=".6" stroke-linejoin="round"/>${dimples}<path d="M47.6 68.2 Q50 69 52.4 68.2" stroke="${lipD}" stroke-width=".7" fill="none" stroke-linecap="round" opacity=".6"/>`,
+    grin:   open("M42.6 62 Q50 63.2 57.4 62 Q56.6 71.6 50 71.8 Q43.4 71.6 42.6 62", topTeeth) + lip,
+    teeth:  open("M42.4 61.8 Q50 62.8 57.6 61.8 Q56.8 71 50 71.2 Q43.2 71 42.4 61.8", `<path d="M42 61.4 H58 V65.6 Q50 66.8 42 65.6Z" fill="${TE}"/><path d="M50 61.6 V66.2" stroke="#E6DDD2" stroke-width=".5"/>`) + lip,
+    gap:    open("M42.6 62 Q50 63.2 57.4 62 Q56.6 71 50 71.2 Q43.4 71 42.6 62", `<path d="M43 61.6 H48 V64.8 Q45.5 65.3 43 64.6Z M52 61.6 H57 V64.6 Q54.5 65.3 52 64.8Z" fill="${TE}"/>`) + lip,
+    cat:    `<path d="M43.2 62.6 Q46.6 67.2 50 63.4 Q53.4 67.2 56.8 62.6" stroke="${ML}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    o:      `<ellipse cx="50" cy="65.4" rx="3.2" ry="3.9" fill="${MI}" stroke="${ML}" stroke-width=".8"/><ellipse cx="50" cy="67.6" rx="2" ry="1.2" fill="${TG}"/><path d="M48.4 72 Q50 72.6 51.6 72" stroke="${lipL}" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".8"/>`,
+    tongue: `<path d="M43.6 62.8 Q50 68.6 56.4 62.8 Q50 66 43.6 62.8Z" fill="${ML}" stroke="${ML}" stroke-width=".6" stroke-linejoin="round"/><path d="M47.4 65.6 Q47.2 71.4 50.4 71.4 Q53.6 71.4 53.2 65.2 Q50.4 66.6 47.4 65.6Z" fill="${TG}" stroke="${ML}" stroke-width=".7" stroke-linejoin="round"/><path d="M50.3 66.4 V69.6" stroke="${TGD}" stroke-width=".6" stroke-linecap="round"/>${dimples}`,
+    smirk:  `<path d="M44.4 64.8 Q51 67.6 56.8 61.8 Q51 65.6 44.4 64.8Z" fill="${ML}" stroke="${ML}" stroke-width=".7" stroke-linejoin="round"/><path d="M57.1 61 Q57.9 62 57.2 63" stroke="${ML}" stroke-width=".7" fill="none" stroke-linecap="round" opacity=".7"/>`,
+    braces: open("M42.6 62 Q50 63.2 57.4 62 Q56.6 71 50 71.2 Q43.4 71 42.6 62", topTeeth + `<path d="M43 63.2 H57" stroke="#A9B0BC" stroke-width=".9"/><g fill="#7BC3FF" stroke="#5E8FB8" stroke-width=".25">${[45, 48.3, 51.7, 55].map(x => `<rect x="${x - .8}" y="62.4" width="1.6" height="1.6" rx=".3"/>`).join("")}</g>`) + lip,
+    lips:   `<path d="M43.4 63.4 Q46.6 60.8 50 62.4 Q53.4 60.8 56.6 63.4 Q53.6 68.6 50 68.6 Q46.4 68.6 43.4 63.4Z" fill="#E4577A"/><path d="M43.4 63.4 Q50 64.4 56.6 63.4" stroke="#A93352" stroke-width=".8" fill="none" stroke-linecap="round"/><path d="M47.6 66.4 Q50 67.2 52.4 66.4" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".55"/><path d="M45.6 62.4 Q47 61.6 48.4 62.2" stroke="#fff" stroke-width=".6" fill="none" stroke-linecap="round" opacity=".5"/>`
+  }[mk] || "";
+  const mouthS = SOFT ? mouthSoft : mouth;
   const beard = {
     stubble:  `<path d="M28 58 Q30 76 50 77 Q70 76 72 58 Q68 70 50 71 Q32 70 28 58Z" fill="${hc}" opacity=".28"/>`,
     mustache: `<path d="M42 61.5 Q46 57.5 50 60.5 Q54 57.5 58 61.5 Q54 63 50 61.8 Q46 63 42 61.5Z" fill="${hc}"/>`,
@@ -449,7 +478,7 @@ export function avatarSVG(a, size = 40, opts = {}) {
         <path d="M29 62 Q34 74 50 75 Q66 74 71 62 Q66 71 50 72 Q34 71 29 62Z" fill="${skinD}" opacity=".22"/>
         
         ${cheeks}${beard}
-        <g class="aveyes">${eyes}</g>${flatSt ? "" : `<g filter="url(#${id}c3)">${brows}</g>`}${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseF != null ? noseF : nose}${mouthS}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
+        <g class="aveyes">${eyes}</g>${flatSt ? "" : `<g filter="url(#${id}c3)">${brows}</g>`}${a.nose !== "none" ? `<ellipse cx="50.6" cy="60.6" rx="4" ry="1.5" fill="${shade(skin, 0.6)}" opacity=".3" filter="url(#${id}bl)"/>` : ""}${noseSoft != null ? noseSoft : noseF != null ? noseF : nose}${mouthS}${glasses ? `<g filter="url(#${id}c3)">${glasses}</g>` : ""}
         ${top ? `<g clip-path="url(#${id}fc)"><g filter="url(#${id}bl)"><rect width="100" height="100" fill="${shade(skin, 0.55)}" opacity=".42" mask="url(#${id}ms)"/></g></g>` : ""}
         <g filter="url(#${id}c)">${hairG(top)}</g>${top && !curlyHair ? `<g mask="url(#${id}mt)"><g fill="${hcS}" opacity=".3"><path d="${lk(49, 17, 39, 24, 30, 42, 1.5)}"/><path d="${lk(50, 18, 46, 26, 42, 35, 1.1)}"/><path d="${lk(53, 18, 59, 25, 64, 34, 1.1)}"/><path d="${lk(54, 17, 65, 23, 73, 40, 1.5)}"/><path d="${lk(47, 17, 33, 21, 25, 44, 1.1)}"/><path d="${lk(55, 17, 70, 21, 76, 44, 1)}"/></g><g fill="${hcL}" opacity=".22"><path d="${lk(48, 19, 40, 22, 35, 31, 1.7)}"/><path d="${lk(55, 19, 62, 22, 67, 30, 1.4)}"/><path d="${lk(51, 20, 50, 25, 48, 30, 1)}"/></g>${flatSt ? hairStrands(hc, hcS, id) : ""}</g>` : ""}${curlT}
         ${flatSt && brows ? `<g class="avbrows" transform="translate(0 -2.6)">${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${skin}" stroke-opacity="${SOFT ? 0 : 1}" stroke-width="${(w * (SOFT ? 1 : 1.45) + (SOFT ? 1.4 : 2.2)).toFixed(1)}"`)}${brows.replace(/stroke="([^"]+)" stroke-width="([\d.]+)"/g, (m, c, w) => `stroke="${c}" stroke-width="${(w * (SOFT ? 1 : 1.45)).toFixed(1)}"`)}</g>` : ""}<g filter="url(#${id}c2)">${hat}${extra}</g>
