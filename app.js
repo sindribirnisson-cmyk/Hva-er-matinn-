@@ -893,7 +893,7 @@ function weekHTML() {
 }
 
 /* ----- Fígúran mín ----- */
-const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["eyeColor", "Augnlitur"], ["brows", "Augabrúnir"], ["nose", "Nef"], ["mouth", "Munnur"], ["cheeks", "Kinnar"], ["beard", "Skegg"], ["glasses", "Gleraugu"], ["hat", "Höfuðföt"], ["extra", "Skraut"], ["outfit", "Föt"], ["shirt", "Fatalitur"], ["bg", "Bakgrunnur"], ["bgPattern", "Mynstur"]];
+const AV_TABS = [["hair", "Hár"], ["hairColor", "Hárlitur"], ["skin", "Húð"], ["eyes", "Augu"], ["eyeColor", "Augnlitur"], ["brows", "Augabrúnir"], ["nose", "Nef"], ["mouth", "Munnur"], ["cheeks", "Kinnar"], ["beard", "Skegg"], ["glasses", "Gleraugu"], ["hat", "Höfuðföt"], ["extra", "Skraut"], ["outfit", "Föt"], ["shirt", "Fatalitur"], ["bg", "Bakgrunnur"], ["bgPattern", "Bakgrunnur"]];
 const AV_COLOR_TABS = ["hairColor", "skin", "eyeColor", "shirt", "bg"];
 // Smámyndir í fígúrusmiðnum þysja inn á það sem verið er að velja (augu, nef, munn...)
 const AV_ZOOM2 = { eyes: "24 24 52 52", brows: "24 22 52 52", glasses: "20 22 60 60", nose: "28 36 44 44", mouth: "26 40 48 48", cheeks: "20 30 60 60", beard: "16 36 68 68", hair: "4 2 92 92", hat: "4 -2 92 92" };
