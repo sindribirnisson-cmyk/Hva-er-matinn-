@@ -1390,18 +1390,12 @@ function tableArt(shape, wood) {
     }
     grain += `<ellipse cx="${hw * .35}" cy="${-hh * .25}" rx="${Math.min(14, hw * .1)}" ry="4"/>`;
   }
-  return `<defs>
-      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${W.top}"/><stop offset="1" stop-color="${W.low}"/></linearGradient>
-      <clipPath id="${id}c">${tableShapeSVG(shape)}</clipPath>
-      <radialGradient id="${id}sh" cx=".32" cy=".26" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></radialGradient>
-    </defs>
-    <g class="tshadow" transform="translate(0 7)" fill="rgba(20,22,40,.14)">${tableShapeSVG(shape, -3)}</g>
-    <g fill="${W.rim}">${tableShapeSVG(shape)}</g>
-    <g fill="url(#${id}g)">${tableShapeSVG(shape, 5)}</g>
-    ${grain ? `<g clip-path="url(#${id}c)" fill="none" stroke="${W.grain}" stroke-width="1.3" stroke-linecap="round" opacity=".28">${grain}</g>` : ""}
-    <g fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5">${tableShapeSVG(shape, 7)}</g>
-    <g fill="url(#${id}sh)">${tableShapeSVG(shape, 5)}</g>
-    <g fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2">${tableShapeSVG(shape, 4)}</g>`;
+  // Flatt borð í stíl appsins: harður blekskuggi, blekútlína, heill litur og fáeinar æðar
+  return `<defs><clipPath id="${id}c">${tableShapeSVG(shape)}</clipPath></defs>
+    <g transform="translate(0 7)" fill="#10231B">${tableShapeSVG(shape)}</g>
+    <g fill="${W.rim}" stroke="#10231B" stroke-width="3">${tableShapeSVG(shape)}</g>
+    <g fill="${W.top}">${tableShapeSVG(shape, 7)}</g>
+    ${grain ? `<g clip-path="url(#${id}c)" fill="none" stroke="${W.grain}" stroke-width="2" stroke-linecap="round" opacity=".4">${grain}</g>` : ""}`;
 }
 function tableShapeSVG(shape, inset) {
   const S = SHAPES[shape], i = inset || 0;
