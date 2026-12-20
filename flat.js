@@ -11,7 +11,7 @@ export const STYLE = (() => { try { return new URLSearchParams(location.search).
 // Útlína í stað birtu. Þykktin fer eftir stærð hlutarins (blur var notað fyrir birtuna).
 // Millistig: mjúk birta (eins og í þrívíddinni) inni í hlutnum og blekútlína utan um
 export function softF(fid, blur, depth = 4, spec = .5) {
-  const r = blur >= 4 ? 1.5 : blur >= 2.5 ? 1.3 : blur >= 1.5 ? 1 : 0;
+  const r = blur >= 4 ? 1.15 : blur >= 2.5 ? 1 : blur >= 1.5 ? .8 : 0;
   const b = Math.max(1.2, blur * .9), dp = Math.min(depth, 5) * .8;
   return `<filter id="${fid}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
     <feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="b"/>
