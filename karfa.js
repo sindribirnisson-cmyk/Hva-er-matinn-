@@ -1,0 +1,93 @@
+// Innkaupalisti: hráefni í hvern rétt, magn eftir fjölda í mat, og afhending.
+// Allt hér er sýnishorn í prufu. Engin pöntun fer til Krónunnar fyrr en samstarf er komið á.
+
+// Flokkar í sömu röð og gengið er um búðina
+export const CATS = ["Grænmeti og ávextir", "Kjöt og fiskur", "Mjólkurvörur og egg", "Brauð og bakstur", "Þurrvara og sósur", "Frystivara", "Sætt", "Annað"];
+const [GR, KJ, MJ, BR, TH, FR, SA] = CATS;
+
+// Hráefni: [nafn, magn, eining, flokkur, "f" ef fast magn fyrir réttinn (annars á mann)]
+// Magn á mann miðast við fullorðinn skammt.
+const R = (re, items) => ({ re, items });
+export const RECIPES = [
+  R(/hambor|borgar/, [["Hamborgarar 120 g", 1, "stk", KJ], ["Hamborgarabrauð", 1, "stk", BR], ["Ostsneiðar", 1, "stk", MJ], ["Iceberg-kál", 1, "stk", GR, "f"], ["Tómatar", 0.5, "stk", GR], ["Laukur", 1, "stk", GR, "f"], ["Franskar, frosnar", 150, "g", FR], ["Hamborgarasósa", 1, "flaska", TH, "f"]]),
+  R(/pizz|flatbak/, [["Pizzadeig", 0.5, "stk", BR], ["Pizzasósa", 1, "dós", TH, "f"], ["Rifinn ostur", 70, "g", MJ], ["Pepperóní", 30, "g", KJ], ["Sveppir", 1, "askja", GR, "f"]]),
+  R(/taco|burrit|mexi/, [["Nautahakk", 125, "g", KJ], ["Tortillur", 3, "stk", BR], ["Taco-krydd", 1, "bréf", TH, "f"], ["Salsa", 1, "krukka", TH, "f"], ["Rifinn ostur", 40, "g", MJ], ["Sýrður rjómi", 1, "dós", MJ, "f"], ["Iceberg-kál", 1, "stk", GR, "f"], ["Tómatar", 0.5, "stk", GR], ["Agúrka", 1, "stk", GR, "f"]]),
+  R(/lasagn/, [["Nautahakk", 125, "g", KJ], ["Lasagnaplötur", 1, "pk", TH, "f"], ["Pastasósa", 0.25, "krukka", TH], ["Rifinn ostur", 50, "g", MJ], ["Kotasæla", 1, "dós", MJ, "f"], ["Laukur", 1, "stk", GR, "f"], ["Hvítlaukur", 1, "stk", GR, "f"]]),
+  R(/spag|pasta|hakk/, [["Spaghettí", 100, "g", TH], ["Nautahakk", 120, "g", KJ], ["Pastasósa", 0.25, "krukka", TH], ["Laukur", 1, "stk", GR, "f"], ["Parmesan", 1, "stk", MJ, "f"]]),
+  R(/plokk/, [["Ýsa", 150, "g", KJ], ["Kartöflur", 150, "g", GR], ["Laukur", 1, "stk", GR, "f"], ["Mjólk", 0.5, "l", MJ, "f"], ["Smjör", 1, "stk", MJ, "f"], ["Rúgbrauð", 1, "stk", BR, "f"]]),
+  R(/kjötsúp|kjotsup|súpukj/, [["Súpukjöt", 250, "g", KJ], ["Kartöflur", 150, "g", GR], ["Gulrætur", 100, "g", GR], ["Gulrófa", 1, "stk", GR, "f"], ["Laukur", 1, "stk", GR, "f"], ["Súpujurtir", 1, "pk", TH, "f"]]),
+  R(/súpa|supa/, [["Grænmeti í súpu", 200, "g", GR], ["Kjúklingakraftur", 1, "pk", TH, "f"], ["Rjómi", 1, "peli", MJ, "f"], ["Brauð", 1, "stk", BR, "f"]]),
+  R(/kjúkl|kjukl|vængi/, [["Kjúklingabringur", 180, "g", KJ], ["Hrísgrjón", 75, "g", TH], ["Spergilkál", 1, "stk", GR, "f"], ["Sósa", 1, "pk", TH, "f"]]),
+  R(/sushi/, [["Sushi-hrísgrjón", 80, "g", TH], ["Lax, sushi-gæði", 80, "g", KJ], ["Nori-blöð", 1.5, "stk", TH], ["Agúrka", 1, "stk", GR, "f"], ["Avókadó", 0.5, "stk", GR], ["Sojasósa", 1, "flaska", TH, "f"]]),
+  R(/pyls/, [["Pylsur", 2, "stk", KJ], ["Pylsubrauð", 2, "stk", BR], ["Remúlaði", 1, "stk", TH, "f"], ["Sinnep", 1, "stk", TH, "f"], ["Steiktur laukur", 1, "pk", TH, "f"]]),
+  R(/pönnuk|pannuk|vöffl/, [["Hveiti", 60, "g", BR], ["Mjólk", 0.15, "l", MJ], ["Egg", 0.5, "stk", MJ], ["Rjómi", 1, "peli", MJ, "f"], ["Sulta", 1, "krukka", TH, "f"]]),
+  R(/lax|bleikj/, [["Lax", 170, "g", KJ], ["Kartöflur", 150, "g", GR], ["Spergilkál", 1, "stk", GR, "f"], ["Sítróna", 1, "stk", GR, "f"]]),
+  R(/fisk|ýsa|ysa|þorsk/, [["Ýsa", 170, "g", KJ], ["Kartöflur", 150, "g", GR], ["Smjör", 1, "stk", MJ, "f"], ["Sítróna", 1, "stk", GR, "f"]]),
+  R(/lamb|læri|hrygg/, [["Lambalæri", 300, "g", KJ], ["Kartöflur", 200, "g", GR], ["Rauðkál", 1, "krukka", TH, "f"], ["Grænar baunir", 1, "dós", TH, "f"], ["Sósa", 1, "pk", TH, "f"]]),
+  R(/steik|naut/, [["Nautasteik", 200, "g", KJ], ["Kartöflur", 200, "g", GR], ["Bernaise-sósa", 1, "stk", TH, "f"], ["Salat", 1, "poki", GR, "f"]]),
+  R(/karr|curry|indv/, [["Kjúklingabringur", 150, "g", KJ], ["Karrísósa", 1, "krukka", TH, "f"], ["Hrísgrjón", 75, "g", TH], ["Naan-brauð", 1, "stk", BR]]),
+  R(/núðl|nudl|ramen|wok/, [["Núðlur", 90, "g", TH], ["Wok-grænmeti, frosið", 120, "g", FR], ["Kjúklingabringur", 120, "g", KJ], ["Sojasósa", 1, "flaska", TH, "f"]]),
+  R(/graut|grjón|hrísg/, [["Grautargrjón", 60, "g", TH], ["Mjólk", 0.35, "l", MJ], ["Rúsínur", 1, "pk", TH, "f"], ["Kanilsykur", 1, "stk", TH, "f"]]),
+  R(/salat/, [["Salatblanda", 1, "poki", GR], ["Kjúklingabringur", 120, "g", KJ], ["Fetaostur", 1, "krukka", MJ, "f"], ["Kirsuberjatómatar", 1, "askja", GR, "f"]])
+];
+export const recipeFor = name => { const n = String(name || "").toLowerCase(); return RECIPES.find(r => r.re.test(n)) || null; };
+
+// Eitthvað sætt um helgar. Ávextirnir fremst.
+export const SWEETS = [
+  { id: "avextir", emo: "🍓", name: "Ávaxtaspjót", items: [["Jarðarber", 1, "askja", GR, "f"], ["Vínber", 1, "askja", GR, "f"], ["Bananar", 0.5, "stk", GR]] },
+  { id: "is", emo: "🍨", name: "Ís", items: [["Ís", 0.15, "l", FR], ["Íssósa", 1, "flaska", SA, "f"]] },
+  { id: "kaka", emo: "🍰", name: "Súkkulaðikaka", items: [["Súkkulaðikaka", 1, "stk", SA, "f"], ["Rjómi", 1, "peli", MJ, "f"]] },
+  { id: "popp", emo: "🍿", name: "Popp og bíókvöld", items: [["Örbylgjupopp", 1, "pk", SA, "f"], ["Nammi í lausu", 40, "g", SA]] }
+];
+export const sweetById = id => SWEETS.find(s => s.id === id);
+
+export const DELIVERY = [
+  { id: "home",   emo: "🚚", name: "Heimsent",           sub: "Krónan keyrir heim að dyrum" },
+  { id: "pickup", emo: "🛍️", name: "Sótt í verslun",     sub: "Tilbúið í pokum við innganginn" },
+  { id: "cooler", emo: "❄️", name: "Sótt í kæli",        sub: "Sæktu þegar þér hentar" },
+  { id: "scan",   emo: "📱", name: "Skannað og skundað", sub: "Listinn bíður í Krónuappinu, þú verslar sjálf/ur" }
+];
+export const STORES = ["Granda", "Lindum", "Bíldshöfða", "Flatahrauni", "Grafarholti", "Vallakór", "Fitjabraut", "Akureyri"];
+export const SLOTS = ["16–18", "17–19", "18–20", "19–21"];
+
+// Sýnishorn af tilboðsréttum vikunnar. Í alvöru útgáfu kæmu þeir frá Krónunni.
+export const PROMO = [
+  { name: "Kjúklingur", emo: "🍗", deal: "Kjúklingabringur á tilboði" },
+  { name: "Tacos", emo: "🌮", deal: "Nautahakk og tortillur á tilboði" },
+  { name: "Lax", emo: "🐟", deal: "Ferskur lax á tilboði" }
+];
+
+// Magn rúnnað upp í eitthvað sem hægt er að kaupa
+export function roundQty(q, unit) {
+  if (unit === "g") return q >= 1000 ? Math.ceil(q / 100) * 100 : Math.ceil(q / 50) * 50;
+  if (unit === "l") return Math.ceil(q * 2) / 2;
+  return Math.max(1, Math.ceil(q - 0.001));
+}
+export function fmtQty(q, unit) {
+  const n = v => String(Math.round(v * 10) / 10).replace(".", ",");
+  if (unit === "g") return q >= 1000 ? n(q / 1000) + " kg" : q + " g";
+  if (unit === "l") return n(q) + " l";
+  const PL = { krukka: "krukkur", dós: "dósir", askja: "öskjur", flaska: "flöskur", poki: "pokar", peli: "pelar" };
+  return q + " " + (q > 1 && PL[unit] ? PL[unit] : unit);
+}
+
+// Leggur saman hráefni allra rétta. meals = [{ date, label, name, portions, items }]
+export function buildList(meals) {
+  const map = new Map();
+  meals.forEach(m => m.items.forEach(([name, q, unit, cat, fixed]) => {
+    const key = name + "|" + unit;
+    const x = map.get(key) || { key, name, unit, cat, raw: 0, fixed: 0, for: [] };
+    if (fixed) x.fixed += q; else x.raw += q * m.portions;
+    if (!x.for.includes(m.label)) x.for.push(m.label);
+    map.set(key, x);
+  }));
+  return [...map.values()].map(x => ({ ...x, qty: roundQty(x.raw + x.fixed, x.unit) }))
+    .sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || a.name.localeCompare(b.name, "is"));
+}
+
+// Staða körfunnar er geymd á tækinu (hakað, á til heima, eigin vörur, sætt, afhending).
+const blank = () => ({ checked: {}, have: {}, extras: [], sweets: {}, delivery: "", store: "", slot: "", day: "" });
+export function loadCart(hid) {
+  try { return { ...blank(), ...(JSON.parse(localStorage.getItem("km-karfa-" + hid)) || {}) }; } catch (e) { return blank(); }
+}
+export function saveCart(hid, c) { try { localStorage.setItem("km-karfa-" + hid, JSON.stringify(c)); } catch (e) {} }

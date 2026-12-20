@@ -1025,3 +1025,44 @@ svg image.av3ph{animation-name:av3phi}
 .code.faded{opacity:.55}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 @media (prefers-reduced-motion:reduce){.onb-say .bubble{animation:none}}
+
+/* ---------- Innkaupalisti ---------- */
+.tiles .cart-tile{order:2;grid-column:1 / -1;min-height:0;flex-direction:row;align-items:center;gap:14px;background:color-mix(in srgb,var(--brand) 14%,var(--surface));color:var(--ink)}
+.cart-tile .emo{margin:0}
+.cart-tile b{margin:0}
+.cart-tile small{margin-left:auto;text-align:right;max-width:55%}
+.ccat{font:800 .8rem/1 var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 4px}
+.clist{list-style:none;margin:0;padding:0}
+.ci{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.clist .ci:first-child{border-top:0}
+.cbox{flex:0 0 auto;width:32px;height:32px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:#fff;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+.ci.on .cbox{background:var(--brand);border-color:var(--brand)}
+.ci-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.ci-main b{font-weight:800}
+.ci-main small{color:var(--muted);font-weight:700;font-size:.76rem;line-height:1.3}
+.ci .qty{font:800 .95rem var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ci.on .ci-main b,.ci.on .qty{text-decoration:line-through;color:var(--muted)}
+.ci.have{opacity:.55}
+.ci.have .ci-main b{text-decoration:line-through}
+.havebtn{border:2px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 10px;min-height:34px;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap}
+.havebtn[aria-pressed="true"]{border-color:var(--in);color:var(--in)}
+.deliv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.deliv-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:18px;padding:12px;cursor:pointer;color:var(--ink);font:inherit}
+.deliv-opt span{font-size:1.6rem;line-height:1.2}
+.deliv-opt b{font-weight:800}
+.deliv-opt small{color:var(--muted);font-weight:700;font-size:.76rem;line-height:1.3}
+.deliv-opt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.cartgo{margin-top:18px}
+.cartgo[disabled]{opacity:.45;cursor:default}
+.sweetq{background:linear-gradient(150deg,#FFF4E0,#FFE9EF)}
+:root[data-theme="dark"] .sweetq{background:color-mix(in srgb,var(--sun) 12%,var(--surface))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sweetq{background:color-mix(in srgb,var(--sun) 12%,var(--surface))}}
+.sweet-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.sweet-opt{display:flex;align-items:center;gap:8px;text-align:left;min-height:56px;border:0;background:var(--surface);border-radius:16px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit;box-shadow:0 2px 6px rgba(30,35,64,.06)}
+.sweet-opt span{font-size:1.8rem}
+.sweet-opt b{font-size:.9rem;font-weight:800;line-height:1.2}
+.promo .ptag,.sweetq .ptag{white-space:nowrap}
+.cart-done-emo{font-size:3rem;text-align:center;margin:4px 0 0}
+.sheet .card h2{text-align:left}
+ol.steps{margin:0 0 14px;padding-left:22px;font-weight:700}
+ol.steps li{margin:4px 0}
