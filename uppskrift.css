@@ -1,0 +1,43 @@
+/* =====================================================================
+   UPPSKRIFT MEÐ HLEKK 2026: blað til að sækja eða líma inn uppskrift,
+   og spjald á réttasíðunni. Grannar línur eins og í hreint.css.
+   Hlaðin á eftir afgangar.css.
+   ===================================================================== */
+
+/* Blaðið */
+.rec-sheet .rec-tabs{margin:4px 0 14px;display:flex;gap:8px}
+.rec-sheet .rec-tabs .chip{flex:1;justify-content:center;min-height:44px;font-weight:800}
+.rec-sheet .inp{width:100%;margin-bottom:12px}
+.rec-sheet .rec-text{min-height:200px;resize:vertical;font:600 .95rem/1.45 var(--body);padding:12px 14px}
+.rec-sheet .btn.block{width:100%}
+.rec-hint{margin:12px 2px 0;text-align:center}
+.rec-err{display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--butter) 55%,var(--surface));border:var(--thin);border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:.88rem;color:var(--ink)}
+.rec-err b{font-size:.95rem}
+.rec-errbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.rec-errbtns .btn{text-decoration:none}
+
+/* Forskoðun */
+.rec-sv{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-weight:700;color:var(--muted)}
+.rec-sv b{font:800 1.3rem var(--body);color:var(--ink);min-width:26px;text-align:center}
+.rec-sv .iconbtn{font:800 1.2rem var(--body)}
+.rec-note{margin:0 0 6px}
+.rec-ing,.rec-steps{margin:0 0 14px;padding-left:22px;line-height:1.45}
+.rec-ing li,.rec-steps li{padding:3px 0;font-size:.93rem}
+.rec-steps li + li{border-top:1.5px dashed var(--rule)}
+.rec-steps li{padding:8px 0 8px 4px}
+.rec-steps li::marker{font-weight:800;color:var(--muted)}
+.rec-acts{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:sticky;bottom:-20px;background:var(--surface);padding:10px 0 6px}
+.rec-acts .linkbtn{align-self:center}
+
+/* Réttasíðan */
+.dishrec .rec-src{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;font-weight:800;font-size:.88rem;color:var(--ink);text-decoration:none;
+  border:var(--thin);border-radius:999px;padding:6px 12px}
+.dishrec .rec-orig{margin:4px 0 12px}
+.dishrec .rec-orig summary{cursor:pointer;font-weight:800;font-size:.88rem;color:var(--muted);padding:6px 0}
+.dishrec .rec-orig .rec-ing{margin-top:6px}
+.rec-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rec-row .linkbtn{margin:0;font-size:.85rem}
+.dishrec.add{display:flex;flex-direction:column;gap:12px}
+.rec-addtxt b{display:block;font-size:1.02rem}
+.rec-addtxt small{display:block;color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.4}
+.rec-wishbtn{margin-top:10px}

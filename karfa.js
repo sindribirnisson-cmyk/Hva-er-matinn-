@@ -145,6 +145,7 @@ export function roundQty(q, unit) {
 }
 export function fmtQty(q, unit) {
   const n = v => String(Math.round(v * 10) / 10).replace(".", ",");
+  if (!unit) return q > 1 ? String(q) : ""; // t.d. salt eða krydd úr eigin uppskrift: bara nafnið
   if (unit === "g") return q >= 1000 ? n(q / 1000) + " kg" : q + " g";
   if (unit === "l") return n(q) + " l";
   const PL = { krukka: "krukkur", dós: "dósir", askja: "öskjur", flaska: "flöskur", poki: "pokar", peli: "pelar" };
