@@ -335,6 +335,9 @@ function render() {
     avs.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && avs.scrollWidth > avs.clientWidth) { e.preventDefault(); avs.scrollLeft += e.deltaY; } }, { passive: false });
     render.avLeft = avs.scrollLeft;
   } else render.avTab = null;
+  // Tímaröðin í „Kvöldið“: sýna valinn tíma (eða 18:00) án þess að fletta
+  const tr = app.querySelector(".trow");
+  if (tr) { const on = tr.querySelector('[aria-checked="true"]') || tr.querySelector('[data-t="18:00"]'); if (on) tr.scrollLeft = on.offsetLeft - tr.offsetLeft - 70; }
   app.classList.toggle("onbv", UI.view === "onb");
   if (newView) { app.classList.remove("viewin"); void app.offsetWidth; app.classList.add("viewin"); }
   bakeFigs(app);
@@ -699,7 +702,6 @@ function mainHTML() {
     </div>
     ${plateLine(sm)}
     ${tableSVG(k, null, admin)}
-    ${!sm.in.length && !sm.late.length && !sm.out.length ? `<p class="empty">Enginn búinn að svara enn 🍽️</p>` : ""}
     <div class="legend">
       <span><i class="in"></i>${sm.in.length} í mat</span>
       ${sm.late.length ? `<span><i class="late"></i>${sm.late.length} seint</span>` : ""}
@@ -740,11 +742,6 @@ function mainHTML() {
   const wishes = all.reduce((n, i) => n + i.w.length, 0);
   const myWeek = [1, 2, 3, 4, 5, 6, 0].map(w => D.routines[me.id + "_" + w]?.status || "none");
   const tiles = `<div class="tiles">
-    <button type="button" class="tile stats-tile" data-act="openstats">
-      <span class="emo"><i>🏆</i><i>⭐</i><i>⚡</i></span>
-      <b>Fjölskyldutölur</b>
-      <small>Hver er óskastjarnan?</small>
-    </button>
     <button type="button" class="tile wish-tile" data-act="openwish">
       <span class="emo">${(all.filter(i => i.w.length).length ? all.filter(i => i.w.length) : all).slice(0, 3).map(i => `<i>${dishPic(i)}</i>`).join("") || "<i>🍽️</i>"}</span>
       <b>Óskalisti</b>
@@ -756,6 +753,11 @@ function mainHTML() {
       <small>${myWeek.some(s => s !== "none") ? "Gildir sjálfkrafa" : "Æfingar og fastir dagar"}</small>
     </button>
     ${cartTileHTML()}
+    <button type="button" class="tile stats-tile" data-act="openstats">
+      <span class="emo"><i>🏆</i><i>⭐</i><i>⚡</i></span>
+      <b>Fjölskyldutölur</b>
+      <small>Hver er óskastjarnan?</small>
+    </button>
   </div>`;
 
   // Stjórnandi: allir hinir + kvöldið
@@ -765,32 +767,36 @@ function mainHTML() {
     missing = `<section class="card missing">
       <div class="shead"><h2>Hverja vantar?</h2>${miss.length ? `<span class="badge">${miss.length}</span>` : ""}</div>
       ${miss.length ? `<p class="lede small">Ýttu á manneskju til að senda henni áminningu.</p>
-      <div class="nudge-grid">${miss.map(({ p, e: x }) => { const ln = lastNudge(p.id, k);
+      <div class="nudge-grid nudge-row">${miss.map(({ p, e: x }) => { const ln = lastNudge(p.id, k);
         return `<button type="button" class="nudge-btn${ln ? " sent" : ""}" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á að svara">
           ${avHTML(p, x.src === "plan" ? x.s + " plan" : "none", ln ? `<i class="nb">🔔</i>` : "")}
           <b>${esc(p.name)}</b>
-          <small>${ln ? "Minnt kl. " + hhmm(ln.created_at) + (ln.seen ? " · séð" : "") : x.src === "plan" ? "Óstaðfest plan" : "Ýttu til að minna"}</small>
+          <small>${ln ? "Minnt " + hhmm(ln.created_at) + (ln.seen ? " · séð" : "") : x.src === "plan" ? "Óstaðfest" : "Minna"}</small>
         </button>`; }).join("")}</div>
       ${miss.length > 1 ? `<button type="button" class="btn ghost" data-act="nudgeall">🔔 Minna alla (${miss.length})</button>` : ""}`
       : `<p class="empty"><span class="emo-bub">🎉</span>Allir búnir að svara</p>`}
     </section>`;
     const others = ppl.filter(p => p.id !== me.id);
-    adminPart = `<section class="card">
-      <div class="shead"><h2>Allir</h2>${sm.none.length ? `<span class="badge">${sm.none.length} ósvarað</span>` : `<span class="badge ok">Allir svarað</span>`}</div>
-      <ul class="plist">${others.map(p => { const x = eff(p.id, k);
+    adminPart = `<h2 class="sec">Fyrir þig sem eldar</h2>
+    <section class="card fold${UI.allOpen ? " open" : ""}">
+      <button type="button" class="foldhead" data-act="allopen" aria-expanded="${!!UI.allOpen}">
+        <span><b>Allir</b><small>Skrá fyrir aðra í fjölskyldunni</small></span>
+        ${sm.none.length ? `<span class="badge">${sm.none.length} ósvarað</span>` : `<span class="badge ok">Allir svarað</span>`}
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      ${!UI.allOpen ? "" : `<ul class="plist">${others.map(p => { const x = eff(p.id, k);
         return `<li class="prow2">
           ${x.src !== "day" ? `<button type="button" class="avbtn" data-act="nudge" data-id="${p.id}" aria-label="Minna ${esc(p.name)} á">${avHTML(p, x.s + (x.src === "plan" ? " plan" : "") + " tap")}</button>` : avHTML(p, x.s)}
           <span class="pn">${esc(p.name)}<small>${x.s === "none" ? "Hefur ekki svarað" : LBLLONG[x.s] + (x.s === "late" && x.t ? " kl. " + esc(x.t) : "") + (x.n ? " · " + esc(x.n) : "")}${x.src === "plan" ? ` <span class="ptag">plan</span>` : x.s !== "none" ? ` <span class="ptag ok">✓</span>` : ""}</small></span>
           ${segHTML("st", `data-p="${p.id}"`, x.s)}
-        </li>`; }).join("")}</ul>
+        </li>`; }).join("")}</ul>`}
     </section>
-    <section class="card">
+    <section class="card kvold">
       <h2>Kvöldið</h2>
       <div class="field"><label for="menu">Í matinn</label><input id="menu" class="inp" type="text" data-k="menu" placeholder="t.d. fiskur og kartöflur" value="${esc(meta.menu)}" autocomplete="off"></div>
       <p class="sublabel">Matur kl. ${meta.dinner_time ? `<b class="tpick-cur">${esc(meta.dinner_time)}</b>` : ""}</p>
-      <div class="tgrid" role="radiogroup" aria-label="Matur kl.">${DINNER_TIMES.map(t => `<button type="button" class="tchip${t.endsWith(":00") ? " hour" : ""}" role="radio" data-act="dtime" data-t="${t}" aria-checked="${meta.dinner_time === t}" aria-pressed="${meta.dinner_time === t}">${t}</button>`).join("")}</div>
+      <div class="tgrid trow" role="radiogroup" aria-label="Matur kl.">${DINNER_TIMES.map(t => `<button type="button" class="tchip${t.endsWith(":00") ? " hour" : ""}" role="radio" data-act="dtime" data-t="${t}" aria-checked="${meta.dinner_time === t}" aria-pressed="${meta.dinner_time === t}">${t}</button>`).join("")}</div>
       ${meta.dinner_time ? `<button type="button" class="linkbtn" data-act="dtime" data-t="">Hreinsa tíma</button>` : ""}
-      <div style="height:18px"></div>
       <div class="actions">
         <button class="btn ghost" type="button" data-act="copy">Afrita skilaboð fyrir hópinn</button>
         ${UI.copyMsg ? `<span class="copied">${esc(UI.copyMsg)}</span>` : ""}
@@ -800,10 +806,10 @@ function mainHTML() {
   }
 
   return headerHTML("Kvöldmatur", D.household.name)
-    + (store.mode === "local" ? `<div class="banner"><b>Prufuhamur.</b> Breytingar vistast bara í þessum vafra.</div>` : "")
+    + (store.mode === "local" ? `<div class="banner modeline"><b>Prufuhamur</b> · vistast bara í þessum vafra</div>` : "")
     + recapBanner()
     + daysHTML(k) + dinnerHTML(k) + (admin ? sweetPromptHTML(k) : "")
-    + (admin ? hero + missing + mine : mine + hero)
+    + (admin ? hero + mine + missing : mine + hero)
     + weekStreakHTML() + tiles + adminPart
     + (UI.settings ? settingsHTML() : "");
 }
@@ -1139,8 +1145,7 @@ function petsHTML(k, sm) {
     const M = mascotOf();
     return `<div class="petzone ${mood}">
     <div class="bubble">${esc(petLine(M, st))}</div>
-    <div class="petrow"><button type="button" class="pet mascot" data-act="mascotedit" aria-label="${esc(M.name)}: ýttu til að breyta">${mascotSVG(M, 74, { happy: st.all || st.n > 0 })}<small>${esc(M.name)}</small></button></div>
-    <div class="petlinks"><button type="button" class="linkbtn small" data-act="mascotrand">🎲 Nýr karakter</button><button type="button" class="linkbtn small" data-act="mascotedit">✏️ Velja sjálf</button><button type="button" class="linkbtn small" data-act="addpet">🐾 Áttu gæludýr?</button></div>
+    <div class="petrow"><button type="button" class="pet mascot" data-act="mascotedit" aria-label="${esc(M.name)}: ýttu til að breyta eða bæta við gæludýri">${mascotSVG(M, 74, { happy: st.all || st.n > 0 })}<small>${esc(M.name)} <i class="pen" aria-hidden="true">✎</i></small></button></div>
   </div>`;
   }
   const t = talker(pets, k);
@@ -1992,6 +1997,7 @@ app.addEventListener("click", async ev => {
       if (!UI.onbKeepAsk) { UI.onbKeepAsk = true; render(); return; }
       UI.onbKeepAsk = false; store.dropBackup(); render(); toast("Nýja heimilið er nú þitt heimili"); return;
     case "settings": UI.settings = true; render(); return;
+    case "allopen": UI.allOpen = !UI.allOpen; render(); return;
     case "tbledit": openTableEditor(); return;
     case "tblcancel": UI.tbl = null; UI.view = "main"; render(); return;
     case "tblshape": {
