@@ -892,9 +892,9 @@ function weekHTML() {
   </section>
   <section class="card">
     <h2>Yfirlit</h2>
-    ${wds.every(w => !rr(w).status) ? `<p class="empty"><span class="emo-bub">📝</span>Ekkert plan enn<br><small>Veldu dag hér fyrir ofan og hvað gildir venjulega, t.d. æfing á þriðjudögum.</small></p>` : ""}
-    <ul class="wsum-list">${wds.map(w => { const x = rr(w); return `<li><b>${WD[w]}</b><span class="${x.status || "none"}">${x.status ? LBLLONG[x.status] + (x.status === "late" && x.late_time ? " kl. " + esc(x.late_time) : "") + (x.note ? " · " + esc(x.note) : "") : "Ekkert skráð"}</span></li>`; }).join("")}</ul>
-    <p class="lede small">Planið gildir sjálfkrafa, svo þú þarft ekki að skrá þig í hverri viku. Það er merkt óstaðfest þar til þú staðfestir eða breytir. Seinna kemur tilkynning í símann: „Ertu samkvæmt plani í kvöld?“</p>
+    ${wds.every(w => !rr(w).status) ? `<p class="lede small wempty">Ekkert plan enn. Veldu dag hér fyrir ofan og hvað gildir venjulega, t.d. æfing á þriðjudögum.</p>` : ""}
+    <ul class="wsum-list">${wds.map(w => { const x = rr(w); return `<li><button type="button" class="wsum-row" data-act="weekd" data-wd="${w}" aria-current="${w === wd}"><b>${WD[w]}</b><i class="${x.status || "none"}"></i><span class="${x.status || "none"}">${x.status ? LBLLONG[x.status] + (x.status === "late" && x.late_time ? " kl. " + esc(x.late_time) : "") + (x.note ? " · " + esc(x.note) : "") : "Ekkert skráð"}</span></button></li>`; }).join("")}</ul>
+    <p class="lede small wnote">Planið gildir sjálfkrafa í hverri viku. Á forsíðunni getur þú alltaf breytt einu kvöldi.</p>
   </section>`;
 }
 
@@ -1249,51 +1249,56 @@ function segHTML(act, attrs, s) {
 }
 
 function settingsHTML() {
-  const th = ls.get("km-theme", "auto");
-  return `<div class="sheet" data-act="closesettings"><div class="card" data-stop>
-    <h2>Útlit</h2>
-    <div class="chips" role="radiogroup" aria-label="Útlit">
-      ${[["auto", "📱 Eins og síminn"], ["light", "☀️ Ljóst"], ["dark", "🌙 Dökkt"]].map(([v, l]) => `<button type="button" class="chip" role="radio" data-act="theme" data-v="${v}" aria-checked="${th === v}" aria-pressed="${th === v}">${l}</button>`).join("")}
+  const th = ls.get("km-theme", "auto"), snd = ls.get("km-sound", "1") === "1", f3 = ls.get("km-fig3d", "0");
+  const admin = isAdminMe();
+  const row = (act, ico, label, sub, extra = "") => `<button type="button" class="setrow go" data-act="${act}" ${extra}><span class="sico">${ico}</span><span class="stxt"><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</span>${ICON.go}</button>`;
+  const seg = (act, cur, opts) => `<div class="setseg" role="radiogroup">${opts.map(([v, l]) => `<button type="button" role="radio" data-act="${act}" data-v="${v}" aria-checked="${cur === v}">${l}</button>`).join("")}</div>`;
+  return `<div class="sheet" data-act="closesettings"><div class="card setsheet" data-stop>
+    <div class="sethead"><h2>Stillingar</h2><button type="button" class="iconbtn sm" data-act="closesettings" aria-label="Loka">${ICON.out}</button></div>
+
+    <h3 class="setsec">Útlit</h3>
+    <div class="setgroup">
+      <div class="setrow col"><span class="stxt"><b>Litir</b></span>${seg("theme", th, [["auto", "Eins og síminn"], ["light", "☀️ Ljóst"], ["dark", "🌙 Dökkt"]])}</div>
+      <div class="setrow col"><span class="stxt"><b>Fígúrur</b></span>${seg("fig3d", f3, [["0", "✏️ Teiknaðar"], ["1", "🧸 Þrívídd"]])}</div>
+      <button type="button" class="setrow" role="switch" data-act="sound" data-v="${snd ? "0" : "1"}" aria-checked="${snd}"><span class="stxt"><b>Lítil hljóð</b><small>Smá „popp“ þegar þú svarar</small></span><span class="switch"><i></i></span></button>
     </div>
-    <h2 style="margin-top:22px">Fígúrur</h2>
-    <div class="chips" role="radiogroup" aria-label="Fígúrur">
-      ${[["0", "✏️ Teiknaðar"], ["1", "🧸 Þrívídd"]].map(([v, l]) => `<button type="button" class="chip" role="radio" data-act="fig3d" data-v="${v}" aria-checked="${ls.get("km-fig3d", "0") === v}" aria-pressed="${ls.get("km-fig3d", "0") === v}">${l}</button>`).join("")}
+
+    <h3 class="setsec">Fjölskyldan</h3>
+    <div class="setgroup">
+      ${UI.me ? row("openavatar", avatarSVG(figOf(memberById(UI.me) || {}), 34), "Fígúran mín", "Hár, föt, bakgrunnur og fleira") : ""}
+      ${row("tbledit", "🪑", "Borðið og sætin", "Lögun, litur og hver situr hvar")}
+      ${(D.pets || []).map(x => row("editpet", petSVG(x, 34), esc(x.name), x.archived ? "Í fríi" : "Gæludýr", `data-id="${x.id}"`)).join("")}
+      ${livePets().length ? "" : row("mascotedit", mascotSVG(mascotOf(), 34, { anim: false }), esc(mascotOf().name), "Krúttkarakterinn ykkar")}
+      ${row("addpet", "🐾", "Bæta við gæludýri", "Það fær sæti á forsíðunni")}
     </div>
-    <h2 style="margin-top:22px">Hljóð</h2>
-    <div class="chips">${[["1", "🔈 Lítil hljóð"], ["0", "🔇 Ekkert hljóð"]].map(([v, l]) => `<button type="button" class="chip" data-act="sound" data-v="${v}" aria-pressed="${ls.get("km-sound", "1") === v}">${l}</button>`).join("")}</div>
-    <h2 style="margin-top:22px">Gæludýr</h2>
-    <p class="lede">Eigið þið gæludýr? Það fær sæti á forsíðunni og fagnar með ykkur.</p>
-    <div class="chips">${(D.pets || []).map(x => `<button type="button" class="chip petchip" data-act="editpet" data-id="${x.id}">${petSVG(x, 26)} ${esc(x.name)}</button>`).join("")}
-      <button type="button" class="chip" data-act="addpet">＋ Bæta við gæludýri</button>${livePets().length ? "" : `<button type="button" class="chip petchip" data-act="mascotedit">${mascotSVG(mascotOf(), 26, { anim: false })} ${esc(mascotOf().name)}</button>`}</div>
-    <h2 style="margin-top:22px">Sýnisaga</h2>
-    <p class="lede">Sjáðu hvernig vikan, fjölskyldutölurnar og samantektin líta út eftir nokkrar vikur. Tilbúin saga bætist við í þessum síma, en ekkert af ykkar gögnum breytist eða hverfur.</p>
-    <button type="button" class="switch" role="switch" data-act="${fakeOn() ? "fakeoff" : "fakeon"}" aria-checked="${fakeOn()}"><i></i>Sýna sýnisögu</button>
-    <p class="lede small" style="margin-top:12px">Prófa fagnaðarstundirnar:</p>
-    <div class="chips"><button type="button" class="chip" data-act="demoall">🎉 Allir búnir</button><button type="button" class="chip" data-act="demowow">👑 Óskin þín rættist</button><button type="button" class="chip" data-act="openrecap">📬 Samantekt vikunnar</button></div>
-    ${UI.me ? `<h2 style="margin-top:22px">Fígúran mín</h2>
-    <button class="btn ghost" data-act="openavatar">✨ Breyta fígúrunni minni</button>` : ""}
-    <h2 style="margin-top:22px">Bjóða fjölskyldunni</h2>
-    ${store.mode === "local"
-      ? `<p class="lede">Í prufuham er ekki hægt að bjóða öðrum. Tengdu Supabase (sjá README) og þá færðu boðskóða hér.</p>`
-      : `<p class="lede">Sendu þennan kóða og hlekkinn á appið. Fólk velur „Ganga í heimili“ og slær hann inn.</p>
-         <div class="code">${esc(D.household.invite_code)}</div>
-         <button class="btn" data-act="copycode">Afrita boð</button>`}
-    <h2 style="margin-top:22px">Borðið</h2>
-    <p class="lede">Veldu lögun borðsins og raðaðu fólkinu eins og það situr heima.</p>
-    <button class="btn ghost" data-act="tbledit">Breyta borði og sætum</button>
-    ${isAdminMe() ? `<h2 style="margin-top:22px">Tilboð og sætt</h2>
-    <p class="lede">Tilboðsréttir vikunnar og „Eitthvað sætt með?“ um helgar. Aðeins stjórnandinn sér þetta, aldrei börnin.</p>
-    <button type="button" class="switch" role="switch" data-act="promo" data-v="${promoOn() ? "0" : "1"}" aria-checked="${promoOn()}"><i></i>Sýna tilboð og sætt</button>` : ""}
-    ${isAdminMe() ? `<h2 style="margin-top:22px">Stjórnandi</h2>
-    <p class="lede">Stjórnandinn sér alla og ákveður matinn. Hver á að vera stjórnandi?</p>
-    <div class="chips">${persons().map(p => `<button type="button" class="chip" data-act="setadmin" data-id="${p.id}" aria-pressed="${p.id === adminId()}">${esc(p.name)}</button>`).join("")}</div>` : ""}
-    ${store.mode === "local" ? `<h2 style="margin-top:22px">Nýskráning</h2>
-    <p class="lede">Prófaðu hvernig er að byrja í appinu, eins og ný fjölskylda. Fjölskyldan ykkar er geymd á meðan og þú kemst aftur í hana með einu pikki.</p>
-    ${testRun() ? `<button class="btn ghost" data-act="onbrestore">🏡 Fara aftur í fjölskylduna mína</button>` : `<button class="btn ghost" data-act="onbtest">🔁 Prófa nýskráningu aftur</button>`}` : ""}
-    <h2 style="margin-top:22px">Á þessu tæki</h2>
-    <p class="lede">Ef þú ferð út af heimilinu þarftu boðskóðann til að komast aftur inn.</p>
-    <button class="btn ghost" data-act="leave">${UI.leaveAsk ? "Ýttu aftur til að staðfesta" : "Fara út af heimilinu"}</button>
-    <button class="btn ghost" data-act="closesettings" style="margin-left:6px">Loka</button>
+    ${admin ? `<div class="setgroup">
+      <div class="setrow col"><span class="stxt"><b>Stjórnandi</b><small>Sér alla og ákveður matinn</small></span>
+      <div class="chips">${persons().map(p => `<button type="button" class="chip" data-act="setadmin" data-id="${p.id}" aria-pressed="${p.id === adminId()}">${esc(p.name)}</button>`).join("")}</div></div>
+      <button type="button" class="setrow" role="switch" data-act="promo" data-v="${promoOn() ? "0" : "1"}" aria-checked="${promoOn()}"><span class="stxt"><b>Tilboð og sætt</b><small>Tilboðsréttir og „Eitthvað sætt?“ um helgar. Bara þú sérð þetta, aldrei börnin.</small></span><span class="switch"><i></i></span></button>
+    </div>` : ""}
+
+    <h3 class="setsec">Bjóða fjölskyldunni</h3>
+    <div class="setgroup">
+      ${store.mode === "local"
+        ? `<div class="setrow"><span class="sico">💌</span><span class="stxt"><b>Boðskóði</b><small>Kemur þegar appið er tengt netinu. Í prufuham vistast allt bara í þessum síma.</small></span></div>`
+        : `<div class="setrow col"><span class="stxt"><b>Boðskóði</b><small>Sendu kóðann og hlekkinn. Fólk velur „Ég fékk boð“ og slær hann inn.</small></span>
+           <div class="code">${esc(D.household.invite_code)}</div><button class="btn" data-act="copycode">Afrita boð</button></div>`}
+    </div>
+
+    <h3 class="setsec">Prófa</h3>
+    <div class="setgroup">
+      <button type="button" class="setrow" role="switch" data-act="${fakeOn() ? "fakeoff" : "fakeon"}" aria-checked="${fakeOn()}"><span class="stxt"><b>Sýnisaga</b><small>Sjáðu hvernig vikan og tölurnar líta út eftir nokkrar vikur. Ykkar gögn breytast ekki.</small></span><span class="switch"><i></i></span></button>
+      <div class="setrow col"><span class="stxt"><b>Fagnaðarstundir</b></span>
+        <div class="chips"><button type="button" class="chip" data-act="demoall">🎉 Allir búnir</button><button type="button" class="chip" data-act="demowow">👑 Óskin rættist</button><button type="button" class="chip" data-act="openrecap">📬 Samantekt</button></div></div>
+      ${store.mode === "local" ? (testRun()
+        ? row("onbrestore", "🏡", "Fara aftur í fjölskylduna mína", "Hætta að prófa nýskráninguna")
+        : row("onbtest", "🔁", "Prófa nýskráningu aftur", "Fjölskyldan ykkar er geymd á meðan")) : ""}
+    </div>
+
+    <h3 class="setsec">Á þessu tæki</h3>
+    <div class="setgroup">
+      <button type="button" class="setrow danger" data-act="leave"><span class="stxt"><b>${UI.leaveAsk ? "Ýttu aftur til að staðfesta" : "Fara út af heimilinu"}</b><small>Þú þarft boðskóðann til að komast aftur inn.</small></span></button>
+    </div>
   </div></div>`;
 }
 
@@ -1657,18 +1662,18 @@ function wishScreenHTML() {
         <span class="heart-badge" aria-hidden="true">${mine ? "♥" : "♡"}${i.w.length ? ` ${i.w.length}` : ""}</span>
       </button>`; }).join("")}
   </div>
-  <section class="card">
+  <section class="card addcard">
     <h2>Bæta við eigin rétt</h2>
-    <p class="lede small">T.d. „Lasagna ömmu“. Veldu mynd eða taktu ljósmynd.</p>
     <div class="newdish">
       <span class="emo-big preview">${UI.newPhoto ? `<img class="dpic" src="${UI.newPhoto}" alt="">` : foodArt(UI.newEmoji || dishEmoji(UI.newIdea || ""))}</span>
-      <div class="wadd"><input type="text" id="newidea" class="inp" data-k="newidea" value="${esc(UI.newIdea)}" placeholder="Nafn á rétti" maxlength="80" aria-label="Nýr réttur" autocomplete="off">
-      <button class="btn" type="button" data-act="addidea">Bæta við</button></div>
+      <input type="text" id="newidea" class="inp" data-k="newidea" value="${esc(UI.newIdea)}" placeholder="T.d. Lasagna ömmu" maxlength="80" aria-label="Nýr réttur" autocomplete="off">
     </div>
-    <div class="emopick" role="radiogroup" aria-label="Mynd">
+    <p class="sublabel">Mynd <small>(eða taktu ljósmynd)</small></p>
+    <div class="emopick hscroll" role="radiogroup" aria-label="Mynd">
       <label class="emo-opt photo" aria-label="Taka eða velja ljósmynd">📷<input type="file" accept="image/*" data-act="photo" hidden></label>
       ${PICK_EMOJI.map(e => `<button type="button" class="emo-opt" role="radio" data-act="pickemo" data-e="${e}" aria-checked="${UI.newEmoji === e && !UI.newPhoto}" aria-label="${e}">${foodArt(e)}</button>`).join("")}
     </div>
+    <button class="btn block" type="button" data-act="addidea" ${UI.newIdea.trim() ? "" : "disabled"}>Bæta við réttinum</button>
   </section>
   ${(() => { const hist = D.ideas.filter(i => i.last_cooked && i.last_cooked <= TODAY).sort((a, b) => a.last_cooked < b.last_cooked ? 1 : -1).slice(0, 5);
     return `<section class="card">
@@ -1768,14 +1773,14 @@ function promoHTML() {
     <div class="shead"><h2>Tilboðsréttir vikunnar</h2><span class="ptag">Sýnishorn</span></div>
     <p class="lede small" style="margin:0 0 6px">Í samstarfi við Krónuna. Hráefnið er á tilboði þessa vikuna. Aðeins þú sérð þetta.</p>
     <ul class="tw-list">${PROMO.map(p => `<li><span class="emo-sm">${p.emo}</span><span class="tw-main"><b>${esc(p.name)}</b><small class="last">${esc(p.deal)}</small></span>
-      <button type="button" class="btn sm" data-act="promocook" data-name="${esc(p.name)}">Elda ${esc(whenTxt(UI.sel))}</button></li>`).join("")}</ul>
+      <button type="button" class="btn ghost sm" data-act="promocook" data-name="${esc(p.name)}">Elda ${esc(whenTxt(UI.sel))}</button></li>`).join("")}</ul>
   </section>`;
 }
 function cartHTML() {
   const c = cart(), meals = cartMeals(), items = cartItems(), admin = isAdminMe();
   const live = items.filter(x => !c.have[x.key]), got = live.filter(x => c.checked[x.key]).length;
   const dishes = meals.filter(m => !m.sweet);
-  const mealsCard = `<section class="card">
+  const mealsCard = `<section class="card cart-meals">
     <div class="shead"><h2>Réttirnir</h2>${dishes.length ? `<span class="badge">${dishes.length}</span>` : ""}</div>
     ${meals.length ? `<ul class="tw-list">${meals.map(m => `<li>
       <span class="emo-sm">${m.sweet ? m.sweet.emo : dishPic(m.idea || { name: m.name })}</span>
@@ -1801,8 +1806,8 @@ function cartHTML() {
   const listCard = `<section class="card">
     <div class="shead"><h2>Listinn</h2>${live.length ? `<span class="badge${got === live.length ? " ok" : ""}">${got} af ${live.length} í körfu</span>` : ""}</div>
     ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat">${esc(cat)}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
-    <div class="wadd" style="margin-top:14px"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="Bæta við t.d. mjólk eða klósettpappír" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
-    <button class="btn" type="button" data-act="cartadd">Bæta við</button></div>
+    <div class="wadd" style="margin-top:14px"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="T.d. mjólk eða klósettpappír" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
+    <button class="btn plus" type="button" data-act="cartadd" aria-label="Bæta við">＋</button></div>
     ${got ? `<button type="button" class="linkbtn" data-act="cartclear">Taka hök af öllu</button>` : ""}
   </section>`;
   const d = DELIVERY.find(x => x.id === c.delivery);
@@ -1812,9 +1817,9 @@ function cartHTML() {
   const delivCard = `<section class="card deliv">
     <h2>Hvernig viltu fá vörurnar?</h2>
     <div class="deliv-grid" role="radiogroup" aria-label="Afhending">${DELIVERY.map(o => `<button type="button" class="deliv-opt" role="radio" data-act="deliv" data-v="${o.id}" aria-checked="${c.delivery === o.id}"><span>${o.emo}</span><b>${esc(o.name)}</b><small>${esc(o.sub)}</small></button>`).join("")}</div>
-    ${needStore ? `<p class="sublabel">${c.delivery === "cooler" ? "Kælir við Krónuna á" : "Krónan á"}</p><div class="chips">${STORES.map(s => `<button type="button" class="tchip soft" data-act="delstore" data-v="${s}" aria-pressed="${c.store === s}">${s}</button>`).join("")}</div>` : ""}
-    ${needDay ? `<p class="sublabel">Hvaða dag?</p><div class="chips">${days.map((k, i) => `<button type="button" class="tchip soft" data-act="delday" data-v="${k}" aria-pressed="${c.day === k}">${i === 0 ? "Í dag" : i === 1 ? "Á morgun" : WD[fromKey(k).getDay()] + " " + fmtDate(k)}</button>`).join("")}</div>` : ""}
-    ${needSlot ? `<p class="sublabel">Klukkan</p><div class="chips">${SLOTS.map(s => `<button type="button" class="tchip soft" data-act="delslot" data-v="${s}" aria-pressed="${c.slot === s}">${s}</button>`).join("")}</div>` : ""}
+    ${needStore ? `<p class="sublabel">${c.delivery === "cooler" ? "Kælir við Krónuna á" : "Krónan á"}</p><div class="chips hscroll">${STORES.map(s => `<button type="button" class="tchip soft" data-act="delstore" data-v="${s}" aria-pressed="${c.store === s}">${s}</button>`).join("")}</div>` : ""}
+    ${needDay ? `<p class="sublabel">Hvaða dag?</p><div class="chips hscroll">${days.map((k, i) => `<button type="button" class="tchip soft" data-act="delday" data-v="${k}" aria-pressed="${c.day === k}">${i === 0 ? "Í dag" : i === 1 ? "Á morgun" : WD[fromKey(k).getDay()] + " " + fmtDate(k)}</button>`).join("")}</div>` : ""}
+    ${needSlot ? `<p class="sublabel">Klukkan</p><div class="chips hscroll">${SLOTS.map(s => `<button type="button" class="tchip soft" data-act="delslot" data-v="${s}" aria-pressed="${c.slot === s}">${s}</button>`).join("")}</div>` : ""}
     ${d ? `<button class="btn big cartgo" data-act="cartsend" ${ready ? "" : "disabled"}>${c.delivery === "scan" ? "Senda á Skundalistann" : "Panta hjá Krónunni"} ${ICON.go}</button>
       <p class="lede small">Prufa: Krónan er ekki tengd enn, svo engin pöntun fer af stað. Listinn er afritaður og þú getur límt hann í Krónuappið.</p>` : ""}
   </section>`;

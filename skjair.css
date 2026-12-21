@@ -1,0 +1,131 @@
+/* =====================================================================
+   SKJÁIR 2026: sama tiltekt og á forsíðunni, nú á hinum skjánum
+   (óskalisti, vikan, innkaupalisti og stillingar).
+   Reglurnar úr hreint.css gilda áfram:
+   - Bara aðalspjöldin fá þykka blekútlínu og harðan skugga.
+   - Allt sem er inni í spjaldi (réttir, dagar, valmöguleikar, merki) fær
+     granna línu og engan skugga. Valið atriði fær dekkri línu og lit.
+   - Meira loft, færri orð, langar raðir flettast til hliðar.
+   Hlaðin á eftir hreint.css.
+   ===================================================================== */
+
+/* ---------- Haus undirskjáa ---------- */
+.subtop{margin:6px 0 18px;gap:14px}
+.subtop h1{font-size:1.7rem}
+.subtop small{font-weight:600;font-size:.86rem}
+.subtop + .days{margin-top:-4px}
+
+/* Langar raðir sem flettast til hliðar (í stað þess að brotna í margar línur) */
+.hscroll{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:6px;margin-left:-20px!important;margin-right:-20px!important;padding:2px 20px 6px!important;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll > *{flex:0 0 auto}
+
+/* ---------- Óskalisti ---------- */
+.todaywish .tw-list li{padding:10px 0}
+.todaywish .emo-sm,.promo .emo-sm,.hist .emo-sm,.ohist .emo-sm,.cart-meals .emo-sm{box-shadow:none!important;border:var(--thin)!important}
+.todaywish .tw-list li.top .emo-sm{border:2px solid var(--edge)!important}
+.tw-list .btn.sm{min-height:36px;padding:6px 14px}
+.promo{box-shadow:var(--hs-sm)!important}
+.promo .tw-list li{padding:10px 0}
+.promo .btn.ghost.sm{border:var(--thin)!important;box-shadow:none!important;font-size:.84rem}
+
+.dish-grid{gap:12px;margin-bottom:22px}
+.dish-card{border:var(--thin)!important;box-shadow:none!important;padding:16px 10px 12px;border-radius:20px;transition:transform .12s,background .15s,border-color .15s}
+.dish-card .emo-big{width:76px!important;height:76px!important;border:0!important;box-shadow:none!important;background:var(--bg)!important}
+.dish-card b{font-size:.98rem}
+.dish-card small.last{font-size:.72rem;color:var(--muted);font-weight:600}
+.dish-card .heart-badge{top:10px;right:12px;font-size:.9rem}
+.dish-card[aria-pressed="true"]{border:var(--bw) solid var(--edge)!important;box-shadow:var(--hs-sm)!important;background:var(--pink)!important;color:var(--k)}
+.dish-card[aria-pressed="true"] .emo-big{background:var(--surface)!important}
+.dish-card[aria-pressed="true"] .heart-badge{color:var(--k)}
+.dish-card[aria-pressed="true"] small.last{color:color-mix(in srgb,var(--k) 70%,transparent)}
+
+.addcard .newdish{margin-top:12px}
+.addcard .newdish .inp{flex:1;min-width:0}
+.addcard .newdish .emo-big{width:56px;height:56px;border:var(--thin)!important;box-shadow:none!important}
+.addcard .sublabel small{font-weight:600;opacity:.8}
+.emopick.hscroll{margin-top:0}
+.emo-opt{width:46px;height:46px;border:var(--thin)!important;box-shadow:none!important;border-radius:14px}
+.emo-opt[aria-checked="true"]{border:2px solid var(--edge)!important;background:var(--mint)}
+.emo-opt.photo{border:1.5px dashed var(--emerald)!important}
+.btn.block{display:flex;width:100%;justify-content:center;margin-top:14px}
+.btn[disabled]{opacity:.45;box-shadow:none;cursor:default}
+
+.hist li{padding:9px 0}
+.hist small{color:var(--muted);font-weight:600;font-size:.8rem}
+
+/* ---------- Vikan ---------- */
+.pchips{margin:0 -16px 16px}
+.pchips .chip{padding:7px 14px}
+.wdays{gap:5px;margin-bottom:18px}
+.wday{border:var(--thin)!important;box-shadow:none!important;border-radius:14px;padding:9px 0 8px;font-family:var(--display);font-variation-settings:"SOFT" 100}
+.wday i{width:8px;height:8px;background:color-mix(in srgb,var(--muted) 30%,transparent)}
+.wday i.in{background:var(--in)} .wday i.late{background:var(--late)} .wday i.out{background:var(--out)}
+.wday[aria-selected="true"]{background:var(--emerald);color:#fff;border:2px solid var(--edge)!important}
+.wday[aria-selected="true"] i.none{background:rgba(255,255,255,.5)}
+.wtitle{font-size:1.25rem;margin-bottom:10px}
+
+.wempty{margin:0 0 8px}
+.wsum-list{margin:4px -8px 0}
+.wsum-list li{padding:0;border-top:1px solid var(--rule)}
+.wsum-row{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;padding:10px 8px;border-radius:12px;cursor:pointer}
+.wsum-row[aria-current="true"]{background:color-mix(in srgb,var(--mint) 70%,transparent)}
+.wsum-row b{width:34px;color:var(--muted);font-family:var(--display);font-variation-settings:"SOFT" 100}
+.wsum-row i{width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:transparent;border:1.5px solid color-mix(in srgb,var(--muted) 45%,transparent)}
+.wsum-row i.in{background:var(--in);border-color:var(--in)} .wsum-row i.late{background:var(--late);border-color:var(--late)} .wsum-row i.out{background:var(--out);border-color:var(--out)}
+.wsum-row .none{color:var(--muted);font-weight:500}
+.wnote{margin:14px 0 0}
+
+/* ---------- Innkaupalisti ---------- */
+.ccat{margin:20px 0 4px;font-size:.72rem;letter-spacing:.09em}
+.ci{padding:10px 0}
+.cbox{border:2px solid color-mix(in srgb,var(--edge) 55%,transparent);border-radius:9px;width:28px;height:28px}
+.ci.on .cbox{background:var(--emerald);border-color:var(--edge)}
+.ci .qty{font-size:.88rem;color:var(--muted)}
+.havebtn{border:var(--thin)!important;min-height:30px;padding:3px 10px;font-size:.74rem}
+.havebtn[aria-pressed="true"]{background:var(--mint);color:var(--k);border-color:transparent!important}
+.ci.have{opacity:.55}
+
+.deliv-grid{grid-template-columns:1fr;gap:6px}
+.deliv-opt{display:grid;grid-template-columns:34px 1fr;column-gap:12px;row-gap:0;align-items:center;border:var(--thin)!important;box-shadow:none!important;padding:10px 14px;border-radius:16px}
+.deliv-opt span{grid-row:1 / span 2;font-size:1.4rem;text-align:center}
+.deliv-opt b,.deliv-opt small{grid-column:2}
+.deliv-opt[aria-checked="true"]{border:2px solid var(--edge)!important;background:var(--mint)}
+.deliv .sublabel{margin-top:18px}
+.cartgo{margin-top:18px}
+.cartgo[disabled]{background:color-mix(in srgb,var(--emerald) 35%,var(--surface));color:#fff}
+.sweetq .sweet-opt{border:var(--thin)!important;box-shadow:none!important}
+
+/* Bæta-við röðin: plús-takki svo textareiturinn fái pláss */
+.wadd .btn.plus{min-width:52px;padding:0 14px;font-size:1.4rem;line-height:1}
+
+/* ---------- Stillingar ---------- */
+.switch i{background:color-mix(in srgb,var(--muted) 35%,transparent)}
+.setsheet{padding:22px 18px 28px!important}
+.setsheet::before{top:8px!important}
+.sethead{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 6px}
+.sethead h2{font-size:1.5rem;margin:0;border:0!important;padding:0!important}
+.iconbtn.sm{width:38px;height:38px;box-shadow:none!important;border:var(--thin)!important}
+.iconbtn.sm svg{width:18px;height:18px}
+.setsec{font:800 .72rem/1 var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:22px 4px 8px}
+.setgroup{background:var(--bg);border-radius:18px;padding:2px 14px;margin-bottom:8px}
+.setgroup + .setgroup{margin-top:10px}
+.setrow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:13px 0;border-top:1px solid var(--rule);cursor:default}
+.setgroup > .setrow:first-child{border-top:0}
+button.setrow{cursor:pointer}
+.setrow.col{flex-direction:column;align-items:stretch;gap:10px}
+.setrow .stxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.setrow .stxt b{font-weight:800;font-size:.98rem}
+.setrow .stxt small{color:var(--muted);font-weight:500;font-size:.8rem;line-height:1.35}
+.setrow .sico{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:1.2rem;background:var(--surface);overflow:hidden}
+.setrow .sico svg{display:block}
+.setrow > svg{flex:0 0 auto;color:var(--muted);width:16px;height:16px}
+.setrow .switch{padding:0;flex:0 0 auto}
+.setrow[aria-checked="true"] .switch i{background:var(--in)}
+.setrow[aria-checked="true"] .switch i::after{transform:translateX(20px)}
+.setrow .chips{gap:6px}
+.setrow .code{margin:0}
+.setrow.danger b{color:var(--tomato)}
+.setseg{display:flex;gap:4px;background:var(--surface);border-radius:14px;padding:4px}
+.setseg button{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:.84rem;padding:9px 4px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.setseg button[aria-checked="true"]{background:var(--emerald);color:#fff;box-shadow:inset 0 0 0 2px var(--edge)}
