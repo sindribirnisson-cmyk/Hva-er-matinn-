@@ -24,7 +24,7 @@ export const AV = {
   hat:       ["none", "cap", "backcap", "beanie", "santa", "crown", "tiara", "party", "wizard", "chef", "viking", "bunny", "cat", "flowers", "headphones", "bandana", "cowboy", "tophat"],
   extra:     ["none", "bow", "flower", "earrings", "star", "bandaid", "paint", "heart"],
   outfit:    ["tee", "hoodie", "stripes", "lopi", "collar", "overalls", "dress", "jersey", "tie"],
-  bgPattern: ["plain", "dots", "stars", "hearts", "stripes", ...SCENES]
+  bgPattern: [...SCENES, "plain", "dots", "stars", "hearts", "stripes"]
 };
 export const AV_LABEL = {
   hair:  { short: "Stutt", swoop: "Toppur", sidepart: "Skipt", buzz: "Snoðað", spiky: "Broddar", mohawk: "Hanakambur", afro: "Afró", curly: "Krullur", wavy: "Liðað", bob: "Drengjakoll", long: "Sítt", ponytail: "Tagl", pigtails: "Tíkó", braids: "Fléttur", bun: "Snúður", topknot: "Hnútur", none: "Ekkert" },
@@ -38,7 +38,7 @@ export const AV_LABEL = {
   hat:   { none: "Ekkert", cap: "Derhúfa", backcap: "Öfug derhúfa", beanie: "Lambhúshetta", santa: "Jólahúfa", crown: "Kóróna", tiara: "Tíara", party: "Partýhattur", wizard: "Galdrahattur", chef: "Kokkahúfa", viking: "Víkingahjálmur", bunny: "Kanínueyru", cat: "Kisueyru", flowers: "Blómakrans", headphones: "Heyrnartól", bandana: "Klútur", cowboy: "Kúrekahattur", tophat: "Pípuhattur" },
   extra: { none: "Ekkert", bow: "Slaufa", flower: "Blóm", earrings: "Eyrnalokkar", star: "Stjörnuspenna", bandaid: "Plástur", paint: "Andlitsmálning", heart: "Hjarta" },
   outfit:{ tee: "Bolur", hoodie: "Hettupeysa", stripes: "Röndótt", lopi: "Lopapeysa", collar: "Skyrta", overalls: "Smekkbuxur", dress: "Kjóll", jersey: "Treyja", tie: "Bindi" },
-  bgPattern: { plain: "Einlitt", dots: "Doppur", stars: "Stjörnur", hearts: "Hjörtu", stripes: "Rendur", ...SCENE_LABEL }
+  bgPattern: { ...SCENE_LABEL, plain: "Einlitt", dots: "Doppur", stars: "Stjörnur", hearts: "Hjörtu", stripes: "Rendur" }
 };
 
 // Sama tilviljun fyrir sama fræ (svo hver og einn fái alltaf sömu sjálfgefnu fígúru).
@@ -53,7 +53,7 @@ export function randomAvatar(seed, wild) {
     mouth: pick(["smile", "smile", "grin", "teeth", "cat", "gap"]), cheeks: pick(["blush", "blush", "freckles", "both"]),
     beard: wild ? maybe(0.15, ["stubble", "mustache", "beard", "goatee"], "none") : "none", glasses: maybe(0.25, ["round", "square", "sun"], "none"),
     hat: maybe(wild ? 0.7 : 0.35, wild ? AV.hat.slice(1) : ["cap", "beanie", "headphones", "bandana", "flowers"], "none"),
-    extra: maybe(0.25, ["bow", "flower", "earrings", "star"], "none"), outfit: pick(AV.outfit), bgPattern: maybe(0.4, AV.bgPattern.slice(1), "plain")
+    extra: maybe(0.25, ["bow", "flower", "earrings", "star"], "none"), outfit: pick(AV.outfit), bgPattern: maybe(0.4, AV.bgPattern.filter(p => p !== "plain"), "plain")
   };
 }
 // Breytir eldri fígúrum (acc) yfir í nýja kerfið og fyllir í það sem vantar
