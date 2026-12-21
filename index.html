@@ -6,7 +6,7 @@
 <title>Kvöldmatur</title>
 <meta name="description" content="Hver er í mat í kvöld? Skráning, hringborð og óskalisti fyrir fjölskylduna.">
 <meta name="theme-color" content="#FFF7EA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1A15" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0D1A14" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -24,8 +24,32 @@
 <link rel="stylesheet" href="hreyfing.css">
 <link rel="stylesheet" href="nyskraning.css">
 <link rel="stylesheet" href="rettir.css">
+<link rel="stylesheet" href="myrkur.css">
+<script>
+  // Dökkt eða ljóst strax, áður en nokkuð birtist (annars blikkar skjárinn hvítur)
+  (function () { try { var t = localStorage.getItem("km-theme") || "auto";
+    if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark"); } catch (e) {} })();
+</script>
+<style>
+  /* Opnunarskjár: birtist um leið og appið opnast og hverfur þegar fjölskyldan er hlaðin */
+  #splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0E8F62;color:#FFF7EA}
+  #splash .sp-in{display:flex;flex-direction:column;align-items:center;gap:14px;animation:spin-up .6s cubic-bezier(.3,1.4,.5,1) both}
+  #splash img{width:96px;height:96px;border-radius:26px;border:3px solid #10231B;box-shadow:0 6px 0 #10231B}
+  #splash b{font:900 2rem/1 "Fraunces",Georgia,serif;letter-spacing:-.02em;font-variation-settings:"SOFT" 100,"WONK" 1}
+  #splash small{font:600 1rem/1.2 "Fraunces",Georgia,serif;opacity:.85}
+  #splash .sp-dots{display:flex;gap:8px;margin-top:10px}
+  #splash .sp-dots i{width:10px;height:10px;border-radius:50%;background:#FFD24A;border:2px solid #10231B;animation:sp-hop 1s ease-in-out infinite}
+  #splash .sp-dots i:nth-child(2){animation-delay:.15s;background:#FFB4C6}
+  #splash .sp-dots i:nth-child(3){animation-delay:.3s;background:#A9DBFF}
+  @keyframes spin-up{from{opacity:0;transform:scale(.7) translateY(14px)}}
+  @keyframes sp-hop{0%,60%,100%{transform:none}30%{transform:translateY(-9px)}}
+  html.dark #splash{background:#0D1A14}
+  html.dark #splash img{border-color:#E6D9BF;box-shadow:0 6px 0 #000}
+  @media (prefers-reduced-motion:reduce){#splash .sp-in,#splash .sp-dots i{animation:none}}
+</style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-in"><img src="icons/icon-192.png" alt=""><b>Kvöldmatur</b><small>Hver er í mat í kvöld?</small><span class="sp-dots"><i></i><i></i><i></i></span></div></div>
 <main class="wrap" id="app"><p class="loading">Hleð…</p></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
