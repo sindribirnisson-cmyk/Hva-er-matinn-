@@ -423,7 +423,7 @@ function setupTable() {
 }
 // Potti talar: lítil talbóla efst í hverju skrefi
 function onbSay(txt, sub) {
-  return `<div class="onb-say">${mascotSVG({ type: "pot" }, 56, { anim: true })}<div class="bubble"><p>${txt}</p>${sub ? `<small>${sub}</small>` : ""}</div></div>`;
+  return `<div class="onb-say">${mascotSVG({ type: "pot" }, 64, { anim: true })}<div class="bubble"><p>${txt}</p>${sub ? `<small>${sub}</small>` : ""}</div></div>`;
 }
 function onbTop() {
   const st = onbSteps(), i = st.indexOf(UI.onb.step), n = st.length - 2; // hvorki "hello" né "done" telja
@@ -431,7 +431,7 @@ function onbTop() {
   const back = i > 0 && !locked;
   return `<div class="onb-top">
     ${back ? `<button class="iconbtn" data-act="onbback" aria-label="Til baka">${ICON.back}</button>` : `<span></span>`}
-    ${i > 0 && i <= n ? `<div class="onb-dots" aria-label="Skref ${i} af ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div>` : `<span></span>`}
+    ${i > 0 && i <= n ? `<div class="onb-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${i}" aria-label="Skref ${i} af ${n}"><span class="bar"><i style="width:${Math.round(i / n * 100)}%"></i></span><small>${i} af ${n}</small></div>` : `<span></span>`}
     ${testRun() ? `<button class="onb-test" data-act="onbrestore">🧪 Hætta prufu</button>` : `<span></span>`}
   </div>`;
 }
@@ -468,9 +468,14 @@ function onbHTML() {
 
   if (step === "hello") {
     body = `<section class="hello onb-hello">
-      <div class="hello-art" aria-hidden="true">${tableSVG(null, WELCOME_FAM)}<span class="hello-masc">${mascotSVG({ type: "pot" }, 56, { anim: true, happy: true })}</span></div>
+      <div class="hello-brand"><img src="icons/icon-192.png" alt=""><b>Kvöldmatur</b></div>
+      <div class="hello-stage" aria-hidden="true"><div class="hello-art">${tableSVG(null, WELCOME_FAM)}<span class="hello-masc">${mascotSVG({ type: "pot" }, 64, { anim: true, happy: true })}</span></div></div>
       <h1>Hver er í mat <span>í kvöld?</span></h1>
-      <p class="lede">Allir skrá sig með einu pikki, og sá sem eldar sér strax hversu marga diska á að leggja á borð.</p>
+      <ul class="hello-points">
+        <li><i class="hp hp-in">${ICON.in}</i><span><b>Eitt pikk</b> og allir vita hver kemur í mat</span></li>
+        <li><i class="hp hp-plate">${foodArt("🍽️")}</i><span>Sá sem eldar sér <b>hversu marga diska</b> þarf</span></li>
+        <li><i class="hp hp-wish">♥</i><span><b>Óskalisti</b> svo allir fái að ráða smá</span></li>
+      </ul>
     </section>`;
     foot = onbFoot(`<button class="btn big" data-act="onbcreate">🏡 Stofna nýtt heimili</button>
       <button class="btn ghost big" data-act="onbjoin">💌 Ég fékk boð frá fjölskyldunni</button>`,
@@ -563,7 +568,7 @@ function onbHTML() {
     const join = O.mode === "join", name = D ? D.household.name : S.name;
     const open = D ? D.members.filter(m => isOpenSeat(m) && m.kind !== "child").length : 0;
     body = `<section class="onb-done">
-      <div class="onb-table">${D ? tableSVG(null, D.members, false, { shape: tableShape(), wood: tableWood() }) : ""}</div>
+      <div class="hello-stage done-stage"><div class="onb-table">${D ? tableSVG(null, D.members, false, { shape: tableShape(), wood: tableWood() }) : ""}</div></div>
       <h1>${join ? "Velkomin!" : "Tilbúið!"} 🎉</h1>
       <p class="lede">${join ? `Nú ertu komin/n við borðið hjá <b>${esc(name)}</b>.` : `<b>${esc(name)}</b> er komið í gang.${open ? ` Nú vantar bara hin ${open}.` : ""}`}</p>
     </section>
