@@ -74,3 +74,5 @@
 .wm-open svg{width:15px;height:15px}
 :root.dark .wm-open{color:var(--brand)}
 .wm-who{margin:-6px 4px 14px;font-size:.86rem;font-weight:600;color:var(--muted)}
+/* Dökkt: valinn réttur í blaðinu heldur ljósum texta */
+:root.dark .wm-opt[aria-pressed="true"]{color:var(--ink);border-color:var(--brand)}
