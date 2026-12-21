@@ -1,0 +1,44 @@
+/* =====================================================================
+   Í BÚÐINNI 2026: innkaupalistinn þegar verslað er.
+   Algengar vörur með einu pikki (mjólk, brauð, egg...), og búðarhamur:
+   stórar línur raðaðar eftir deildum, hakað fer neðst. Hlaðin á eftir elda.css.
+   ===================================================================== */
+
+/* ---------- Eitt pikk: algengar vörur ---------- */
+.qa-lbl{margin:14px 0 6px}
+.qa-row{gap:6px}
+.qa-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:999px;border:var(--thin);background:var(--surface);color:var(--ink);font:700 .88rem var(--body);cursor:pointer;white-space:nowrap}
+.qa-chip span{font-size:1.05rem;line-height:1;width:20px;text-align:center}
+.qa-chip:active{transform:scale(.94)}
+.qa-chip[aria-pressed="true"]{border:2px solid var(--edge);background:var(--mint);color:var(--k)}
+.qa-chip[aria-pressed="true"] span{font-weight:900;font-size:.9rem}
+.shopgo{width:100%;justify-content:center;margin:8px 0 4px;background:var(--butter)!important;color:var(--k)!important}
+
+/* ---------- Búðarhamur ---------- */
+#app:has(.sh-bar){padding-bottom:120px}
+.sh-bar{height:12px;border-radius:999px;border:2px solid var(--edge);background:var(--surface);overflow:hidden;margin:-4px 0 18px}
+.sh-bar i{display:block;height:100%;background:var(--emerald);transition:width .3s ease}
+.sh-group,.sh-more,.sh-done{padding:14px 16px 8px}
+#app > .sh-group{margin-bottom:14px}
+.sh-cat{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font:900 1.1rem/1.1 var(--display);font-variation-settings:"SOFT" 100,"WONK" 1}
+.sh-cat span{font-size:1.2rem}
+.sh-cat small{margin-left:auto;font:800 .78rem var(--body);background:var(--butter);color:var(--k);border-radius:999px;padding:2px 9px}
+.sh-list{list-style:none;margin:0;padding:0}
+.sh-list li + li{border-top:1.5px dashed var(--rule)}
+.sh-row{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sh-row:active{transform:scale(.985)}
+.sh-row .cbox{flex:0 0 34px;width:34px;height:34px;border-radius:11px;border:2px solid var(--edge);display:grid;place-items:center;font-weight:900;font-size:1.1rem;background:var(--surface)}
+.sh-name{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:800;font-size:1.12rem}
+.sh-name small{font-weight:600;font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-row b{font-weight:800;font-size:.95rem;white-space:nowrap}
+.sh-row.on .cbox{background:var(--emerald);color:#fff}
+.sh-row.on .sh-name,.sh-row.on b{opacity:.45;text-decoration:line-through}
+.sh-done{background:var(--bg)!important;box-shadow:none!important;border:var(--thin)!important}
+.sh-more .wadd{margin-top:8px}
+.sh-alldone{text-align:center}
+.sh-alldone h2{text-align:center}
+.cl-add{margin:12px 0 0}
+.cl-add + .qa-lbl{margin-top:10px}
+.qa-row{margin-bottom:6px!important}
+/* Skilaboð lenda ofan við takkana neðst */
+body:has(.ck-nav) .toast{bottom:calc(96px + env(safe-area-inset-bottom))}

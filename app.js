@@ -5,7 +5,7 @@ import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMas
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
 import { foodArt, foodAt } from "./food.js";
-import { CATS, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
+import { CATS, CAT_EMO, QUICK, guessCat, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
 
 /* ---------- Dagsetningar og texti ---------- */
 const WD = ["Sun","Mán","Þri","Mið","Fim","Fös","Lau"];
@@ -140,7 +140,7 @@ const THANKS = {
 const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
 // Dýpt skjáa: segir til um hvort nýr skjár rennur inn frá hægri eða vinstri
-const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
+const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, shop: 2, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
 // Síðasti takki sem var ýtt á (svo hann geti skoppað eftir að skjárinn er teiknaður upp á nýtt)
 let tapKey = null;
 const TAP_KEYS = ["act", "id", "v", "s", "wd", "date", "t", "e", "key", "p", "f"];
@@ -257,7 +257,7 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "dish", "cook", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
+    if (!["main", "table", "wish", "dish", "cook", "shop", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -332,6 +332,7 @@ function render() {
     UI.view === "dish"    ? dishHTML() :
     UI.view === "menu"    ? menuHTML() :
     UI.view === "cook"    ? cookHTML() :
+    UI.view === "shop"    ? shopHTML() :
     UI.view === "cart"    ? cartHTML() :
     UI.view === "week"    ? weekHTML() :
     UI.view === "avatar"  ? avatarHTML() :
@@ -1862,8 +1863,8 @@ function cartMeals() {
 function cartItems() {
   const c = cart();
   const list = buildList(cartMeals());
-  c.extras.forEach(x => list.push({ key: "x:" + x.id, id: x.id, name: x.name, qty: 0, unit: "", cat: "Annað", for: [], extra: true }));
-  return list;
+  c.extras.forEach(x => list.push({ key: "x:" + x.id, id: x.id, name: x.name, qty: 0, unit: "", cat: x.cat || guessCat(x.name), for: [], extra: true }));
+  return list.sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat));
 }
 const qtyTxt = x => x.extra ? "" : fmtQty(x.qty, x.unit);
 function cartTileHTML() {
@@ -1922,9 +1923,11 @@ function cartHTML() {
     </li>`; };
   const listCard = `<section class="card">
     <div class="shead"><h2>Listinn</h2>${live.length ? `<span class="badge${got === live.length ? " ok" : ""}">${got} af ${live.length} í körfu</span>` : ""}</div>
-    ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat">${esc(cat)}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
-    <div class="wadd" style="margin-top:14px"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="T.d. mjólk eða klósettpappír" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
+    ${live.length ? `<button type="button" class="btn big shopgo" data-act="openshop">🛒 Ég er í búðinni ${ICON.go}</button>` : ""}
+    <div class="wadd cl-add"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="T.d. mjólk eða klósettpappír" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
     <button class="btn plus" type="button" data-act="cartadd" aria-label="Bæta við">＋</button></div>
+    ${quickAddHTML()}
+    ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat">${esc(cat)}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
     ${got ? `<button type="button" class="linkbtn" data-act="cartclear">Taka hök af öllu</button>` : ""}
   </section>`;
   const d = DELIVERY.find(x => x.id === c.delivery);
@@ -1964,8 +1967,50 @@ function cartHTML() {
 function cartAdd() {
   const name = (UI.cartNew || "").trim(); if (!name) { toast("Skrifaðu hvað vantar"); return; }
   UI.cartNew = "";
-  cartSet(c => { c.extras.push({ id: uid(), name: name.charAt(0).toUpperCase() + name.slice(1) }); });
+  addExtra(name);
   setTimeout(() => app.querySelector("#cartnew")?.focus(), 30);
+}
+// Bætir vöru á listann (ekki tvisvar sama varan) og man hvað fjölskyldan kaupir oft
+function addExtra(name, cat) {
+  const nm = name.charAt(0).toUpperCase() + name.slice(1), low = nm.toLowerCase();
+  cartSet(c => {
+    if (!c.extras.some(x => x.name.toLowerCase() === low)) c.extras.push({ id: uid(), name: nm, cat: cat || guessCat(nm) });
+    c.freq = c.freq || {}; c.freq[nm] = (c.freq[nm] || 0) + 1;
+  });
+}
+const extraByName = n => cart().extras.find(x => x.name.toLowerCase() === n.toLowerCase());
+// Algengar vörur með einu pikki. Það sem þið kaupið oft kemur fremst.
+function quickAddHTML() {
+  const f = cart().freq || {}, qn = new Set(QUICK.map(q => q[1]));
+  const often = Object.entries(f).filter(([n, k]) => k >= 2 && !qn.has(n)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => ["🔁", n, ""]);
+  const all = [...often, ...[...QUICK].sort((a, b) => (f[b[1]] || 0) - (f[a[1]] || 0))];
+  return `<p class="sublabel qa-lbl">Bæta við með einu pikki</p>
+    <div class="qa-row hscroll">${all.map(([e, n, cat]) => { const on = !!extraByName(n);
+      return `<button type="button" class="qa-chip" data-act="quickadd" data-name="${esc(n)}" data-cat="${esc(cat)}" aria-pressed="${on}"><span>${on ? "✓" : e}</span>${esc(n)}</button>`; }).join("")}</div>`;
+}
+/* ----- Í búðinni ----- */
+// Bara listinn, raðaður eftir deildum. Pikkað á vöru og hún fer neðst í „Komið í körfuna“.
+function shopHTML() {
+  const c = cart(), items = cartItems().filter(x => !c.have[x.key]);
+  const left = items.filter(x => !c.checked[x.key]), done = items.filter(x => c.checked[x.key]);
+  const pct = items.length ? Math.round(done.length / items.length * 100) : 0;
+  const row = x => `<li><button type="button" class="sh-row${c.checked[x.key] ? " on" : ""}" data-act="cartcheck" data-key="${esc(x.key)}" aria-pressed="${!!c.checked[x.key]}">
+    <span class="cbox">${c.checked[x.key] ? "✓" : ""}</span><span class="sh-name">${esc(x.name)}${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}</span>${qtyTxt(x) ? `<b>${esc(qtyTxt(x))}</b>` : ""}</button></li>`;
+  const groups = CATS.map(cat => [cat, left.filter(x => x.cat === cat)]).filter(([, l]) => l.length);
+  return `<header class="subtop ck-top">
+    <button class="iconbtn" type="button" data-act="shopexit" aria-label="Hætta í búðarham">${ICON.out}</button>
+    <div><h1>Í búðinni</h1><small>${left.length ? left.length + " eftir" : "Allt komið"} · ${done.length} í körfu${UI.wake ? " · ☀️ skjárinn vakir" : ""}</small></div>
+  </header>
+  <div class="sh-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+  ${left.length ? groups.map(([cat, l]) => `<section class="card sh-group"><h3 class="sh-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(cat === "Annað" ? "Heimilið og annað" : cat)}<small>${l.length}</small></h3><ul class="sh-list">${l.map(row).join("")}</ul></section>`).join("")
+    : `<section class="card sh-alldone"><p class="cart-done-emo">🎉</p><h2>Allt komið í körfuna!</h2><p class="lede">Vel gert. Ýttu á „Búin/n“ þegar þú ert komin/n út.</p></section>`}
+  <section class="card sh-more"><h3 class="sh-cat"><span>➕</span>Gleymdist eitthvað?</h3>
+    <div class="wadd"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="Skrifaðu vöru" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
+    <button class="btn plus" type="button" data-act="cartadd" aria-label="Bæta við">＋</button></div>
+    ${quickAddHTML()}
+  </section>
+  ${done.length ? `<section class="card sh-done"><h3 class="sh-cat"><span>✅</span>Komið í körfuna<small>${done.length}</small></h3><ul class="sh-list">${done.map(row).join("")}</ul></section>` : ""}
+  <nav class="ck-nav"><button type="button" class="btn big" data-act="shopfinish" ${done.length ? "" : "disabled"}>${left.length ? "Búin/n að versla" : "Búin/n! 🎉"}</button></nav>`;
 }
 function cartText() {
   const c = cart();
@@ -2077,11 +2122,11 @@ function cookHTML() {
 // Skjárinn slokknar ekki á meðan eldað er (Wake Lock). Virkar í flestum nýjum símum.
 let wakeLock = null;
 async function wakeOn() {
-  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); UI.wake = true; wakeLock.addEventListener("release", () => { wakeLock = null; UI.wake = false; }); if (UI.view === "cook") render(); } }
+  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); UI.wake = true; wakeLock.addEventListener("release", () => { wakeLock = null; UI.wake = false; }); if (UI.view === "cook" || UI.view === "shop") render(); } }
   catch (e) { UI.wake = false; }
 }
 function wakeOff() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; UI.wake = false; }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && UI.view === "cook") wakeOn(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && (UI.view === "cook" || UI.view === "shop")) wakeOn(); });
 // Tímamælarnir: uppfæra bara tölurnar á sekúndu fresti (ekki allan skjáinn), og hringja þegar tíminn er búinn
 function alarm() {
   try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
@@ -2474,6 +2519,16 @@ app.addEventListener("click", async ev => {
     case "cartcheck": cartSet(c => { c.checked[b.dataset.key] = !c.checked[b.dataset.key]; }); return;
     case "carthave": cartSet(c => { c.have[b.dataset.key] = !c.have[b.dataset.key]; }); return;
     case "cartadd": cartAdd(); return;
+    case "quickadd": { const n = b.dataset.name, ex = extraByName(n);
+      if (ex) cartSet(c => { c.extras = c.extras.filter(x => x.id !== ex.id); });
+      else { addExtra(n, b.dataset.cat); toast(n + " komið á listann"); } return; }
+    case "openshop": UI.view = "shop"; render(); wakeOn(); return;
+    case "shopexit": UI.view = "cart"; wakeOff(); render(); return;
+    // Búið að versla: það sem fór í körfuna er merkt „Á til“ (vörur úr réttum) eða tekið af listanum (aukavörur)
+    case "shopfinish": { const n = Object.values(cart().checked).filter(Boolean).length;
+      cartSet(c => { Object.keys(c.checked).forEach(k => { if (!c.checked[k]) return;
+        if (k.startsWith("x:")) c.extras = c.extras.filter(x => "x:" + x.id !== k); else c.have[k] = true; }); c.checked = {}; });
+      UI.view = "cart"; wakeOff(); render(); lastPress = null; celebrate("party"); toast("Vel gert! " + n + (n === 1 ? " vara" : " vörur") + " í pokann 🛍️"); return; }
     case "cartdel": cartSet(c => { c.extras = c.extras.filter(x => x.id !== id); }); return;
     case "cartclear": cartSet(c => { c.checked = {}; }); return;
     case "sweet": cartSet(c => { c.sweets[b.dataset.date] = b.dataset.v; });

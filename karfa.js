@@ -58,6 +58,25 @@ RECIPES.forEach((r, i) => { r.steps = STEPS[i] || []; });
 export const BASIC_STEPS = [["Taktu til allt sem þarf."], ["Eldaðu eins og þú ert vön/vanur. Settu tímamæli ef þarf."], ["Berðu fram. Verði ykkur að góðu!"]];
 export const recipeFor = name => { const n = String(name || "").toLowerCase(); return RECIPES.find(r => r.re.test(n)) || null; };
 
+// Deildir búðarinnar: tákn fyrir hvern flokk (í búðarham)
+export const CAT_EMO = { "Grænmeti og ávextir": "🥕", "Kjöt og fiskur": "🥩", "Mjólkurvörur og egg": "🥛", "Brauð og bakstur": "🍞", "Þurrvara og sósur": "🥫", "Frystivara": "🧊", "Sætt": "🍫", "Annað": "🧻" };
+// Algengar vörur sem bætt er við með einu pikki
+export const QUICK = [["🥛", "Mjólk", MJ], ["🍞", "Brauð", BR], ["🥚", "Egg", MJ], ["🧈", "Smjör", MJ], ["🧀", "Ostur", MJ], ["🥣", "Skyr", MJ],
+  ["🍌", "Bananar", GR], ["🍎", "Epli", GR], ["🥒", "Gúrka", GR], ["🍅", "Tómatar", GR], ["☕", "Kaffi", TH], ["🌾", "Haframjöl", TH],
+  ["🧃", "Safi", TH], ["🍝", "Pasta", TH], ["🧻", "Klósettpappír", "Annað"], ["🧽", "Uppþvottalögur", "Annað"]];
+// Giskar á deild út frá nafni vöru sem er skrifuð inn
+const GUESS = [
+  [GR, /grænm|ávext|banan|epl|appels|mandar|tómat|gúrk|agúrk|kartöfl|lauk|salat|papr|gulræ|sítrón|vínber|jarðarb|avókad|svepp|spergil|kál|ber\b|perur|melón|engifer|hvítlauk/],
+  [KJ, /kjöt|kjúkl|hakk|fisk|lax|ýsa|þorsk|pyls|skink|beikon|álegg|rækj|bjúgu/],
+  [MJ, /mjólk|ost|smjör|skyr|jógúrt|rjóm|egg|súrmj|kotas/],
+  [BR, /brauð|rúnst|flatk|kex|hveiti|ger\b|tortill|bollur|horn/],
+  [FR, /frosi|frysti|\bís\b|klak/],
+  [SA, /nammi|súkkul|snakk|popp|kaka|kök|gos/],
+  [TH, /kaff|\bte\b|morgunk|pasta|hrísg|grjón|sósa|olía|sykur|salt|krydd|hafra|sulta|hnetus|safi|dós|baunir|núðl|tómatpúrr|edik/],
+  ["Annað", /klósett|eldhúsr|uppþv|þvotta|sápa|bleyj|tannkr|rusla|sjampó|plast|álpapp|batt|ljósap/]
+];
+export const guessCat = name => { const n = String(name || "").toLowerCase(); const g = GUESS.find(([, re]) => re.test(n)); return g ? g[0] : "Annað"; };
+
 // Eitthvað sætt um helgar. Ávextirnir fremst.
 export const SWEETS = [
   { id: "avextir", emo: "🍓", name: "Ávaxtaspjót", items: [["Jarðarber", 1, "askja", GR, "f"], ["Vínber", 1, "askja", GR, "f"], ["Bananar", 0.5, "stk", GR]] },
@@ -113,7 +132,7 @@ export function buildList(meals) {
 
 // Staða körfunnar er geymd á tækinu (hakað, á til heima, eigin vörur, sætt, afhending).
 // ordered: hvaða réttir eru þegar pantaðir ("dagur|m" -> réttur, "dagur|s" -> sætt), orders: pöntunarsagan, nýjast fyrst.
-const blank = () => ({ checked: {}, have: {}, extras: [], sweets: {}, delivery: "", store: "", slot: "", day: "", ordered: {}, orders: [] });
+const blank = () => ({ checked: {}, have: {}, extras: [], freq: {}, sweets: {}, delivery: "", store: "", slot: "", day: "", ordered: {}, orders: [] });
 export function loadCart(hid) {
   try { return { ...blank(), ...(JSON.parse(localStorage.getItem("km-karfa-" + hid)) || {}) }; } catch (e) { return blank(); }
 }
