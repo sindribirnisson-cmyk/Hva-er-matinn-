@@ -5,6 +5,7 @@ import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMas
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
 import { foodArt, foodAt } from "./food.js";
+import { cleanUrl, fetchRecipe, fetchImage, parseText, itemsOf, minutesIn } from "./uppskrift.js";
 import { DIETS, dietById, dietIcons, dietNames, clashes } from "./ofnaemi.js";
 import { CATS, CAT_EMO, CAT_LABEL, CATALOG, itemEmo, QUICK, guessCat, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
 
@@ -345,6 +346,7 @@ function render() {
     UI.view === "pet"     ? petEditHTML() :
     UI.view === "mascot"  ? mascotEditHTML() :
     mainHTML();
+  if (UI.rec && D && UI.view !== "onb" && UI.view !== "loading") app.insertAdjacentHTML("beforeend", recSheetHTML());
 
   if (fk) {
     const el = app.querySelector(`[data-k="${CSS.escape(fk)}"]`);
@@ -921,6 +923,7 @@ function dinnerHTML(k) {
       <small>Í matinn ${whenTxt(k)}</small>
       <b>${esc(meta.menu)}</b>
       <span>${meta.dinner_time ? "Kl. " + esc(meta.dinner_time) : "Tími kemur síðar"}${admin ? " · " + esc(admin.name) + " valdi" : ""}</span>
+      ${leftWith(k) ? `<em class="withleft">+ ♻️ afgangar: ${esc(leftWith(k))}</em>` : ""}
       ${mine ? `<em class="wishok">Óskin þín rættist! ♥</em>` : wishers.length ? `<em>${wishers.length} ${wishers.length === 1 ? "óskaði" : "óskuðu"} sér þessa</em>` : ""}
     </div>
   </section>` + leftRowHTML(k);
@@ -932,11 +935,15 @@ function dinnerHTML(k) {
 const isLeft = k => !!(D.meta[k] || {}).leftover && !!menuOf(k);
 const nextDay = k => { const n = addDays(k, 1); return DATES.includes(n) ? n : null; };
 const dayWord = d => DATES.indexOf(d) === 1 ? "á morgun" : whenTxt(d);
+// Afgangar MEÐ matnum: rétturinn á næsta degi heldur sér og afgangarnir bætast við (day_meta.left_with)
+const leftWith = k => (D.meta[k] || {}).left_with || "";
+const withFrom = (k, nk) => !!leftWith(nk) && slug(leftWith(nk)) === slug(menuOf(k));
 const leftFrom = (k, nk) => isLeft(nk) && slug(menuOf(nk)) === slug(menuOf(k));
 function leftRowHTML(k) {
   const nk = nextDay(k), m = menuOf(k);
   if (!nk || !m || !isAdminMe()) return "";
   if (leftFrom(k, nk)) return `<div class="leftrow on" role="status"><span>♻️ Afgangarnir fara á matseðilinn ${dayWord(nk)}</span><button type="button" class="linkbtn" data-act="leftundo" data-date="${nk}">Hætta við</button></div>`;
+  if (withFrom(k, nk)) return `<div class="leftrow on" role="status"><span>♻️ Afgangarnir verða með matnum ${dayWord(nk)}</span><button type="button" class="linkbtn" data-act="leftwithundo" data-date="${nk}">Hætta við</button></div>`;
   if (isLeft(k)) return "";
   return `<div class="leftrow"><button type="button" class="leftbtn" data-act="leftask" data-date="${k}"><span aria-hidden="true">♻️</span> Afgangar ${dayWord(nk)}?</button></div>`;
 }
@@ -949,19 +956,26 @@ function leftSheetHTML() {
   return `<div class="sheet" data-act="leftclose"><div class="card left-sheet" data-stop>
     <div class="sethead"><h2>${L.ask ? "Urðu afgangar?" : "Afgangar " + dn(nk)}</h2><button type="button" class="iconbtn sm" data-act="leftclose" aria-label="Loka">${ICON.out}</button></div>
     <div class="ls-dish"><span class="emo-big">${dishPic(ideaOf(m) || { name: m })}<i class="left-badge" aria-hidden="true">♻️</i></span>
-      <p class="lede small">${L.ask ? "Ef eitthvað er eftir af kvöldmatnum geta afgangarnir verið matur " + dn(nk) + ". Þá þarf ekkert að kaupa." : other ? dn(nk).replace(/^./, x => x.toUpperCase()) + " er <b>" + esc(other) + "</b> á matseðlinum. Hvað á að gera við það?" : "Afgangarnir fara á matseðilinn " + dn(nk) + "."}</p></div>
+      <p class="lede small">${L.ask && !other ? "Ef eitthvað er eftir af kvöldmatnum geta afgangarnir verið matur " + dn(nk) + ". Þá þarf ekkert að kaupa." : other ? dn(nk).replace(/^./, x => x.toUpperCase()) + " er <b>" + esc(other) + "</b> á matseðlinum. Viltu hafa afgangana með, eða bara afganga?" : "Afgangarnir fara á matseðilinn " + dn(nk) + "."}</p></div>
     <div class="ls-acts">
-      ${other && free ? `<button type="button" class="btn big" data-act="leftset" data-date="${k}" data-move="${free}">Færa ${esc(other)} ${dn(free)}</button>` : ""}
-      <button type="button" class="btn big${other && free ? " ghost" : ""}" data-act="leftset" data-date="${k}">${other ? "Skipta " + esc(other) + " út" : "Já, afgangar " + dn(nk)}</button>
+      ${other ? `<button type="button" class="btn big" data-act="leftwith" data-date="${k}">Hafa afgangana með ${esc(other)}</button>` : ""}
+      ${other && free ? `<button type="button" class="btn big ghost" data-act="leftset" data-date="${k}" data-move="${free}">Bara afgangar, færa ${esc(other)} ${dn(free)}</button>` : ""}
+      <button type="button" class="btn big${other ? " ghost" : ""}" data-act="leftset" data-date="${k}">${other ? "Bara afgangar, skipta " + esc(other) + " út" : "Já, afgangar " + dn(nk)}</button>
       <button type="button" class="linkbtn" data-act="leftclose">${L.ask ? "Nei, ekkert eftir" : "Hætta við"}</button>
     </div>
   </div></div>`;
+}
+function setLeftWith(k) {
+  const nk = nextDay(k), m = menuOf(k); if (!nk || !m || !menuOf(nk)) return;
+  setMeta(nk, { left_with: m });
+  UI.left = null; render();
+  toast("♻️ Afgangarnir verða með " + menuOf(nk) + " " + dayWord(nk)); blip("in");
 }
 async function setLeftover(k, move) {
   const nk = nextDay(k), m = menuOf(k); if (!nk || !m) return;
   const other = menuOf(nk);
   if (other && move && !menuOf(move)) await setMenu(move, other);
-  setMeta(nk, { menu: m, leftover: true });
+  setMeta(nk, { menu: m, leftover: true, left_with: "" });
   UI.left = null; render();
   toast("♻️ Afgangar " + dayWord(nk) + (other && move ? ". " + other + " færðist " + whenTxt(move) : ". Ekkert þarf að kaupa"));
   blip("in");
@@ -1785,6 +1799,7 @@ function wishScreenHTML() {
       ${PICK_EMOJI.map(e => `<button type="button" class="emo-opt" role="radio" data-act="pickemo" data-e="${e}" aria-checked="${UI.newEmoji === e && !UI.newPhoto}" aria-label="${e}">${foodArt(e)}</button>`).join("")}
     </div>
     <button class="btn block" type="button" data-act="addidea" ${UI.newIdea.trim() ? "" : "disabled"}>Bæta við réttinum</button>
+    <button class="btn ghost block rec-wishbtn" type="button" data-act="recopen">🔗 Eða bættu við rétt með uppskrift</button>
   </section>
   ${(() => { const hist = D.ideas.filter(i => i.last_cooked && i.last_cooked <= TODAY).sort((a, b) => a.last_cooked < b.last_cooked ? 1 : -1).slice(0, 5);
     return `<section class="card">
@@ -1816,7 +1831,7 @@ function dishHTML() {
   const cooked = cookedDays.filter(d => d < TODAY).length;
   const last = [...cookedDays, ...(i.last_cooked && i.last_cooked <= TODAY ? [i.last_cooked] : [])].sort().at(-1);
   // Hráefni fyrir fjöldann sem er í mat þennan dag
-  const r = recipeFor(i.name), pr = portionsFor(k);
+  const r = recipeOf(i.name), pr = portionsFor(k);
   const list = r ? buildList([{ date: k, name: i.name, label: i.name, portions: pr.n, items: r.items }]) : [];
   const head = (n, txt) => `<div class="shead"><h2>${n}</h2>${txt ? `<span class="badge">${txt}</span>` : ""}</div>`;
   return subHeader(i.name, last ? agoTxt(last) : "Réttur") + `
@@ -1844,8 +1859,19 @@ function dishHTML() {
       ${dietWarnHTML(list, k)}
       <ul class="ing">${list.map(x => `<li><span>${esc(x.name)}${itemWarn(x)}</span><b>${esc(fmtQty(x.qty, x.unit))}</b></li>`).join("")}</ul>
       ${admin && i.id && !onMenu ? `<p class="lede small">Þegar þú velur „Elda“ fer þetta beint í innkaupalistann.</p>` : onMenu ? `<button type="button" class="btn ghost" data-act="opencart">Skoða innkaupalistann</button>` : ""}`
-      : `<p class="lede small">Engin uppskrift enn fyrir þennan rétt. Þegar hann er valinn getur þú bætt hráefninu við sjálf/ur í innkaupalistanum.</p>`}
+      : `<p class="lede small">Engin uppskrift enn fyrir þennan rétt. Bættu við uppskrift hér fyrir neðan og hráefnið fer beint í innkaupalistann.</p>`}
   </section>
+
+  ${r && r.own ? `<section class="card dishrec">
+    ${head("Uppskriftin ykkar", r.R.servings ? "Fyrir " + r.R.servings : "")}
+    ${r.R.src && hostOf(r.R.src) ? `<a class="rec-src" href="${esc(r.R.src)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(hostOf(r.R.src))} ↗</a>` : ""}
+    ${r.R.steps.length ? `<ol class="rec-steps">${r.R.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+    ${r.R.ing.length ? `<details class="rec-orig"><summary>Hráefnið eins og í uppskriftinni</summary><ul class="rec-ing">${r.R.ing.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+    <div class="rec-row"><button type="button" class="btn ghost sm" data-act="recedit" data-slug="${esc(i.slug)}">✎ Breyta</button><button type="button" class="linkbtn" data-act="recdel" data-slug="${esc(i.slug)}">Taka uppskriftina af</button></div>
+  </section>` : `<section class="card dishrec add">
+    <div class="rec-addtxt"><b>Áttu uppskrift að ${esc(i.name)}?</b><small>Límdu inn hlekk eða texta. Hráefnið fer í innkaupalistann og skrefin í eldunarhaminn.</small></div>
+    <button type="button" class="btn ghost" data-act="recopen" data-slug="${esc(i.slug)}">🔗 Bæta við uppskrift</button>
+  </section>`}
 
   <section class="card dishmore">
     <ul class="dm-list">
@@ -1854,6 +1880,98 @@ function dishHTML() {
     </ul>
     ${i.id ? `<label class="btn ghost sm photobtn">📷 ${i.photo ? "Skipta um mynd" : "Setja inn ljósmynd"}<input type="file" accept="image/*" data-act="dishphoto" data-id="${i.id}" hidden></label>` : ""}
   </section>`;
+}
+
+/* ----- Uppskriftir fjölskyldunnar (hlekkur eða texti) ----- */
+// Eigin uppskrift réttar (idea.recipe) gengur fyrir innbyggðu uppskriftunum í karfa.js.
+// recipe = { src, servings, ing: [línur], steps: [texti], items: [vörur í innkaupalistann] }
+function recipeOf(name) {
+  const i = ideaOf(name), R = i && i.recipe;
+  if (R && ((R.items || []).length || (R.steps || []).length)) return { items: R.items || [], steps: (R.steps || []).map(t => [t, minutesIn(t)]), own: true, R };
+  return recipeFor(name);
+}
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+function recOpen(sl, tab = "link", extra = {}) {
+  UI.rec = { slug: sl || "", tab, url: "", text: "", name: "", busy: false, err: "", prev: null, ...extra };
+  render(); setTimeout(() => app.querySelector(tab === "text" ? '[data-k="rectext"]' : '[data-k="recurl"]')?.focus(), 80);
+}
+// Texti eigin uppskriftar til að breyta henni (sama snið og þegar texti er límdur inn)
+const recAsText = (name, R) => [name, R.servings ? "Fyrir " + R.servings : "", "", "Hráefni", ...(R.ing || []), "", "Aðferð", ...(R.steps || []).map((t, n) => (n + 1) + ". " + t)].filter((x, n) => x || n > 1).join("\n");
+function recSheetHTML() {
+  const R = UI.rec, P = R.prev, target = R.slug ? dishOf(R.slug) : null;
+  const title = target ? "Uppskrift: " + target.name : "Réttur með uppskrift";
+  let body;
+  if (P) {
+    const sv = P.servings || 4;
+    body = `${target ? "" : `<p class="sublabel">Heiti réttarins</p><input class="inp" type="text" data-k="recname" value="${esc(R.name)}" maxlength="80" aria-label="Heiti réttarins" autocomplete="off">`}
+      <div class="rec-sv"><span>Uppskriftin er fyrir</span>
+        <button type="button" class="iconbtn sm" data-act="recsv" data-d="-1" aria-label="Færri">−</button><b>${sv}</b>
+        <button type="button" class="iconbtn sm" data-act="recsv" data-d="1" aria-label="Fleiri">+</button><span>manns</span></div>
+      ${P.servings ? "" : `<p class="lede small rec-note">Ég fann ekki fyrir hve marga hún er. Breyttu tölunni ef hún passar ekki, þá verður magnið í innkaupalistanum rétt.</p>`}
+      <h3 class="ccat">Hráefni (${P.ing.length})</h3>
+      ${P.ing.length ? `<ul class="rec-ing">${P.ing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="lede small">Ekkert hráefni fannst.</p>`}
+      <h3 class="ccat">Aðferð (${P.steps.length} skref)</h3>
+      ${P.steps.length ? `<ol class="rec-steps">${P.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p class="lede small">Engin skref fundust. Eldunarhamurinn notar þá almenn skref.</p>`}
+      <div class="rec-acts"><button type="button" class="btn big" data-act="recsave" ${R.busy ? "disabled" : ""}>${R.busy ? "Vista…" : "Vista uppskriftina"}</button>
+        <button type="button" class="linkbtn" data-act="recback">Til baka</button></div>`;
+  } else {
+    const link = R.tab === "link";
+    body = `<div class="pchips rec-tabs" role="tablist">
+        <button type="button" class="chip" role="tab" data-act="rectab" data-v="link" aria-selected="${link}">🔗 Hlekkur</button>
+        <button type="button" class="chip" role="tab" data-act="rectab" data-v="text" aria-selected="${!link}">📋 Líma texta</button></div>
+      ${link ? `<input class="inp" type="url" inputmode="url" data-k="recurl" value="${esc(R.url)}" placeholder="https://… hlekkur á uppskrift" aria-label="Hlekkur á uppskrift" autocomplete="off" enterkeyhint="go">
+        ${R.err ? `<div class="rec-err" role="alert"><b>${esc(R.err)}</b>
+          <span>Opnaðu uppskriftina, veldu allan textann (hráefni og aðferð), afritaðu og límdu hann hér.</span>
+          <div class="rec-errbtns">${cleanUrl(R.url) ? `<a class="btn ghost sm" href="${esc(cleanUrl(R.url))}" target="_blank" rel="noopener noreferrer">Opna síðuna ↗</a>` : ""}<button type="button" class="btn sm" data-act="rectab" data-v="text">📋 Líma texta</button></div></div>` : ""}
+        <button type="button" class="btn big block" data-act="recfetch" ${R.busy ? "disabled" : ""}>${R.busy ? "Sæki uppskriftina…" : "Sækja uppskrift"}</button>
+        <p class="lede small rec-hint">Virkar með flestum stórum uppskriftasíðum. Sumar síður leyfa það ekki, þá er hægt að líma textann inn.</p>`
+      : `<textarea class="inp rec-text" data-k="rectext" rows="9" aria-label="Texti uppskriftar" placeholder="Lasagna ömmu&#10;Fyrir 4&#10;&#10;Hráefni&#10;500 g nautahakk&#10;1 laukur&#10;&#10;Aðferð&#10;1. Steiktu laukinn og hakkið…">${esc(R.text)}</textarea>
+        ${R.err ? `<div class="rec-err" role="alert"><b>${esc(R.err)}</b></div>` : ""}
+        <button type="button" class="btn big block" data-act="recparse">Lesa textann</button>
+        <p class="lede small rec-hint">Best er að hafa línurnar „Hráefni“ og „Aðferð“ með, en ég reyni líka án þeirra.</p>`}`;
+  }
+  return `<div class="sheet" data-act="recclose"><div class="card rec-sheet" data-stop>
+    <div class="sethead"><h2>${esc(title)}</h2><button type="button" class="iconbtn sm" data-act="recclose" aria-label="Loka">${ICON.out}</button></div>
+    ${body}
+  </div></div>`;
+}
+async function recFetch() {
+  const R = UI.rec, url = cleanUrl(R.url);
+  if (!url) { R.err = "Þetta lítur ekki út eins og hlekkur. Hann byrjar oftast á https://"; render(); return; }
+  R.url = url; R.busy = true; R.err = ""; render();
+  try {
+    const P = await fetchRecipe(url);
+    if (UI.rec !== R) return; // blaðinu var lokað á meðan
+    R.prev = P; R.name = P.name || "";
+  } catch (e) { if (UI.rec !== R) return; R.err = e.message; }
+  R.busy = false; render();
+}
+function recParse() {
+  const R = UI.rec, P = parseText(R.text);
+  if (!P.ing.length && !P.steps.length) { R.err = "Ég fann hvorki hráefni né skref í textanum."; render(); return; }
+  if (R.url && !P.src) P.src = cleanUrl(R.url);
+  R.prev = P; R.err = ""; R.name = P.name || R.name || ""; render();
+}
+async function recSave() {
+  const R = UI.rec, P = R.prev; if (!P || R.busy) return;
+  let i = R.slug ? dishOf(R.slug) : null;
+  const name = (i ? i.name : R.name || P.name || "").trim();
+  if (!name) { toast("Gefðu réttinum nafn"); app.querySelector('[data-k="recname"]')?.focus(); return; }
+  R.busy = true; render();
+  if (!i || !i.id) i = await ensureIdea(name.charAt(0).toUpperCase() + name.slice(1));
+  if (!i) { R.busy = false; render(); return; }
+  const recipe = { src: P.src || "", servings: P.servings || 0, ing: P.ing, steps: P.steps, items: itemsOf(P.ing, P.servings || 4) };
+  const id = i.id;
+  write("r:" + id, d => { const x = d.ideas.find(y => y.id === id); if (x) x.recipe = recipe; }, () => store.updateIdea(id, { recipe }));
+  if (UI.me && !R.slug) toggleWish(id, true);
+  const from = UI.view === "dish" ? UI.dishFrom : UI.view;
+  UI.rec = null; UI.dish = i.slug; UI.dishFrom = from; UI.view = "dish"; render();
+  toast("Uppskriftin er komin inn 🎉"); blip("wish");
+  // Mynd af síðunni ef rétturinn á enga (má mistakast, þá helst teikningin)
+  if (P.image && !i.photo) {
+    try { const b = await fetchImage(P.image); if (b) { const photo = await shrinkPhoto(b);
+      write("p:" + id, d => { const x = d.ideas.find(y => y.id === id); if (x && !x.photo) x.photo = photo; }, () => store.updateIdea(id, { photo })); render(); } } catch (e) {}
+  }
 }
 
 function toggleWish(id, forceOn) {
@@ -1909,7 +2027,7 @@ function cartMeals() {
     const pr = portionsFor(k), wd = " (" + WD[fromKey(k).getDay()].toLowerCase() + ")";
     // Réttur eða sætt sem er þegar pantað kemur ekki aftur í listann (nema skipt sé um rétt).
     if (c.ordered[k + "|m"] !== slug(menu)) {
-      const r = recipeFor(menu), idea = D.ideas.find(i => i.slug === slug(menu));
+      const r = recipeOf(menu), idea = D.ideas.find(i => i.slug === slug(menu));
       out.push({ date: k, name: menu, label: menu + wd, portions: pr.n, pr, items: r ? r.items : [], idea, known: !!r });
     }
     const sw = c.sweets[k] && sweetById(c.sweets[k]);
@@ -2171,7 +2289,7 @@ function cookIdea(i) {
   write("c:" + i.id, d => {
     const x = d.ideas.find(y => y.id === i.id); if (x) x.last_cooked = UI.sel;
   }, () => store.updateIdea(i.id, { last_cooked: UI.sel }));
-  toast(i.name + " er í matinn 🎉" + (recipeFor(i.name) ? " Hráefnið er komið í innkaupalistann." : ""));
+  toast(i.name + " er í matinn 🎉" + (recipeOf(i.name) ? " Hráefnið er komið í innkaupalistann." : ""));
   UI.view = "main"; render(); lastPress = null; celebrate("cook");
 }
 
@@ -2299,7 +2417,7 @@ async function savePerson() {
 /* ----- Eldunarhamur ----- */
 // Eitt skref í einu með stóru letri, tímamælar og skjárinn helst vakandi á meðan.
 // Skref 0 er hráefnið (hakað við það sem er komið á borðið), svo skref uppskriftarinnar.
-function cookSteps(name) { const r = recipeFor(name); return r && r.steps.length ? r.steps : BASIC_STEPS; }
+function cookSteps(name) { const r = recipeOf(name); return r && r.steps.length ? r.steps : BASIC_STEPS; }
 function startCook(sl) {
   const i = dishOf(sl); if (!i) return;
   if (UI.cook && UI.cook.slug === sl) { UI.cook.from = UI.view; UI.view = "cook"; render(); wakeOn(); return; } // halda áfram þar sem frá var horfið
@@ -2311,7 +2429,7 @@ const minTxt = m => m >= 60 ? Math.floor(m / 60) + " klst" + (m % 60 ? " " + (m 
 function cookHTML() {
   const C = UI.cook; if (!C) return "";
   const i = dishOf(C.slug) || { name: C.name, slug: C.slug }, steps = cookSteps(i.name), n = steps.length;
-  const r = recipeFor(i.name), pr = portionsFor(UI.sel);
+  const r = recipeOf(i.name), pr = portionsFor(UI.sel);
   const list = r ? buildList([{ date: UI.sel, name: i.name, label: i.name, portions: pr.n, items: r.items }]) : [];
   const now = Date.now();
   // Tímamælar sem eru í gangi, líka frá öðrum skrefum
@@ -2412,7 +2530,7 @@ function menuHTML() {
   const rows = DATES.map((k, i) => {
     const m = menuOf(k), idea = m && ideaOf(m), top = dayWishes(k), dl = dayLabel(k, i), t = (D.meta[k] || {}).dinner_time;
     const wl = m && idea ? wantsOf(idea.id, k).length : 0, gN = guestCount(k);
-    const base = m && isLeft(k) ? "♻️ Afgangar" + (t ? " · kl. " + esc(t) : "") : m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
+    const base = m && leftWith(k) && !isLeft(k) ? "+ ♻️ afgangar" + (t ? " · kl. " + esc(t) : "") : m && isLeft(k) ? "♻️ Afgangar" + (t ? " · kl. " + esc(t) : "") : m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
       : top.length ? "Vinsælast: " + esc(top[0].name) + " ♥ " + top[0].w.length : admin ? "Pikkaðu til að velja rétt" : "Ekki ákveðið enn";
     const sub = [gN ? "+" + gN + (gN === 1 ? " gestur" : " gestir") : "", base].filter(Boolean).join(" · ");
     return `<li><button type="button" class="wm-row${m ? " set" : ""}${k === TODAY ? " today" : ""}" data-act="${admin ? "menupick" : m ? "opendish" : "menuwish"}" data-date="${k}" ${m ? `data-slug="${esc(slug(m))}"` : ""}>
@@ -2440,7 +2558,7 @@ function menuHTML() {
 // Blað sem rennur upp: velja rétt fyrir einn dag. Óskir dagsins efst, svo allir réttir.
 function menuPickHTML(k) {
   const m = menuOf(k), wl = dayWishes(k), i = DATES.indexOf(k);
-  const opt = (d, extra = "") => { const bad = recipeFor(d.name) ? dishClashes(recipeFor(d.name).items.map(x => ({ name: x[0] })), k) : [];
+  const opt = (d, extra = "") => { const bad = recipeOf(d.name) ? dishClashes(recipeOf(d.name).items.map(x => ({ name: x[0] })), k) : [];
     return `<button type="button" class="wm-opt" data-act="menuset" data-date="${k}" data-name="${esc(d.name)}" aria-pressed="${!!m && slug(m) === d.slug}">
     <span class="emo-big">${dishPic(d)}${bad.length ? `<i class="wm-warn" title="Hentar ekki: ${esc(bad.map(x => x.e.name).join(", "))}">⚠️</i>` : ""}</span><b>${esc(d.name)}</b>${extra}</button>`; };
   return `<div class="sheet" data-act="menuclose"><div class="card wm-sheet" data-stop>
@@ -2482,7 +2600,7 @@ async function menuAuto() {
 function buildMessage(k) {
   const d = fromKey(k), sm = summary(k), meta = D.meta[k] || {};
   const lines = [`🍽️ Kvöldmatur, ${WDFULL[d.getDay()]} ${fmtDate(k)}`];
-  if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu ? (meta.leftover ? "afgangar, " + meta.menu.toLowerCase() : meta.menu) : "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
+  if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu ? (meta.leftover ? "afgangar, " + meta.menu.toLowerCase() : meta.menu + (meta.left_with ? " + afgangar" : "")) : "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
   lines.push(`Í mat (${sm.in.length + sm.late.length + guestCount(k)}): ${[...sm.in, ...sm.late].map(x => x.p.name).join(", ") || "enginn enn"}${sm.kids.length ? " + " + sm.kids.map(c => c.name).join(", ") : ""}`);
   const gs = guestsOf(k);
   if (gs.length) lines.push(`Gestir: ${gs.map(g => g.name + (g.count > 1 ? " (" + g.count + ")" : "") + (g.diet.length ? ", " + dietNames(g.diet).join(", ").toLowerCase() : "")).join("; ")}`);
@@ -2741,11 +2859,25 @@ app.addEventListener("click", async ev => {
     case "cookdone": { const ck = UI.cook, k = UI.sel, nk = nextDay(k);
       UI.view = "main"; UI.cook = null; wakeOff();
       // Spyrja kokkinn hvort það verði afgangar, ef rétturinn er í matinn og næsti dagur er ekki þegar afgangar
-      if (ck && isAdminMe() && nk && menuOf(k) && slug(menuOf(k)) === ck.slug && !isLeft(k) && !leftFrom(k, nk)) UI.left = { k, ask: true };
+      if (ck && isAdminMe() && nk && menuOf(k) && slug(menuOf(k)) === ck.slug && !isLeft(k) && !leftFrom(k, nk) && !withFrom(k, nk)) UI.left = { k, ask: true };
       render(); lastPress = null; celebrate("party"); if (!UI.left) toast("Verði ykkur að góðu! 🍽️"); return; }
     case "leftask": UI.left = { k: b.dataset.date, ask: false }; if (!menuOf(nextDay(b.dataset.date) || "")) { await setLeftover(b.dataset.date); return; } render(); return;
     case "leftset": UI.menuPick = null; await setLeftover(b.dataset.date, b.dataset.move); return;
     case "leftclose": UI.left = null; render(); return;
+    case "leftwith": setLeftWith(b.dataset.date); return;
+    case "leftwithundo": setMeta(b.dataset.date, { left_with: "" }); render(); toast("Afgöngunum sleppt"); return;
+    case "recopen": recOpen(b.dataset.slug); return;
+    case "recedit": { const i = dishOf(b.dataset.slug), R = i && i.recipe; if (!R) return; recOpen(i.slug, "text", { text: recAsText(i.name, R), url: R.src || "" }); return; }
+    case "recdel": { const i = dishOf(b.dataset.slug); if (!i || !i.id) return;
+      write("r:" + i.id, d => { const x = d.ideas.find(y => y.id === i.id); if (x) x.recipe = null; }, () => store.updateIdea(i.id, { recipe: null }));
+      render(); toast("Uppskriftin var tekin af"); return; }
+    case "recclose": UI.rec = null; render(); return;
+    case "rectab": UI.rec.tab = b.dataset.v; UI.rec.err = ""; render(); setTimeout(() => app.querySelector(b.dataset.v === "text" ? '[data-k="rectext"]' : '[data-k="recurl"]')?.focus(), 50); return;
+    case "recfetch": recFetch(); return;
+    case "recparse": recParse(); return;
+    case "recback": UI.rec.prev = null; UI.rec.busy = false; render(); return;
+    case "recsv": { const P = UI.rec.prev; P.servings = Math.max(1, Math.min(40, (P.servings || 4) + +b.dataset.d)); render(); return; }
+    case "recsave": recSave(); return;
     case "leftundo": setMeta(b.dataset.date, { menu: "", leftover: false }); render(); toast("Afgangarnir teknir af matseðlinum"); return;
     case "guestnew": UI.guest = { isNew: true, id: uid(), date: b.dataset.date || UI.sel, name: "", count: 1, diet: [], note: "" }; UI.guestDelAsk = false; render(); setTimeout(() => app.querySelector('[data-k="gname"]')?.focus(), 60); return;
     case "guestedit": { const g = guestsOf(b.dataset.date).find(x => x.id === id); if (!g) return;
@@ -2864,6 +2996,7 @@ app.addEventListener("keydown", ev => {
   if (ev.target.matches && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.target.id === "newidea") { ev.preventDefault(); addIdea(); }
   if (ev.target.id === "cartnew") { ev.preventDefault(); cartAdd(); }
+  if (ev.target.dataset && ev.target.dataset.k === "recurl") { ev.preventDefault(); recFetch(); }
   if (UI.view === "onb" && ev.target.matches(".inp")) { ev.preventDefault(); app.querySelector('.onb-foot .btn.big:not([disabled])')?.click(); }
 });
 app.addEventListener("input", ev => {
@@ -2878,6 +3011,9 @@ app.addEventListener("input", ev => {
     app.querySelectorAll(".onb-nums [data-v]").forEach(x => x.setAttribute("aria-checked", x.dataset.v === v)); return; }
   if (k === "newidea") { UI.newIdea = v; render(); return; }
   if (k === "cartnew") { UI.cartNew = v; return; }
+  if (k === "recurl") { UI.rec.url = v; return; }
+  if (k === "rectext") { UI.rec.text = v; return; }
+  if (k === "recname") { UI.rec.name = v; return; }
   if (k === "catq") { UI.catQ = v; render(); return; }
   if (k === "gname") { UI.guest.name = v; const sb = app.querySelector('[data-act="guestsave"]'); if (sb) sb.disabled = !v.trim(); return; }
   if (k === "gnote") { UI.guest.note = v; return; }
@@ -2901,4 +3037,12 @@ app.addEventListener("input", ev => {
 (async () => {
   store = await createStore();
   await reload();
+  // Deilt úr öðru appi (Android: Deila → Kvöldmatur): opna uppskriftablaðið með hlekknum
+  try {
+    const q = new URLSearchParams(location.search), shared = cleanUrl(q.get("url") || q.get("text") || "");
+    if (q.has("url") || q.has("text")) {
+      history.replaceState(null, "", location.pathname);
+      if (shared && D && UI.view === "main") { recOpen("", "link", { url: shared }); recFetch(); }
+    }
+  } catch (e) {}
 })();

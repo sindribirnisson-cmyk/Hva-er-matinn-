@@ -31,3 +31,4 @@
   font:inherit;color:var(--k);cursor:pointer}
 .wm-leftopt b{display:block;font-size:.95rem}
 .wm-leftopt small{font-size:.78rem;opacity:.8}
+.dinner .dtxt em.withleft{color:var(--k);opacity:.85}
