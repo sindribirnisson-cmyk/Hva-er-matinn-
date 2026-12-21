@@ -1,0 +1,63 @@
+/* =====================================================================
+   ELDUNARHAMUR 2026: eitt skref í einu, stórt letur, tímamælar.
+   Skjárinn "cook". Takkarnir neðst eru alltaf á sama stað svo hægt sé
+   að ýta með hnúanum þegar hendurnar eru blautar. Hlaðin á eftir matsedill.css.
+   ===================================================================== */
+.cookgo small{font:700 .78rem var(--body);opacity:.7;margin-left:4px}
+
+#app:has(.ck-nav){padding-bottom:120px}
+.ck-top h1{font-size:1.5rem}
+.ck-top small{font-weight:700}
+
+/* Framvinda: punktar */
+.ck-dots{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
+.ck-dots i{width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--edge) 18%,transparent)}
+.ck-dots i.past{background:var(--emerald)}
+.ck-dots i.on{width:26px;border-radius:5px;background:var(--k)}
+:root.dark .ck-dots i.on{background:var(--brand)}
+
+/* Skrefið */
+.ck-card{padding:26px 22px 24px;min-height:260px;display:flex;flex-direction:column}
+.ck-kicker{margin:0 0 10px;font:800 .78rem var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--emerald-deep)}
+:root.dark .ck-kicker{color:var(--brand)}
+.ck-big{font-size:1.7rem;margin:0 0 6px}
+.ck-text{font:700 1.75rem/1.3 var(--display);font-variation-settings:"SOFT" 100;letter-spacing:-.01em;margin:0 0 22px;color:var(--ink);flex:1}
+.ck-ok{margin:14px 0 0;font-weight:800;color:var(--emerald-deep);text-align:center}
+:root.dark .ck-ok{color:var(--brand)}
+
+/* Hráefnislistinn: stórir reitir til að haka */
+.ck-list{list-style:none;margin:12px 0 0;padding:0}
+.ck-list li + li{border-top:1.5px dashed var(--rule)}
+.ck-got{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ck-got .cbox{flex:0 0 32px;width:32px;height:32px;border-radius:10px;border:2px solid var(--edge);display:grid;place-items:center;font-weight:900;font-size:1.05rem;background:var(--surface)}
+.ck-got[aria-pressed="true"] .cbox{background:var(--emerald);color:#fff}
+.ck-iname{flex:1;font-weight:700;font-size:1.05rem}
+.ck-got b{font-weight:800;font-size:.95rem;white-space:nowrap}
+.ck-got[aria-pressed="true"] .ck-iname,.ck-got[aria-pressed="true"] b{text-decoration:line-through;opacity:.5}
+
+/* Tímamælir */
+.ck-start{width:100%;justify-content:center;background:var(--butter)!important;color:var(--k)!important}
+.ck-timer{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border:var(--thin);border-radius:22px;background:var(--bg)}
+.ck-timer .ck-left{font:900 3.6rem/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ck-timer.done{background:var(--butter);border:2px solid var(--edge);animation:ckpulse 1s ease-in-out infinite}
+.ck-timer.done .ck-left{color:var(--k)}
+@keyframes ckpulse{50%{transform:scale(1.03)}}
+.ck-tacts{display:flex;gap:8px}
+.ck-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ck-quick span{font-weight:700;color:var(--muted);font-size:.9rem;margin-right:4px}
+
+/* Tímamælar í gangi (frá öðrum skrefum) */
+.ck-timers{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px;padding-bottom:2px;scrollbar-width:none}
+.ck-tchip{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:var(--thin);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.ck-tchip b{font-variant-numeric:tabular-nums;font-weight:900}
+.ck-tchip small{font-size:.72rem;color:var(--muted);font-weight:700}
+.ck-tchip.done{background:var(--butter);border:2px solid var(--edge);color:var(--k)}
+.ck-tchip.done small{color:var(--k)}
+
+/* Takkarnir neðst */
+.ck-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:10px;justify-content:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.ck-nav .btn{flex:1;max-width:300px;justify-content:center;min-height:58px}
+.ck-nav .btn.ghost{flex:0 0 64px;padding:0}
+.ck-nav .btn[disabled]{opacity:.35}
+@media (prefers-reduced-motion:reduce){.ck-timer.done{animation:none}}
