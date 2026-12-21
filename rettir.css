@@ -1,0 +1,60 @@
+/* =====================================================================
+   RÉTTASÍÐA 2026: pikkað á rétt og sjá hann í heild
+   Stór mynd á bleikum fleti, óska-takki, hver óskaði sér, hráefnin
+   fyrir fjöldann sem er í mat og smá saga. Hlaðin á eftir nyskraning.css.
+   ===================================================================== */
+
+/* ---------- Réttaspjöldin á óskalistanum: spjaldið opnar, hjartað óskar ---------- */
+.dish-card{padding:0!important;cursor:default}
+.dish-open{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;border:0;background:none;color:inherit;font:inherit;padding:16px 10px 12px;cursor:pointer;border-radius:inherit}
+.dish-open b{font-weight:800;font-size:.98rem;text-align:center}
+.dish-card .heart-badge{top:4px!important;right:4px!important;min-width:40px;height:40px;padding:0 8px;border:0;background:none;border-radius:999px;cursor:pointer;
+  font:800 1rem var(--body);color:var(--tomato);display:grid;place-items:center}
+.dish-card .heart-badge:active{transform:scale(.88)}
+.dish-card[aria-pressed="true"] .heart-badge{color:var(--k)}
+.linkname{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 25%,transparent);text-underline-offset:3px}
+.hist .hrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.hist .hrow b{flex:1;font-weight:800}
+.dinner[data-act]{cursor:pointer}
+.dinner[data-act]:active{transform:scale(.985)}
+
+/* ---------- Haus réttarins ---------- */
+.dishhero{padding:16px 16px 18px}
+.dh-stage{position:relative;background:var(--pink);border:2px solid var(--edge);border-radius:20px;height:210px;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.dh-stage::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;background-image:radial-gradient(var(--k) 1.4px,transparent 1.6px);background-size:18px 18px}
+.dh-pic{width:172px;height:172px;border-radius:50%;background:var(--surface);border:var(--bw) solid var(--edge);box-shadow:0 5px 0 var(--k);display:grid;place-items:center;overflow:hidden;animation:dhin .5s var(--ease-pop,ease) both}
+.dh-pic .food-svg{width:150px;height:150px}
+.dh-pic .dpic{border-radius:50%}
+@keyframes dhin{from{transform:scale(.6) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.dh-flag{position:absolute;left:12px;top:12px;background:var(--mint);color:var(--k);border:2px solid var(--edge);border-radius:999px;padding:4px 10px;font-weight:800;font-size:.8rem}
+.dh-acts{display:flex;flex-direction:column;gap:8px;margin:16px 0 4px}
+.wishbtn{background:var(--surface);color:var(--k)}
+.wishbtn[aria-pressed="true"]{background:var(--tomato);color:#fff}
+.dishhero .days{margin:12px -16px 0;padding:0 16px;border-top:1.5px dashed var(--rule);padding-top:12px}
+
+/* ---------- Hver óskaði sér? ---------- */
+.dw-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.dw-p{display:flex;flex-direction:column;align-items:center;gap:4px;width:68px}
+.dw-p .av{width:56px;height:56px}
+.dw-p b{font-size:.82rem;font-weight:800;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dw-none{margin:2px 0 0}
+.dw-fans{list-style:none;margin:0;padding:0}
+.dw-fans li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
+.dw-fans li:first-child{border-top:0}
+.dw-fans b{flex:1;font-weight:800}
+.dw-fans span{color:var(--muted);font-weight:700;font-size:.85rem}
+
+/* ---------- Hráefni ---------- */
+.ing{list-style:none;margin:8px 0 12px;padding:0}
+.ing li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--rule);font-weight:600}
+.ing li:first-child{border-top:0}
+.ing b{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dishing .btn.ghost{width:100%}
+
+/* ---------- Saga ---------- */
+.dm-list{list-style:none;margin:0 0 14px;padding:0}
+.dm-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-weight:600}
+.dm-list li:first-child{border-top:0}
+.dm-list b{font-weight:800}
+.photobtn{display:inline-flex;cursor:pointer;border:var(--thin)!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){.dh-pic{animation:none}}
