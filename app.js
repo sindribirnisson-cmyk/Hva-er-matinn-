@@ -6,7 +6,7 @@ import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BR
 import { makeFakeHistory, mergeHistory } from "./history.js";
 import { foodArt, foodAt } from "./food.js";
 import { DIETS, dietById, dietIcons, dietNames, clashes } from "./ofnaemi.js";
-import { CATS, CAT_EMO, QUICK, guessCat, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
+import { CATS, CAT_EMO, CAT_LABEL, CATALOG, itemEmo, QUICK, guessCat, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
 
 /* ---------- Dagsetningar og texti ---------- */
 const WD = ["Sun","Mán","Þri","Mið","Fim","Fös","Lau"];
@@ -141,7 +141,7 @@ const THANKS = {
 const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
 // Dýpt skjáa: segir til um hvort nýr skjár rennur inn frá hægri eða vinstri
-const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, shop: 2, people: 1, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
+const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, shop: 2, catalog: 2, people: 1, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
 // Síðasti takki sem var ýtt á (svo hann geti skoppað eftir að skjárinn er teiknaður upp á nýtt)
 let tapKey = null;
 const TAP_KEYS = ["act", "id", "v", "s", "wd", "date", "t", "e", "key", "p", "f"];
@@ -258,7 +258,7 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "dish", "cook", "shop", "people", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
+    if (!["main", "table", "wish", "dish", "cook", "shop", "catalog", "people", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -334,6 +334,7 @@ function render() {
     UI.view === "menu"    ? menuHTML() :
     UI.view === "cook"    ? cookHTML() :
     UI.view === "shop"    ? shopHTML() :
+    UI.view === "catalog" ? catalogHTML() :
     UI.view === "people"  ? peopleHTML() :
     UI.view === "cart"    ? cartHTML() :
     UI.view === "week"    ? weekHTML() :
@@ -867,7 +868,7 @@ function mainHTML() {
     + recapBanner()
     + daysHTML(k) + dinnerHTML(k) + menuStripHTML() + (admin ? sweetPromptHTML(k) : "")
     + (admin ? hero + mine + missing : mine + hero)
-    + weekStreakHTML() + tiles + adminPart
+    + weekStreakHTML() + tiles + emptyCardHTML() + adminPart
     + (UI.settings ? settingsHTML() : "") + (UI.guest ? guestSheetHTML() : "");
 }
 // Fjöldi á disk: það sem kokkurinn þarf að vita í einni línu.
@@ -1868,10 +1869,11 @@ function cartMeals() {
 function cartItems() {
   const c = cart();
   const list = buildList(cartMeals());
-  c.extras.forEach(x => list.push({ key: "x:" + x.id, id: x.id, name: x.name, qty: 0, unit: "", cat: x.cat || guessCat(x.name), for: [], extra: true }));
+  c.extras.forEach(x => list.push({ key: "x:" + x.id, id: x.id, by: x.by, name: x.name, qty: x.n || 1, unit: "stk", cat: x.cat || guessCat(x.name), for: [], extra: true }));
   return list.sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat));
 }
-const qtyTxt = x => x.extra ? "" : fmtQty(x.qty, x.unit);
+const qtyTxt = x => x.extra ? (x.qty > 1 ? x.qty + " stk" : "") : fmtQty(x.qty, x.unit);
+const catName = c => CAT_LABEL[c] || c;
 function cartTileHTML() {
   const meals = cartMeals().filter(m => !m.sweet), items = meals.length ? cartItems().filter(x => !cart().have[x.key]) : cart().extras;
   return `<button type="button" class="tile cart-tile" data-act="opencart">
@@ -1917,11 +1919,12 @@ function cartHTML() {
        <button class="btn ghost" data-act="openwish" style="display:block;margin:10px auto 0">Fara á óskalistann</button>`}
   </section>`;
   const sweets = admin ? DATES.map(k => sweetPromptHTML(k)).join("") : "";
-  const byCat = CATS.map(cat => [cat, items.filter(x => x.cat === cat)]).filter(([, l]) => l.length);
+  const byCat = CATS.map(cat => [cat, items.filter(x => x.cat === cat && !c.have[x.key])]).filter(([, l]) => l.length);
+  const haveL = items.filter(x => c.have[x.key]);
   const row = x => { const on = !!c.checked[x.key], have = !!c.have[x.key];
     return `<li class="ci${on ? " on" : ""}${have ? " have" : ""}">
       <button type="button" class="cbox" data-act="cartcheck" data-key="${esc(x.key)}" aria-pressed="${on}" ${have ? "disabled" : ""} aria-label="${esc(x.name)}">${on ? "✓" : ""}</button>
-      <span class="ci-main"><b>${esc(x.name)}</b>${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}${itemWarn(x)}</span>
+      <span class="ci-main"><b>${esc(x.name)}</b>${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}${x.by && memberById(x.by) ? `<small class="ci-by">${esc(memberById(x.by).name)} sagði „búið“</small>` : ""}${itemWarn(x)}</span>
       ${qtyTxt(x) ? `<span class="qty">${esc(qtyTxt(x))}</span>` : ""}
       ${x.extra ? `<button type="button" class="xbtn" data-act="cartdel" data-id="${x.id}" aria-label="Fjarlægja ${esc(x.name)}">✕</button>`
         : `<button type="button" class="havebtn" data-act="carthave" data-key="${esc(x.key)}" aria-pressed="${have}">${have ? "Á til ✓" : "Á til"}</button>`}
@@ -1929,10 +1932,10 @@ function cartHTML() {
   const listCard = `<section class="card">
     <div class="shead"><h2>Listinn</h2>${live.length ? `<span class="badge${got === live.length ? " ok" : ""}">${got} af ${live.length} í körfu</span>` : ""}</div>
     ${live.length ? `<button type="button" class="btn big shopgo" data-act="openshop">🛒 Ég er í búðinni ${ICON.go}</button>` : ""}
-    <div class="wadd cl-add"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="T.d. mjólk eða klósettpappír" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
-    <button class="btn plus" type="button" data-act="cartadd" aria-label="Bæta við">＋</button></div>
+    <button type="button" class="cat-open" data-act="opencatalog"><span class="cat-open-emo" aria-hidden="true">🧺</span><span><b>＋ Bæta við vörum</b><small>Leita eða velja úr ${Object.values(CATALOG).flat().length} vörum í ${Object.keys(CATALOG).length} flokkum</small></span>${ICON.go}</button>
     ${quickAddHTML()}
-    ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat">${esc(cat)}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
+    ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat cl-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(catName(cat))}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
+    ${haveL.length ? `<details class="havefold"><summary>🏠 Á til heima <span class="badge ok">${haveL.length}</span><small>Fer ekki í pöntunina. Pikkaðu til að skoða.</small></summary><ul class="clist">${haveL.map(row).join("")}</ul></details>` : ""}
     ${got ? `<button type="button" class="linkbtn" data-act="cartclear">Taka hök af öllu</button>` : ""}
   </section>`;
   const d = DELIVERY.find(x => x.id === c.delivery);
@@ -1976,10 +1979,12 @@ function cartAdd() {
   setTimeout(() => app.querySelector("#cartnew")?.focus(), 30);
 }
 // Bætir vöru á listann (ekki tvisvar sama varan) og man hvað fjölskyldan kaupir oft
-function addExtra(name, cat) {
+function addExtra(name, cat, more, by) {
   const nm = name.charAt(0).toUpperCase() + name.slice(1), low = nm.toLowerCase();
   cartSet(c => {
-    if (!c.extras.some(x => x.name.toLowerCase() === low)) c.extras.push({ id: uid(), name: nm, cat: cat || guessCat(nm) });
+    const ex = c.extras.find(x => x.name.toLowerCase() === low);
+    if (ex) { if (more) ex.n = (ex.n || 1) + 1; }
+    else c.extras.push({ id: uid(), name: nm, cat: cat || guessCat(nm), n: 1, ...(by ? { by } : {}) });
     c.freq = c.freq || {}; c.freq[nm] = (c.freq[nm] || 0) + 1;
   });
 }
@@ -1989,10 +1994,58 @@ function quickAddHTML() {
   const f = cart().freq || {}, qn = new Set(QUICK.map(q => q[1]));
   const often = Object.entries(f).filter(([n, k]) => k >= 2 && !qn.has(n)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => ["🔁", n, ""]);
   const all = [...often, ...[...QUICK].sort((a, b) => (f[b[1]] || 0) - (f[a[1]] || 0))];
-  return `<p class="sublabel qa-lbl">Bæta við með einu pikki</p>
+  return `<p class="sublabel qa-lbl">Algengast</p>
     <div class="qa-row hscroll">${all.map(([e, n, cat]) => { const on = !!extraByName(n);
       return `<button type="button" class="qa-chip" data-act="quickadd" data-name="${esc(n)}" data-cat="${esc(cat)}" aria-pressed="${on}"><span>${on ? "✓" : e}</span>${esc(n)}</button>`; }).join("")}</div>`;
 }
+/* ----- „Búið!“ ----- */
+// Hver sem er (líka krakkarnir) pikkar þegar eitthvað klárast heima, og það fer beint á innkaupalistann.
+function emptyCardHTML() {
+  const f = cart().freq || {}, qn = new Set(QUICK.map(q => q[1]));
+  const often = Object.entries(f).filter(([nm, k]) => k >= 2 && !qn.has(nm)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([nm]) => [itemEmo(nm, guessCat(nm)), nm, guessCat(nm)]);
+  const list = [...often, ...QUICK].slice(0, 11);
+  return `<section class="card emptycard">
+    <div class="shead"><h2>Eitthvað búið?</h2><span class="ptag">Allir mega</span></div>
+    <p class="lede small">Pikkaðu á það sem kláraðist og það fer beint á innkaupalistann.</p>
+    <div class="empty-grid">${list.map(([e, nm, cat]) => { const on = !!extraByName(nm);
+      return `<button type="button" class="empty-btn" data-act="emptyadd" data-name="${esc(nm)}" data-cat="${esc(cat)}" aria-pressed="${on}"><span>${on ? "✓" : e}</span><b>${esc(nm)}</b></button>`; }).join("")}
+      <button type="button" class="empty-btn more" data-act="opencatalog"><span>＋</span><b>Annað</b></button></div>
+  </section>`;
+}
+
+/* ----- Bæta við vörum: vörulisti í flokkum ----- */
+// Leit efst, flokkar sem hægt er að hoppa á, og stórir reitir. Pikk bætir við (aftur pikk = einu fleira), − fækkar.
+function catalogHTML() {
+  const c = cart(), q = (UI.catQ || "").trim().toLowerCase(), f = c.freq || {};
+  const n = c.extras.reduce((a, x) => a + (x.n || 1), 0);
+  const tile = ([e, name], cat) => { const ex = extraByName(name), k = ex ? ex.n || 1 : 0;
+    return `<div class="cat-tile${k ? " on" : ""}">
+      <button type="button" class="cat-add" data-act="catadd" data-name="${esc(name)}" data-cat="${esc(cat)}" aria-label="${k ? "Einu fleira: " : "Bæta við: "}${esc(name)}"><span class="ct-emo">${e}</span><b>${esc(name)}</b></button>
+      ${k ? `<span class="ct-n">${k}</span><button type="button" class="ct-minus" data-act="catminus" data-name="${esc(name)}" aria-label="Einu færra: ${esc(name)}">−</button>` : ""}
+    </div>`; };
+  const grid = (list, cat) => `<div class="cat-grid">${list.map(it => tile(it, cat || it[2])).join("")}</div>`;
+  let body;
+  if (q) {
+    const hits = Object.entries(CATALOG).flatMap(([cat, l]) => l.filter(([, nm]) => nm.toLowerCase().includes(q)).map(([e, nm]) => [e, nm, cat]));
+    const own = Object.keys(f).filter(nm => nm.toLowerCase().includes(q) && !hits.some(h => h[1] === nm)).map(nm => [itemEmo(nm, guessCat(nm)), nm, guessCat(nm)]);
+    const all = [...hits, ...own], exact = all.some(h => h[1].toLowerCase() === q);
+    const typed = UI.catQ.trim(), tc = guessCat(typed);
+    const newBtn = exact ? "" : `<button type="button" class="cat-new" data-act="catadd" data-name="${esc(typed.charAt(0).toUpperCase() + typed.slice(1))}" data-cat="${esc(tc)}"><span>＋</span>Bæta við „${esc(typed)}“<small>${CAT_EMO[tc] || ""} ${esc(catName(tc))}</small></button>`;
+    body = `${all.length ? grid(all) + newBtn : newBtn + `<p class="empty"><span class="emo-bub">🔍</span>Engin vara fannst<br><small>Ýttu á takkann hér fyrir ofan til að bæta henni við samt.</small></p>`}`;
+  } else {
+    const often = Object.entries(f).filter(([, k]) => k >= 2).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([nm]) => [itemEmo(nm, guessCat(nm)), nm, guessCat(nm)]);
+    body = (often.length ? `<section class="cat-sec" id="cs-often"><h3 class="cat-h"><span>⭐</span>Oft keypt</h3>${grid(often)}</section>` : "")
+      + Object.entries(CATALOG).map(([cat, l]) => `<section class="cat-sec" id="cs-${CATS.indexOf(cat)}"><h3 class="cat-h"><span>${CAT_EMO[cat]}</span>${esc(catName(cat))}<small>${l.filter(([, nm]) => extraByName(nm)).length || ""}</small></h3>${grid(l, cat)}</section>`).join("");
+  }
+  return subHeader("Bæta við vörum", n ? n + (n === 1 ? " vara á listanum" : " vörur á listanum") : "Pikkaðu á það sem vantar") + `
+  <div class="cat-top">
+    <div class="cat-search"><span aria-hidden="true">🔍</span><input type="text" class="inp" data-k="catq" value="${esc(UI.catQ || "")}" placeholder="Leita, t.d. mjólk eða bleyjur" aria-label="Leita að vöru" autocomplete="off" enterkeyhint="done">${q ? `<button type="button" class="xbtn" data-act="catclear" aria-label="Hreinsa leit">✕</button>` : ""}</div>
+    ${q ? "" : `<nav class="cat-tabs hscroll" aria-label="Flokkar">${Object.values(f).some(k => k >= 2) ? `<button type="button" class="cat-tab" data-act="catjump" data-v="often">⭐ Oft keypt</button>` : ""}${Object.keys(CATALOG).map(cat => `<button type="button" class="cat-tab" data-act="catjump" data-v="${CATS.indexOf(cat)}">${CAT_EMO[cat]} ${esc(catName(cat))}</button>`).join("")}</nav>`}
+  </div>
+  ${body}
+  <nav class="ck-nav"><button type="button" class="btn big" data-act="catdone">${n ? "Komið! " + n + (n === 1 ? " vara" : " vörur") + " á listanum" : "Til baka í listann"}</button></nav>`;
+}
+
 /* ----- Í búðinni ----- */
 // Bara listinn, raðaður eftir deildum. Pikkað á vöru og hún fer neðst í „Komið í körfuna“.
 function shopHTML() {
@@ -2007,12 +2060,13 @@ function shopHTML() {
     <div><h1>Í búðinni</h1><small>${left.length ? left.length + " eftir" : "Allt komið"} · ${done.length} í körfu${UI.wake ? " · ☀️ skjárinn vakir" : ""}</small></div>
   </header>
   <div class="sh-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-  ${left.length ? groups.map(([cat, l]) => `<section class="card sh-group"><h3 class="sh-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(cat === "Annað" ? "Heimilið og annað" : cat)}<small>${l.length}</small></h3><ul class="sh-list">${l.map(row).join("")}</ul></section>`).join("")
+  ${left.length ? groups.map(([cat, l]) => `<section class="card sh-group"><h3 class="sh-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(catName(cat))}<small>${l.length}</small></h3><ul class="sh-list">${l.map(row).join("")}</ul></section>`).join("")
     : `<section class="card sh-alldone"><p class="cart-done-emo">🎉</p><h2>Allt komið í körfuna!</h2><p class="lede">Vel gert. Ýttu á „Búin/n“ þegar þú ert komin/n út.</p></section>`}
   <section class="card sh-more"><h3 class="sh-cat"><span>➕</span>Gleymdist eitthvað?</h3>
     <div class="wadd"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="Skrifaðu vöru" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
     <button class="btn plus" type="button" data-act="cartadd" aria-label="Bæta við">＋</button></div>
     ${quickAddHTML()}
+    <button type="button" class="linkbtn cat-more" data-act="opencatalog">Sjá allar vörur í flokkum ›</button>
   </section>
   ${done.length ? `<section class="card sh-done"><h3 class="sh-cat"><span>✅</span>Komið í körfuna<small>${done.length}</small></h3><ul class="sh-list">${done.map(row).join("")}</ul></section>` : ""}
   <nav class="ck-nav"><button type="button" class="btn big" data-act="shopfinish" ${done.length ? "" : "disabled"}>${left.length ? "Búin/n að versla" : "Búin/n! 🎉"}</button></nav>`;
@@ -2672,6 +2726,17 @@ app.addEventListener("click", async ev => {
     case "quickadd": { const n = b.dataset.name, ex = extraByName(n);
       if (ex) cartSet(c => { c.extras = c.extras.filter(x => x.id !== ex.id); });
       else { addExtra(n, b.dataset.cat); toast(n + " komið á listann"); } return; }
+    case "emptyadd": { const n = b.dataset.name;
+      if (extraByName(n)) { toast(n + " er þegar á listanum ✓"); return; }
+      addExtra(n, b.dataset.cat, false, UI.me || ""); toast("Takk! " + n + " er komið á innkaupalistann 🛒"); blip("in"); return; }
+    case "opencatalog": UI.catFrom = UI.view; UI.catQ = ""; UI.view = "catalog"; render(); return;
+    case "catdone": UI.view = UI.catFrom === "shop" ? "shop" : "cart"; render(); return;
+    case "catclear": UI.catQ = ""; render(); app.querySelector('[data-k="catq"]')?.focus(); return;
+    case "catadd": { const n = b.dataset.name; if (!n || !n.trim()) return; const was = !!extraByName(n); addExtra(n, b.dataset.cat, true);
+      if (!was && UI.catQ) { UI.catQ = ""; render(); } blip("in"); return; }
+    case "catminus": { const ex = extraByName(b.dataset.name); if (!ex) return;
+      cartSet(c => { const x = c.extras.find(y => y.id === ex.id); if (x && (x.n || 1) > 1) x.n = (x.n || 1) - 1; else c.extras = c.extras.filter(y => y.id !== ex.id); }); return; }
+    case "catjump": { const el = document.getElementById("cs-" + b.dataset.v); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 130, behavior: "smooth" }); return; }
     case "openshop": UI.view = "shop"; render(); wakeOn(); return;
     case "shopexit": UI.view = "cart"; wakeOff(); render(); return;
     // Búið að versla: það sem fór í körfuna er merkt „Á til“ (vörur úr réttum) eða tekið af listanum (aukavörur)
@@ -2749,6 +2814,7 @@ app.addEventListener("input", ev => {
     app.querySelectorAll(".onb-nums [data-v]").forEach(x => x.setAttribute("aria-checked", x.dataset.v === v)); return; }
   if (k === "newidea") { UI.newIdea = v; render(); return; }
   if (k === "cartnew") { UI.cartNew = v; return; }
+  if (k === "catq") { UI.catQ = v; render(); return; }
   if (k === "gname") { UI.guest.name = v; const sb = app.querySelector('[data-act="guestsave"]'); if (sb) sb.disabled = !v.trim(); return; }
   if (k === "gnote") { UI.guest.note = v; return; }
   if (k === "pname") { UI.person.name = v; const sb = app.querySelector('[data-act="personsave"]'); if (sb) sb.disabled = !v.trim(); return; }
