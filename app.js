@@ -260,7 +260,7 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "dish", "cook", "shop", "catalog", "people", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
+    if (!["main", "table", "wish", "dish", "cook", "shop", "catalog", "people", "menu", "week", "avatar", "stats", "recap", "pet", "mascot", "onb", "cart"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -386,7 +386,12 @@ function render() {
   render.sel = UI.sel;
   // Blöð (stillingar o.fl.) renna upp bara þegar þau opnast, ekki við hvert pikk inni í þeim
   const sheets = app.querySelectorAll(".sheet");
-  if (sheets.length > (render.sheets || 0)) sheets[sheets.length - 1].classList.add("sheetin");
+  // Blöð eru gluggar fyrir skjálesara; nýtt blað fær fókus svo lyklaborð og skjálesari fari beint í það
+  sheets.forEach(sh => { const c = sh.querySelector(".card"); if (c) { c.setAttribute("role", "dialog"); c.setAttribute("aria-modal", "true"); c.tabIndex = -1; const h = c.querySelector("h2"); if (h) { h.id ||= "sh" + (++svgN); c.setAttribute("aria-labelledby", h.id); } } });
+  if (sheets.length > (render.sheets || 0)) {
+    const top = sheets[sheets.length - 1]; top.classList.add("sheetin");
+    const c = top.querySelector(".card"); if (c && !c.contains(document.activeElement)) c.focus({ preventScroll: true });
+  }
   render.sheets = sheets.length;
   // „Popp“: takkinn sem var ýtt á skoppar þegar nýja staðan birtist
   if (tapKey && Date.now() - tapKey.t < 600) {
@@ -1324,6 +1329,8 @@ function recapBanner() {
   const W = recapWeek(), key = "km-recap-" + W.mon;
   const isSun = fromKey(TODAY).getDay() === 0, isMon = fromKey(TODAY).getDay() === 1;
   if (!(isSun || isMon) || ls.get(key) === "1") return "";
+  // Ný fjölskylda: engin samantekt fyrr en einhver hefur svarað í vikunni sem er tekin saman
+  if (!history().entries.some(e => e.date >= W.mon && e.date <= W.sun)) return "";
   return `<button type="button" class="recap-banner" data-act="openrecap"><span class="rb-emo">📬</span><span><b>Samantekt vikunnar er komin!</b><small>Hver fékk titil? Hvað var vinsælast?</small></span><span class="rb-go">${ICON.go}</span></button>`;
 }
 function recapHTML() {
@@ -2983,6 +2990,13 @@ app.addEventListener("toggle", ev => {
   const d = ev.target; if (!d.matches || !d.matches("details.rt")) return;
   d.open ? UI.open.add(d.dataset.p) : UI.open.delete(d.dataset.p);
 }, true);
+// Escape lokar efsta blaðinu
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape") return;
+  const wow = document.querySelector(".wow:not(.out)"); if (wow) { wow.click(); return; }
+  const sh = [...app.querySelectorAll(".sheet[data-act]")].at(-1);
+  if (sh) { ev.preventDefault(); sh.click(); }
+});
 app.addEventListener("keydown", ev => {
   const seat = ev.target.closest && ev.target.closest("[data-seat]");
   if (seat && UI.tbl && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
@@ -2992,6 +3006,7 @@ app.addEventListener("keydown", ev => {
   }
   const tapSeat = ev.target.closest && ev.target.closest("g.seat.tap");
   if (tapSeat && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); sendNudge(tapSeat.dataset.id); render(); return; }
+  if (ev.key === " " && ev.target.matches && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.key !== "Enter") return;
   if (ev.target.matches && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.target.id === "newidea") { ev.preventDefault(); addIdea(); }

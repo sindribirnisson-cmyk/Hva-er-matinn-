@@ -9,7 +9,9 @@ export const uid = () =>
     });
 
 export async function createStore() {
-  if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+  // Bara reynt ef slóðin er alvöru vefslóð. Annars var Supabase-safnið sótt af netinu í hvert sinn sem appið opnaðist,
+  // bara til að mistakast, sem tafði ræsingu (og enn meira á lélegu neti).
+  if (/^https:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY) {
     try { return await supabaseStore(); }
     catch (e) { console.warn("Supabase tókst ekki, nota prufuham", e); }
   }

@@ -102,3 +102,6 @@ body:has(.ck-nav) .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 .empty-btn[aria-pressed="true"] span{font-size:1.2rem;font-weight:900;line-height:1.6rem}
 .empty-btn.more{border-style:dashed;border-color:color-mix(in srgb,var(--emerald) 60%,transparent)}
 .empty-btn.more span{color:var(--emerald-deep)}
+/* Heildarskoðun: #app hefur 16px spássíu, ekki 20px. Annars mátti fletta allri síðunni til hliðar. */
+.cat-top{margin:0 -16px 6px;padding:6px 16px 8px}
+.cat-top .hscroll{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important}

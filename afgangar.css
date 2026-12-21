@@ -6,7 +6,9 @@
 /* Takkinn undir „Í matinn“ */
 .leftrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-8px 4px 18px;font-size:.88rem;font-weight:700;color:var(--muted)}
 .leftrow.on{color:var(--ink);background:var(--mint);border-radius:14px;padding:9px 14px;margin:-8px 0 18px}
-:root.dark .leftrow.on{color:var(--sticker-ink)}
+:root.dark .leftrow.on{color:var(--ink)}
+/* Myrkt: myntuspjöldin halda ljósum lit og dökkum texta, eins og aðrir límmiðar */
+:root.dark .dinner.left,:root.dark .wm-leftopt{background:#BFEBD3!important;color:var(--sticker-ink)}
 .leftrow.on .linkbtn{margin:0;color:inherit;font-size:.85rem;white-space:nowrap}
 .leftbtn{display:inline-flex;align-items:center;gap:7px;background:transparent;border:var(--thin);border-radius:999px;padding:8px 14px;min-height:40px;
   font:800 .88rem var(--body);color:var(--ink);cursor:pointer}

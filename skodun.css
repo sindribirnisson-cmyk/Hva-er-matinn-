@@ -1,0 +1,16 @@
+/* =====================================================================
+   HEILDARSKOÐUN 2026: smálagfæringar sem fundust þegar farið var í gegnum
+   allt appið eins og ný fjölskylda. Hlaðin síðast.
+   ===================================================================== */
+
+/* Stærri snertiflötur fyrir litlu hakboxin í innkaupalistanum (útlitið helst eins) */
+.ci .cbox{position:relative}
+.ci .cbox::after{content:"";position:absolute;inset:-9px}
+/* Heiti rétta í óskalistanum: hærri snertiflötur */
+.linkname{padding:6px 0;margin:-6px 0}
+
+/* Blað fær fókus þegar það opnast (fyrir skjálesara og lyklaborð), en án ramma */
+.sheet .card:focus{outline:none}
+
+/* Of smátt letur (undir 12px) á merkjum og nöfnum */
+.nudge-btn small,.ptag,.badge{font-size:max(.75rem,12px)}
