@@ -1932,7 +1932,7 @@ function cartHTML() {
   const listCard = `<section class="card">
     <div class="shead"><h2>Listinn</h2>${live.length ? `<span class="badge${got === live.length ? " ok" : ""}">${got} af ${live.length} í körfu</span>` : ""}</div>
     ${live.length ? `<button type="button" class="btn big shopgo" data-act="openshop">🛒 Ég er í búðinni ${ICON.go}</button>` : ""}
-    <button type="button" class="cat-open" data-act="opencatalog"><span class="cat-open-emo" aria-hidden="true">🧺</span><span><b>＋ Bæta við vörum</b><small>Leita eða velja úr ${Object.values(CATALOG).flat().length} vörum í ${Object.keys(CATALOG).length} flokkum</small></span>${ICON.go}</button>
+    ${catOpenHTML()}
     ${quickAddHTML()}
     ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat cl-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(catName(cat))}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
     ${haveL.length ? `<details class="havefold"><summary>🏠 Á til heima <span class="badge ok">${haveL.length}</span><small>Fer ekki í pöntunina. Pikkaðu til að skoða.</small></summary><ul class="clist">${haveL.map(row).join("")}</ul></details>` : ""}
@@ -1990,6 +1990,9 @@ function addExtra(name, cat, more, by) {
 }
 const extraByName = n => cart().extras.find(x => x.name.toLowerCase() === n.toLowerCase());
 // Algengar vörur með einu pikki. Það sem þið kaupið oft kemur fremst.
+function catOpenHTML() {
+  return `<button type="button" class="cat-open" data-act="opencatalog"><span class="cat-open-emo" aria-hidden="true">🧺</span><span><b>＋ Bæta við vörum</b><small>Leita eða velja úr ${Object.values(CATALOG).flat().length} vörum í ${Object.keys(CATALOG).length} flokkum</small></span>${ICON.go}</button>`;
+}
 function quickAddHTML() {
   const f = cart().freq || {}, qn = new Set(QUICK.map(q => q[1]));
   const often = Object.entries(f).filter(([n, k]) => k >= 2 && !qn.has(n)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => ["🔁", n, ""]);
@@ -2063,10 +2066,10 @@ function shopHTML() {
   ${left.length ? groups.map(([cat, l]) => `<section class="card sh-group"><h3 class="sh-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(catName(cat))}<small>${l.length}</small></h3><ul class="sh-list">${l.map(row).join("")}</ul></section>`).join("")
     : `<section class="card sh-alldone"><p class="cart-done-emo">🎉</p><h2>Allt komið í körfuna!</h2><p class="lede">Vel gert. Ýttu á „Búin/n“ þegar þú ert komin/n út.</p></section>`}
   <section class="card sh-more"><h3 class="sh-cat"><span>➕</span>Gleymdist eitthvað?</h3>
+    ${catOpenHTML()}
     <div class="wadd"><input type="text" id="cartnew" class="inp" data-k="cartnew" value="${esc(UI.cartNew || "")}" placeholder="Skrifaðu vöru" maxlength="60" aria-label="Bæta við vöru" autocomplete="off">
     <button class="btn plus" type="button" data-act="cartadd" aria-label="Bæta við">＋</button></div>
     ${quickAddHTML()}
-    <button type="button" class="linkbtn cat-more" data-act="opencatalog">Sjá allar vörur í flokkum ›</button>
   </section>
   ${done.length ? `<section class="card sh-done"><h3 class="sh-cat"><span>✅</span>Komið í körfuna<small>${done.length}</small></h3><ul class="sh-list">${done.map(row).join("")}</ul></section>` : ""}
   <nav class="ck-nav"><button type="button" class="btn big" data-act="shopfinish" ${done.length ? "" : "disabled"}>${left.length ? "Búin/n að versla" : "Búin/n! 🎉"}</button></nav>`;
@@ -2660,7 +2663,8 @@ app.addEventListener("click", async ev => {
     case "pickme": UI.me = id; ls.set("km-me-" + D.household.id, id); render(); return;
     case "openwish": UI.view = "wish"; render(); return;
     case "openweek": UI.view = "week"; UI.weekP = UI.me; UI.weekD = fromKey(UI.sel).getDay(); render(); return;
-    case "back": UI.view = UI.view === "dish" && UI.dishFrom && UI.dishFrom !== "dish" ? UI.dishFrom : "main"; render(); return;
+    case "back": if (UI.view === "catalog") { UI.view = UI.catFrom === "shop" ? "shop" : "cart"; render(); return; }
+      UI.view = UI.view === "dish" && UI.dishFrom && UI.dishFrom !== "dish" ? UI.dishFrom : "main"; render(); return;
     case "weekp": UI.weekP = id; render(); return;
     case "weekd": UI.weekD = +b.dataset.wd; render(); return;
     case "tchip": setEntry(b.dataset.p, UI.sel, { late_time: b.dataset.t }); render(); return;
