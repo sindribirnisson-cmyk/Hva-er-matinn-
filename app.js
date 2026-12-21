@@ -140,7 +140,7 @@ const THANKS = {
 const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
 // Dýpt skjáa: segir til um hvort nýr skjár rennur inn frá hægri eða vinstri
-const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
+const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
 // Síðasti takki sem var ýtt á (svo hann geti skoppað eftir að skjárinn er teiknaður upp á nýtt)
 let tapKey = null;
 const TAP_KEYS = ["act", "id", "v", "s", "wd", "date", "t", "e", "key", "p", "f"];
@@ -257,7 +257,7 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "dish", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
+    if (!["main", "table", "wish", "dish", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -330,6 +330,7 @@ function render() {
     UI.view === "table"   ? tableEditorHTML() :
     UI.view === "wish"    ? wishScreenHTML() :
     UI.view === "dish"    ? dishHTML() :
+    UI.view === "menu"    ? menuHTML() :
     UI.view === "cart"    ? cartHTML() :
     UI.view === "week"    ? weekHTML() :
     UI.view === "avatar"  ? avatarHTML() :
@@ -861,7 +862,7 @@ function mainHTML() {
     + recapBanner()
     + daysHTML(k) + dinnerHTML(k) + (admin ? sweetPromptHTML(k) : "")
     + (admin ? hero + mine + missing : mine + hero)
-    + weekStreakHTML() + tiles + adminPart
+    + menuStripHTML() + weekStreakHTML() + tiles + adminPart
     + (UI.settings ? settingsHTML() : "");
 }
 // Fjöldi á disk: það sem kokkurinn þarf að vita í einni línu.
@@ -2014,6 +2015,93 @@ function cookIdea(i) {
   UI.view = "main"; render(); lastPress = null; celebrate("cook");
 }
 
+/* ----- Matseðill vikunnar ----- */
+// Stjórnandinn raðar réttum á dagana. Allir sjá vikuna og innkaupalistinn fyllist sjálfkrafa,
+// því hann les alltaf réttina sem eru komnir á dagana (D.meta[dagur].menu).
+const menuOf = k => (D.meta[k] || {}).menu || "";
+const ideaOf = name => D.ideas.find(i => i.slug === slug(name));
+// Allir réttir sem hægt er að velja: réttir fjölskyldunnar og byrjunarréttirnir
+function allDishes() {
+  const have = new Set(D.ideas.map(i => i.slug));
+  return [...D.ideas, ...STARTERS.filter(n => !have.has(slug(n))).map(n => ({ id: "", name: n, slug: slug(n) }))];
+}
+const dayWishes = k => allDishes().filter(i => i.id).map(i => ({ ...i, w: wantsOf(i.id, k) })).filter(i => i.w.length)
+  .sort((a, b) => b.w.length - a.w.length || a.name.localeCompare(b.name, "is"));
+function menuStripHTML() {
+  const set = DATES.filter(menuOf).length;
+  return `<section class="card wmenu" data-act="openmenu" role="button" tabindex="0" aria-label="Opna matseðil vikunnar">
+    <div class="shead"><h2>Matseðill vikunnar</h2><span class="badge${set === DATES.length ? " ok" : ""}">${set} af ${DATES.length}</span></div>
+    <div class="wm-strip">${DATES.map((k, i) => { const m = menuOf(k);
+      return `<span class="wm-d${m ? " set" : ""}${k === UI.sel ? " on" : ""}"><i>${m ? dishPic(ideaOf(m) || { name: m }) : "?"}</i><b>${i === 0 ? "Í dag" : WD[fromKey(k).getDay()]}</b></span>`; }).join("")}</div>
+    ${set ? "" : `<p class="lede small wm-hint">${isAdminMe() ? "Raðaðu réttum á dagana og innkaupalistinn fyllist sjálfur." : "Hér sérðu hvað verður í matinn alla vikuna."}</p>`}
+  </section>`;
+}
+function menuHTML() {
+  const admin = isAdminMe(), meals = cartMeals().filter(m => !m.sweet), items = cartItems().filter(x => !cart().have[x.key]);
+  const empty = DATES.filter(k => !menuOf(k)).length;
+  const rows = DATES.map((k, i) => {
+    const m = menuOf(k), idea = m && ideaOf(m), top = dayWishes(k), dl = dayLabel(k, i), t = (D.meta[k] || {}).dinner_time;
+    const wl = m && idea ? wantsOf(idea.id, k).length : 0;
+    const sub = m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
+      : top.length ? "Vinsælast: " + esc(top[0].name) + " ♥ " + top[0].w.length : admin ? "Pikkaðu til að velja rétt" : "Ekki ákveðið enn";
+    return `<li><button type="button" class="wm-row${m ? " set" : ""}${k === TODAY ? " today" : ""}" data-act="${admin ? "menupick" : m ? "opendish" : "menuwish"}" data-date="${k}" ${m ? `data-slug="${esc(slug(m))}"` : ""}>
+      <span class="wm-day"><b>${dl.top}</b><small>${dl.bot}</small></span>
+      <span class="wm-pic">${m ? dishPic(idea || { name: m }) : `<i class="wm-q">?</i>`}</span>
+      <span class="wm-txt"><b>${m ? esc(m) : "Ekki ákveðið"}</b>${sub ? `<small>${sub}</small>` : ""}</span>
+      ${ICON.go}
+    </button></li>`;
+  }).join("");
+  return subHeader("Matseðill vikunnar", admin ? "Raðaðu réttum á dagana" : "Hvað er í matinn næstu daga?") + `
+  <section class="card wm-card">
+    <ul class="wm-list">${rows}</ul>
+    ${admin && empty ? `<button type="button" class="btn ghost wm-auto" data-act="menuauto">✨ Stinga upp á réttum fyrir ${empty === DATES.length ? "vikuna" : empty === 1 ? "auða daginn" : "auðu dagana"}</button>
+      <p class="lede small wm-note">Óskir hvers dags ganga fyrir. Annars koma réttir sem hafa ekki verið lengi í matinn. Þú getur alltaf breytt.</p>` : ""}
+  </section>
+  <button type="button" class="card wm-cart" data-act="opencart">
+    <span class="emo-sm">🛒</span>
+    <span class="tw-main"><b>Innkaupalistinn</b><small>${meals.length ? items.length + (items.length === 1 ? " vara" : " vörur") + " fyrir " + meals.length + (meals.length === 1 ? " rétt" : " rétti") + ". Fyllist sjálfkrafa." : "Fyllist sjálfkrafa þegar réttir eru komnir á dagana."}</small></span>
+    ${ICON.go}
+  </button>
+  ${UI.menuPick ? menuPickHTML(UI.menuPick) : ""}`;
+}
+// Blað sem rennur upp: velja rétt fyrir einn dag. Óskir dagsins efst, svo allir réttir.
+function menuPickHTML(k) {
+  const m = menuOf(k), wl = dayWishes(k), i = DATES.indexOf(k);
+  const opt = (d, extra = "") => `<button type="button" class="wm-opt" data-act="menuset" data-date="${k}" data-name="${esc(d.name)}" aria-pressed="${!!m && slug(m) === d.slug}">
+    <span class="emo-big">${dishPic(d)}</span><b>${esc(d.name)}</b>${extra}</button>`;
+  return `<div class="sheet" data-act="menuclose"><div class="card wm-sheet" data-stop>
+    <div class="sethead"><h2>${heroTitle(k)}</h2><button type="button" class="iconbtn sm" data-act="menuclose" aria-label="Loka">${ICON.out}</button></div>
+    <p class="lede small">${i <= 1 ? fmtDate(k) : WDFULL[fromKey(k).getDay()].replace(/^./, x => x.toUpperCase()) + " " + fmtDate(k)}${m ? " · Nú: <b>" + esc(m) + "</b>" : ""}</p>
+    ${wl.length ? `<h3 class="ccat">Óskir þennan dag</h3><div class="wm-grid">${wl.map(d => opt(d, `<small class="wm-v">♥ ${d.w.length}</small>`)).join("")}</div>` : ""}
+    <h3 class="ccat">Allir réttir</h3>
+    <div class="wm-grid">${allDishes().sort((a, b) => a.name.localeCompare(b.name, "is")).map(d => opt(d, d.last_cooked ? `<small>${esc(agoTxt(d.last_cooked).replace(/^Síðast /, ""))}</small>` : "")).join("")}</div>
+    ${m ? `<button type="button" class="linkbtn wm-clear" data-act="menuset" data-date="${k}" data-name="">Taka ${esc(m)} af deginum</button>` : ""}
+  </div></div>`;
+}
+// Setur rétt á dag (eða tekur hann af ef name er tómt)
+async function setMenu(k, name) {
+  if (!name) { setMeta(k, { menu: "" }); return; }
+  const i = ideaOf(name) || await ensureIdea(name);
+  setMeta(k, { menu: i ? i.name : name });
+  if (i && (!i.last_cooked || i.last_cooked < k)) write("c:" + i.id, d => { const x = d.ideas.find(y => y.id === i.id); if (x) x.last_cooked = k; }, () => store.updateIdea(i.id, { last_cooked: k }));
+}
+// Uppástunga fyrir auða daga: vinsælasta ósk dagsins, annars réttur sem langt er síðan var í matinn.
+// Sami réttur kemur ekki tvisvar í sömu viku.
+async function menuAuto() {
+  const used = new Set(DATES.map(menuOf).filter(Boolean).map(slug)), out = [];
+  const pool = allDishes().filter(d => !d.last_cooked || d.last_cooked < addDays(TODAY, -6))
+    .sort((a, b) => (a.last_cooked || "") < (b.last_cooked || "") ? -1 : (a.last_cooked || "") > (b.last_cooked || "") ? 1 : hashNum(a.slug + TODAY) - hashNum(b.slug + TODAY));
+  for (const k of DATES) {
+    if (menuOf(k)) continue;
+    const pick = dayWishes(k).find(d => !used.has(d.slug)) || pool.find(d => !used.has(d.slug)) || allDishes().find(d => !used.has(d.slug));
+    if (!pick) break;
+    used.add(pick.slug); out.push([k, pick.name]);
+  }
+  for (const [k, n] of out) await setMenu(k, n);
+  render();
+  if (out.length) { toast(out.length + (out.length === 1 ? " réttur kominn" : " réttir komnir") + " á matseðilinn 🎉"); lastPress = null; celebrate("cook"); }
+}
+
 /* ----- Skilaboð í hópspjall ----- */
 function buildMessage(k) {
   const d = fromKey(k), sm = summary(k), meta = D.meta[k] || {};
@@ -2261,6 +2349,14 @@ app.addEventListener("click", async ev => {
       if (id) { const on = !wantsOf(id).includes(UI.me); toggleWish(id); render(); if (on) { toast("Komið í óskirnar " + whenTxt(UI.sel) + " ♥"); celebrate("wish"); } return; }
       UI.newIdea = b.dataset.name; addIdea(); return;
     }
+    case "openmenu": UI.view = "menu"; UI.menuPick = null; render(); return;
+    case "menupick": UI.menuPick = b.dataset.date; render(); return;
+    case "menuclose": UI.menuPick = null; render(); return;
+    case "menuwish": UI.sel = b.dataset.date; UI.view = "wish"; render(); return;
+    case "menuset": { const k = b.dataset.date, n = b.dataset.name; UI.menuPick = null;
+      await setMenu(k, n); render();
+      if (n) { toast(n + " " + whenTxt(k) + " 🍽️"); blip("in"); } return; }
+    case "menuauto": menuAuto(); return;
     case "opendish": UI.dish = b.dataset.slug; UI.dishFrom = UI.view; UI.view = "dish"; render(); return;
     case "wishtoggle": UI.wishOpen = !UI.wishOpen; ls.set("km-wish", UI.wishOpen ? "1" : "0"); render(); return;
     case "showall": UI.showAll = !UI.showAll; UI.delAsk = null; render(); return;

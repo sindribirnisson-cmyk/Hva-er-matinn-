@@ -1,0 +1,70 @@
+/* =====================================================================
+   MATSEÐILL VIKUNNAR 2026: réttir raðaðir á dagana.
+   Forsíðan fær eina línu af sjö litlum diskum. Skjárinn "menu" sýnir
+   alla dagana; stjórnandinn pikkar á dag og velur rétt úr blaði.
+   Sömu reglur og í hreint.css: aðalspjöld með blekútlínu, allt inni
+   í þeim með grannri línu. Hlaðin á eftir myrkur.css.
+   ===================================================================== */
+
+/* ---------- Forsíðan: sjö diskar í röð ---------- */
+.wmenu{cursor:pointer;padding:18px 18px 16px}
+.wmenu:active{transform:translateY(1px)}
+.wmenu h2{font-size:1.2rem}
+.wm-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.wm-d{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.wm-d i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 1rem var(--body);font-style:normal;color:var(--muted);
+  border:1.5px dashed color-mix(in srgb,var(--edge) 35%,transparent);background:transparent;overflow:hidden}
+.wm-d.set i{border:var(--thin);background:var(--bg);border-style:solid}
+.wm-d i .food-svg{width:34px;height:34px}
+.wm-d i .dpic{width:100%;height:100%;object-fit:cover}
+.wm-d b{font-size:.7rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.wm-d.on i{border:2px solid var(--edge)}
+.wm-d.on b{color:var(--ink)}
+.wm-hint{margin:10px 0 0}
+
+/* ---------- Skjárinn: einn dagur í línu ---------- */
+.wm-card{padding:8px 16px 16px}
+.wm-list{list-style:none;margin:0;padding:0}
+.wm-list li + li{border-top:1.5px dashed var(--rule)}
+.wm-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:12px 0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.wm-row:active{transform:scale(.99)}
+.wm-row > svg{flex:0 0 auto;opacity:.45}
+.wm-day{flex:0 0 78px;display:flex;flex-direction:column}
+.wm-day b{white-space:nowrap}
+.wm-day b{font-weight:800;font-size:.95rem}
+.wm-day small{font-size:.72rem;color:var(--muted);font-weight:600}
+.wm-row.today .wm-day b{color:var(--emerald-deep)}
+.wm-pic{flex:0 0 50px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:var(--thin);overflow:hidden}
+.wm-pic .food-svg{width:42px;height:42px}
+.wm-pic .dpic{width:100%;height:100%;object-fit:cover}
+.wm-q{font:800 1.1rem var(--body);font-style:normal;color:var(--muted)}
+.wm-row:not(.set) .wm-pic{border:1.5px dashed color-mix(in srgb,var(--edge) 35%,transparent);background:transparent}
+.wm-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wm-txt b{font-weight:800;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wm-row:not(.set) .wm-txt b{color:var(--muted);font-weight:700}
+.wm-txt small{font-size:.78rem;color:var(--muted);font-weight:600}
+.wm-auto{width:100%;margin-top:8px}
+.wm-note{margin:8px 2px 0;text-align:center}
+
+/* Innkaupalistinn undir vikunni */
+.wm-cart{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer;padding:14px 16px;box-shadow:var(--hs-sm)!important;background:var(--mint)}
+.wm-cart .emo-sm{border:var(--thin);background:var(--surface)}
+.wm-cart b{font-weight:800}
+.wm-cart small{font-size:.8rem;font-weight:600;color:color-mix(in srgb,var(--k) 70%,transparent)}
+.wm-cart > svg{opacity:.6}
+:root.dark .wm-cart{background:#9BE3BE;color:var(--k)}
+:root.dark .wm-cart b{color:var(--k)}
+
+/* ---------- Blaðið: velja rétt ---------- */
+.wm-sheet .lede.small{margin:0 2px 4px}
+.wm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.wm-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 9px;border:var(--thin);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.wm-opt:active{transform:scale(.96)}
+.wm-opt .emo-big{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--bg);overflow:hidden}
+.wm-opt .emo-big .food-svg{width:48px;height:48px}
+.wm-opt .emo-big .dpic{width:100%;height:100%;object-fit:cover}
+.wm-opt b{font-size:.84rem;font-weight:800;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+.wm-opt small{font-size:.68rem;color:var(--muted);font-weight:600}
+.wm-opt .wm-v{color:var(--tomato);font-weight:800;font-size:.76rem}
+.wm-opt[aria-pressed="true"]{border:2px solid var(--edge);background:var(--mint);color:var(--k)}
+.wm-clear{display:block;margin:16px auto 0}
