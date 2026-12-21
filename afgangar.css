@@ -1,0 +1,33 @@
+/* =====================================================================
+   AFGANGAR 2026: „Afgangar á morgun?“ undir réttinum í kvöld.
+   Grönn lína og ekkert skraut, eins og í hreint.css. Hlaðin á eftir gestir.css.
+   ===================================================================== */
+
+/* Takkinn undir „Í matinn“ */
+.leftrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-8px 4px 18px;font-size:.88rem;font-weight:700;color:var(--muted)}
+.leftrow.on{color:var(--ink);background:var(--mint);border-radius:14px;padding:9px 14px;margin:-8px 0 18px}
+:root.dark .leftrow.on{color:var(--sticker-ink)}
+.leftrow.on .linkbtn{margin:0;color:inherit;font-size:.85rem;white-space:nowrap}
+.leftbtn{display:inline-flex;align-items:center;gap:7px;background:transparent;border:var(--thin);border-radius:999px;padding:8px 14px;min-height:40px;
+  font:800 .88rem var(--body);color:var(--ink);cursor:pointer}
+.leftbtn:active{transform:scale(.97)}
+
+/* Afgangar á diskinum: lítið ♻️ merki */
+.dinner.left{background:var(--mint)!important}
+.dinner .plate,.left-sheet .emo-big{position:relative}
+.left-badge{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:1rem;font-style:normal;
+  background:var(--surface);border:var(--thin)}
+.wm-d.left i{border-color:var(--edge);background:var(--mint)}
+
+/* Blaðið */
+.left-sheet .ls-dish{display:flex;align-items:center;gap:14px;margin:6px 0 16px}
+.left-sheet .ls-dish .emo-big{flex:0 0 auto;width:72px;height:72px}
+.left-sheet .ls-dish p{margin:0}
+.left-sheet .ls-acts{display:flex;flex-direction:column;gap:10px}
+.left-sheet .ls-acts .linkbtn{align-self:center}
+
+/* Matseðill: afgangar frá deginum áður efst í valinu */
+.wm-leftopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--mint);border:var(--thin);border-radius:16px;padding:10px 14px;margin:4px 0 10px;
+  font:inherit;color:var(--k);cursor:pointer}
+.wm-leftopt b{display:block;font-size:.95rem}
+.wm-leftopt small{font-size:.78rem;opacity:.8}

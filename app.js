@@ -243,6 +243,7 @@ function setRoutine(mid, wd, patch, delay = 0) {
   write("r:" + k, d => { d.routines[k] = { ...o }; }, () => store.upsertRoutine(o), delay);
 }
 function setMeta(date, patch, delay = 0) {
+  if ("menu" in patch && !("leftover" in patch)) patch = { ...patch, leftover: false }; // nýr réttur er ekki afgangar
   const o = { household_id: D.household.id, date, menu: "", dinner_time: "", ...(D.meta[date] || {}), ...patch };
   write("m:" + date, d => { d.meta[date] = { ...o }; }, () => store.upsertMeta(o), delay);
 }
@@ -869,7 +870,7 @@ function mainHTML() {
     + daysHTML(k) + dinnerHTML(k) + menuStripHTML() + (admin ? sweetPromptHTML(k) : "")
     + (admin ? hero + mine + missing : mine + hero)
     + weekStreakHTML() + tiles + emptyCardHTML() + adminPart
-    + (UI.settings ? settingsHTML() : "") + (UI.guest ? guestSheetHTML() : "");
+    + (UI.settings ? settingsHTML() : "") + (UI.guest ? guestSheetHTML() : "") + (UI.left ? leftSheetHTML() : "");
 }
 // Fjöldi á disk: það sem kokkurinn þarf að vita í einni línu.
 function plateLine(sm) {
@@ -905,6 +906,14 @@ function dinnerHTML(k) {
   const seenKey = "km-seen-" + k + "-" + slug(meta.menu), fresh = ls.get(seenKey) !== "1";
   if (fresh) ls.set(seenKey, "1");
   const admin = memberById(adminId());
+  if (meta.leftover) return `<section class="dinner left ${fresh ? "fresh" : ""}" aria-label="Í matinn: afgangar" data-act="opendish" data-slug="${esc(slug(meta.menu))}" role="button" tabindex="0">
+    <span class="plate">${dishPic(idea || { name: meta.menu })}</span>
+    <div class="dtxt">
+      <small>♻️ Afgangar ${whenTxt(k)}</small>
+      <b>${esc(meta.menu)}</b>
+      <span>${meta.dinner_time ? "Kl. " + esc(meta.dinner_time) + " · " : ""}Ekkert þarf að kaupa</span>
+    </div>
+  </section>` + leftRowHTML(k);
   return `<section class="dinner ${fresh ? "fresh" : ""}" aria-label="Í matinn" data-act="opendish" data-slug="${esc(slug(meta.menu))}" role="button" tabindex="0">
     <span class="sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <span class="plate">${dishPic(idea || { name: meta.menu })}</span>
@@ -914,7 +923,48 @@ function dinnerHTML(k) {
       <span>${meta.dinner_time ? "Kl. " + esc(meta.dinner_time) : "Tími kemur síðar"}${admin ? " · " + esc(admin.name) + " valdi" : ""}</span>
       ${mine ? `<em class="wishok">Óskin þín rættist! ♥</em>` : wishers.length ? `<em>${wishers.length} ${wishers.length === 1 ? "óskaði" : "óskuðu"} sér þessa</em>` : ""}
     </div>
-  </section>`;
+  </section>` + leftRowHTML(k);
+}
+
+/* ----- Afgangar ----- */
+// Eftir kvöldmat: „Afgangar á morgun?“ setur sama rétt á næsta dag, merktan sem afganga.
+// Afgangar fara ekki í innkaupalistann og teljast ekki sem nýr eldaður réttur.
+const isLeft = k => !!(D.meta[k] || {}).leftover && !!menuOf(k);
+const nextDay = k => { const n = addDays(k, 1); return DATES.includes(n) ? n : null; };
+const dayWord = d => DATES.indexOf(d) === 1 ? "á morgun" : whenTxt(d);
+const leftFrom = (k, nk) => isLeft(nk) && slug(menuOf(nk)) === slug(menuOf(k));
+function leftRowHTML(k) {
+  const nk = nextDay(k), m = menuOf(k);
+  if (!nk || !m || !isAdminMe()) return "";
+  if (leftFrom(k, nk)) return `<div class="leftrow on" role="status"><span>♻️ Afgangarnir fara á matseðilinn ${dayWord(nk)}</span><button type="button" class="linkbtn" data-act="leftundo" data-date="${nk}">Hætta við</button></div>`;
+  if (isLeft(k)) return "";
+  return `<div class="leftrow"><button type="button" class="leftbtn" data-act="leftask" data-date="${k}"><span aria-hidden="true">♻️</span> Afgangar ${dayWord(nk)}?</button></div>`;
+}
+// Fyrsti auði dagurinn eftir dag k (til að færa rétt sem víkur fyrir afgöngum)
+const freeAfter = k => DATES.find(d => d > k && !menuOf(d)) || null;
+function leftSheetHTML() {
+  const L = UI.left, k = L.k, nk = nextDay(k); if (!nk) return "";
+  const m = menuOf(k), other = menuOf(nk), free = other ? freeAfter(nk) : null;
+  const dn = dayWord;
+  return `<div class="sheet" data-act="leftclose"><div class="card left-sheet" data-stop>
+    <div class="sethead"><h2>${L.ask ? "Urðu afgangar?" : "Afgangar " + dn(nk)}</h2><button type="button" class="iconbtn sm" data-act="leftclose" aria-label="Loka">${ICON.out}</button></div>
+    <div class="ls-dish"><span class="emo-big">${dishPic(ideaOf(m) || { name: m })}<i class="left-badge" aria-hidden="true">♻️</i></span>
+      <p class="lede small">${L.ask ? "Ef eitthvað er eftir af kvöldmatnum geta afgangarnir verið matur " + dn(nk) + ". Þá þarf ekkert að kaupa." : other ? dn(nk).replace(/^./, x => x.toUpperCase()) + " er <b>" + esc(other) + "</b> á matseðlinum. Hvað á að gera við það?" : "Afgangarnir fara á matseðilinn " + dn(nk) + "."}</p></div>
+    <div class="ls-acts">
+      ${other && free ? `<button type="button" class="btn big" data-act="leftset" data-date="${k}" data-move="${free}">Færa ${esc(other)} ${dn(free)}</button>` : ""}
+      <button type="button" class="btn big${other && free ? " ghost" : ""}" data-act="leftset" data-date="${k}">${other ? "Skipta " + esc(other) + " út" : "Já, afgangar " + dn(nk)}</button>
+      <button type="button" class="linkbtn" data-act="leftclose">${L.ask ? "Nei, ekkert eftir" : "Hætta við"}</button>
+    </div>
+  </div></div>`;
+}
+async function setLeftover(k, move) {
+  const nk = nextDay(k), m = menuOf(k); if (!nk || !m) return;
+  const other = menuOf(nk);
+  if (other && move && !menuOf(move)) await setMenu(move, other);
+  setMeta(nk, { menu: m, leftover: true });
+  UI.left = null; render();
+  toast("♻️ Afgangar " + dayWord(nk) + (other && move ? ". " + other + " færðist " + whenTxt(move) : ". Ekkert þarf að kaupa"));
+  blip("in");
 }
 function daysHTML(k) {
   return `<nav class="days" aria-label="Dagar">
@@ -998,7 +1048,7 @@ function loadStats() { loadHist(true); }
 function computeStats(H) {
   const ppl = persons(), ideaById = {}, bySlug = {};
   [...(H.ideas || []), ...D.ideas].forEach(i => { ideaById[i.id] = i; bySlug[i.slug] = i; });
-  const menuOn = {}; (H.meta || []).forEach(m => { if (m.menu) menuOn[m.date] = slug(m.menu); });
+  const menuOn = {}; (H.meta || []).forEach(m => { if (m.menu && !m.leftover) menuOn[m.date] = slug(m.menu); });
   const P = {}; ppl.forEach(p => P[p.id] = { p, dinners: 0, late: 0, wishes: 0, granted: 0, kinds: new Set(), fav: {}, times: [] });
   (H.entries || []).forEach(e => {
     const x = P[e.member_id]; if (!x || !e.status) return;
@@ -1111,7 +1161,7 @@ function checkWishWow() {
 function showWishWow(idea, k) {
   const me = memberById(UI.me), a = memberById(adminId());
   const H = history(); let n = 0;
-  const menuOn = {}; H.meta.forEach(m => { if (m.menu) menuOn[m.date] = slug(m.menu); });
+  const menuOn = {}; H.meta.forEach(m => { if (m.menu && !m.leftover) menuOn[m.date] = slug(m.menu); });
   const ideaById = {}; H.ideas.forEach(i => ideaById[i.id] = i);
   H.wishes.forEach(w => { if (w.member_id === UI.me && ideaById[w.idea_id] && menuOn[w.date] === ideaById[w.idea_id].slug) n++; });
   n = Math.max(n, 1);
@@ -1762,7 +1812,7 @@ function dishHTML() {
   const counts = {};
   if (i.id) H.wishes.filter(x => x.idea_id === i.id && x.active && x.date >= from && x.date <= TODAY).forEach(x => { counts[x.member_id] = (counts[x.member_id] || 0) + 1; });
   const fans = Object.entries(counts).map(([id, n]) => ({ p: memberById(id), n })).filter(x => x.p).sort((a, b) => b.n - a.n);
-  const cookedDays = H.meta.filter(m => m.menu && slug(m.menu) === i.slug && m.date >= from && m.date <= TODAY).map(m => m.date);
+  const cookedDays = H.meta.filter(m => m.menu && !m.leftover && slug(m.menu) === i.slug && m.date >= from && m.date <= TODAY).map(m => m.date);
   const cooked = cookedDays.filter(d => d < TODAY).length;
   const last = [...cookedDays, ...(i.last_cooked && i.last_cooked <= TODAY ? [i.last_cooked] : [])].sort().at(-1);
   // Hráefni fyrir fjöldann sem er í mat þennan dag
@@ -1855,6 +1905,7 @@ function cartMeals() {
   const c = cart(), out = [];
   DATES.forEach(k => {
     const menu = (D.meta[k] || {}).menu; if (!menu) return;
+    if ((D.meta[k] || {}).leftover) return; // afgangar: ekkert að kaupa
     const pr = portionsFor(k), wd = " (" + WD[fromKey(k).getDay()].toLowerCase() + ")";
     // Réttur eða sætt sem er þegar pantað kemur ekki aftur í listann (nema skipt sé um rétt).
     if (c.ordered[k + "|m"] !== slug(menu)) {
@@ -2351,7 +2402,7 @@ function menuStripHTML() {
   return `<section class="card wmenu" data-act="openmenu" role="button" tabindex="0" aria-label="Opna matseðil vikunnar">
     <div class="shead"><h2>Matseðill vikunnar</h2><span class="wm-open">${isAdminMe() ? "Breyta" : "Skoða"} ${ICON.go}</span></div>
     <div class="wm-strip">${DATES.map((k, i) => { const m = menuOf(k);
-      return `<span class="wm-d${m ? " set" : ""}${k === UI.sel ? " on" : ""}"><i>${m ? dishPic(ideaOf(m) || { name: m }) : "?"}</i><b>${i === 0 ? "Í dag" : WD[fromKey(k).getDay()]}</b></span>`; }).join("")}</div>
+      return `<span class="wm-d${m ? " set" : ""}${k === UI.sel ? " on" : ""}${isLeft(k) ? " left" : ""}"><i>${m ? dishPic(ideaOf(m) || { name: m }) : "?"}</i><b>${i === 0 ? "Í dag" : WD[fromKey(k).getDay()]}</b></span>`; }).join("")}</div>
     ${set ? "" : `<p class="lede small wm-hint">${isAdminMe() ? "Raðaðu réttum á dagana og innkaupalistinn fyllist sjálfur." : "Hér sérðu hvað verður í matinn alla vikuna."}</p>`}
   </section>`;
 }
@@ -2361,7 +2412,7 @@ function menuHTML() {
   const rows = DATES.map((k, i) => {
     const m = menuOf(k), idea = m && ideaOf(m), top = dayWishes(k), dl = dayLabel(k, i), t = (D.meta[k] || {}).dinner_time;
     const wl = m && idea ? wantsOf(idea.id, k).length : 0, gN = guestCount(k);
-    const base = m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
+    const base = m && isLeft(k) ? "♻️ Afgangar" + (t ? " · kl. " + esc(t) : "") : m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
       : top.length ? "Vinsælast: " + esc(top[0].name) + " ♥ " + top[0].w.length : admin ? "Pikkaðu til að velja rétt" : "Ekki ákveðið enn";
     const sub = [gN ? "+" + gN + (gN === 1 ? " gestur" : " gestir") : "", base].filter(Boolean).join(" · ");
     return `<li><button type="button" class="wm-row${m ? " set" : ""}${k === TODAY ? " today" : ""}" data-act="${admin ? "menupick" : m ? "opendish" : "menuwish"}" data-date="${k}" ${m ? `data-slug="${esc(slug(m))}"` : ""}>
@@ -2396,10 +2447,11 @@ function menuPickHTML(k) {
     <div class="sethead"><h2>${heroTitle(k)}</h2><button type="button" class="iconbtn sm" data-act="menuclose" aria-label="Loka">${ICON.out}</button></div>
     <p class="lede small">${i <= 1 ? fmtDate(k) : WDFULL[fromKey(k).getDay()].replace(/^./, x => x.toUpperCase()) + " " + fmtDate(k)}${m ? " · Nú: <b>" + esc(m) + "</b>" : ""}</p>
     ${eatersDiet(k).length ? `<p class="lede small wm-dietnote">⚠️ merkir rétti sem henta ekki öllum ${whenTxt(k)} (${esc(eatersDiet(k).map(e => e.name + " " + dietIcons(e.diet)).join(", "))}).</p>` : ""}
+    ${(() => { const pk = addDays(k, -1), pm = menuOf(pk); return pm && !isLeft(pk) && !(isLeft(k) && slug(m) === slug(pm)) ? `<button type="button" class="wm-leftopt" data-act="leftset" data-date="${pk}"><span class="emo-sm">${dishPic(ideaOf(pm) || { name: pm })}</span><span><b>♻️ Afgangar: ${esc(pm)}</b><small>Frá deginum áður. Ekkert þarf að kaupa.</small></span></button>` : ""; })()}
     ${wl.length ? `<h3 class="ccat">Óskir þennan dag</h3><div class="wm-grid">${wl.map(d => opt(d, `<small class="wm-v">♥ ${d.w.length}</small>`)).join("")}</div>` : ""}
     <h3 class="ccat">Allir réttir</h3>
     <div class="wm-grid">${allDishes().sort((a, b) => a.name.localeCompare(b.name, "is")).map(d => opt(d, d.last_cooked ? `<small>${esc(agoTxt(d.last_cooked).replace(/^Síðast /, ""))}</small>` : "")).join("")}</div>
-    ${m ? `<button type="button" class="linkbtn wm-clear" data-act="menuset" data-date="${k}" data-name="">Taka ${esc(m)} af deginum</button>` : ""}
+    ${m ? `<button type="button" class="linkbtn wm-clear" data-act="menuset" data-date="${k}" data-name="">Taka ${isLeft(k) ? "afgangana" : esc(m)} af deginum</button>` : ""}
   </div></div>`;
 }
 // Setur rétt á dag (eða tekur hann af ef name er tómt)
@@ -2430,7 +2482,7 @@ async function menuAuto() {
 function buildMessage(k) {
   const d = fromKey(k), sm = summary(k), meta = D.meta[k] || {};
   const lines = [`🍽️ Kvöldmatur, ${WDFULL[d.getDay()]} ${fmtDate(k)}`];
-  if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu || "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
+  if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu ? (meta.leftover ? "afgangar, " + meta.menu.toLowerCase() : meta.menu) : "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
   lines.push(`Í mat (${sm.in.length + sm.late.length + guestCount(k)}): ${[...sm.in, ...sm.late].map(x => x.p.name).join(", ") || "enginn enn"}${sm.kids.length ? " + " + sm.kids.map(c => c.name).join(", ") : ""}`);
   const gs = guestsOf(k);
   if (gs.length) lines.push(`Gestir: ${gs.map(g => g.name + (g.count > 1 ? " (" + g.count + ")" : "") + (g.diet.length ? ", " + dietNames(g.diet).join(", ").toLowerCase() : "")).join("; ")}`);
@@ -2686,7 +2738,15 @@ app.addEventListener("click", async ev => {
       UI.cook.timers[UI.cook.step] = { end: Date.now() + +b.dataset.m * 60000 }; render(); return; }
     case "cookplus": { const t = UI.cook.timers[b.dataset.s]; if (t) { t.end = Math.max(t.end, Date.now()) + 60000; t.rang = false; } render(); return; }
     case "cookstop": delete UI.cook.timers[b.dataset.s]; render(); return;
-    case "cookdone": UI.view = "main"; UI.cook = null; wakeOff(); render(); lastPress = null; celebrate("party"); toast("Verði ykkur að góðu! 🍽️"); return;
+    case "cookdone": { const ck = UI.cook, k = UI.sel, nk = nextDay(k);
+      UI.view = "main"; UI.cook = null; wakeOff();
+      // Spyrja kokkinn hvort það verði afgangar, ef rétturinn er í matinn og næsti dagur er ekki þegar afgangar
+      if (ck && isAdminMe() && nk && menuOf(k) && slug(menuOf(k)) === ck.slug && !isLeft(k) && !leftFrom(k, nk)) UI.left = { k, ask: true };
+      render(); lastPress = null; celebrate("party"); if (!UI.left) toast("Verði ykkur að góðu! 🍽️"); return; }
+    case "leftask": UI.left = { k: b.dataset.date, ask: false }; if (!menuOf(nextDay(b.dataset.date) || "")) { await setLeftover(b.dataset.date); return; } render(); return;
+    case "leftset": UI.menuPick = null; await setLeftover(b.dataset.date, b.dataset.move); return;
+    case "leftclose": UI.left = null; render(); return;
+    case "leftundo": setMeta(b.dataset.date, { menu: "", leftover: false }); render(); toast("Afgangarnir teknir af matseðlinum"); return;
     case "guestnew": UI.guest = { isNew: true, id: uid(), date: b.dataset.date || UI.sel, name: "", count: 1, diet: [], note: "" }; UI.guestDelAsk = false; render(); setTimeout(() => app.querySelector('[data-k="gname"]')?.focus(), 60); return;
     case "guestedit": { const g = guestsOf(b.dataset.date).find(x => x.id === id); if (!g) return;
       UI.guest = { isNew: false, id: g.id, date: b.dataset.date, orig: b.dataset.date, name: g.name, count: +g.count || 1, diet: [...g.diet], note: g.note || "" }; UI.guestDelAsk = false; render(); return; }
