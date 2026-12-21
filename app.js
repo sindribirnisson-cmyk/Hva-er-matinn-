@@ -51,9 +51,21 @@ function applyTheme(t) {
   const r = document.documentElement;
   if (t === "light" || t === "dark") r.dataset.theme = t; else delete r.dataset.theme;
   const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? "#14161F" : "#F7F7FA"));
+  r.classList.toggle("dark", dark); // myrkur.css notar þennan klasa
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? "#0D1A14" : "#FFF7EA"));
 }
 applyTheme(ls.get("km-theme", "auto"));
+// Ef síminn skiptir sjálfur yfir í dökkt (t.d. á kvöldin) fylgir appið með
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(ls.get("km-theme", "auto"))); } catch (e) {}
+
+/* ---------- Opnunarskjár ---------- */
+// Sést í að minnsta kosti hálfa sekúndu svo hann blikki ekki, og hverfur svo mjúklega.
+const SPLASH_T0 = performance.now();
+function hideSplash() {
+  const sp = document.getElementById("splash"); if (!sp || sp.dataset.out) return;
+  sp.dataset.out = "1";
+  setTimeout(() => { sp.classList.add("gone"); setTimeout(() => sp.remove(), 400); }, Math.max(0, 550 - (performance.now() - SPLASH_T0)));
+}
 
 /* ---------- Staða ---------- */
 let store = null;
@@ -374,6 +386,7 @@ function render() {
     tapKey = null;
   }
   bakeFigs(app);
+  if (UI.view !== "loading") hideSplash();
   checkAllDone(); checkWishWow();
 }
 

@@ -1,0 +1,75 @@
+/* =====================================================================
+   MYRKUR 2026: dökkt útlit í nýja einkenninu („krít á töflu“)
+   Í ljósu útliti er blek á pappír. Í dökku snýst það við: djúpgrænn
+   grunnur, ljósar krítarlínur og svartir harðir skuggar. Litríku fletirnir
+   (gulur, bleikur, blár, myntu) haldast bjartir eins og límmiðar á töflu,
+   með dökkum texta. Klasinn .dark er settur á <html> í index.html og app.js
+   (bæði þegar valið er „Dökkt“ og þegar síminn er í dökkum ham).
+   Hlaðin síðast.
+   ===================================================================== */
+:root.dark{
+  color-scheme:dark;
+  --k:#07110C; --paper:#0D1A14; --bg:#0D1A14; --surface:#16281F; --ink:#FFF7EA; --muted:#A9BBB0;
+  --edge:#E6D9BF; --rule:#25392E; --line:var(--edge);
+  --hs:0 4px 0 #000; --hs-sm:0 3px 0 #000;
+  --brand:#3FD39A; --brand-deep:#3FD39A; --emerald:#12A070; --emerald-deep:#46D9A0; --mint:#1C3F30; --brand-soft:#1C3F30;
+  --in:#3FD39A; --in-soft:#1C3F30; --late:#FFA94D; --late-soft:#3A2A16; --out:#8E9A93; --out-soft:#26322B;
+  --tab-on:#FFF7EA; --tab-on-ink:#0D1A14;
+  --thin:1.5px solid rgba(230,217,191,.2);
+  --scrim:rgba(0,0,0,.6);
+  --sticker-ink:#10231B;
+}
+:root.dark body{background:var(--bg);color:var(--ink)}
+
+/* Litríkir „límmiðar“ halda dökkum texta */
+:root.dark .dinner,:root.dark .tiles .tile,:root.dark .recap-banner,:root.dark .hello-stage,:root.dark .dh-stage,
+:root.dark .dish-card[aria-pressed="true"],:root.dark .badge,:root.dark .sweetq,:root.dark .dh-flag,
+:root.dark .empty .emo-bub,:root.dark .hp-in,:root.dark .hp-wish{color:var(--sticker-ink)}
+:root.dark .dinner small,:root.dark .dinner span,:root.dark .tiles .tile small,:root.dark .recap-banner small{color:color-mix(in srgb,var(--sticker-ink) 75%,transparent)}
+:root.dark .dinner b,:root.dark .tiles .tile b{color:var(--sticker-ink)}
+:root.dark .done-stage{background:#9BE3BE}
+:root.dark .badge.ok{background:#9BE3BE}
+:root.dark .hp-in{background:#9BE3BE}
+
+/* Tómt kvöld („Ekki ákveðið enn“) er dökkt spjald, ekki límmiði */
+:root.dark .dinner.empty,:root.dark .dinner.empty b{color:var(--ink)}
+:root.dark .dinner.empty small,:root.dark .dinner.empty span{color:var(--muted)}
+
+/* Diskar og myndir eru ljósir eins og alvöru diskar */
+:root.dark .dh-pic,:root.dark .dish-card .emo-big,:root.dark .emo-sm,:root.dark .newdish .emo-big,:root.dark .emo-opt,:root.dark .hp-plate{background:#FFF7EA!important}
+:root.dark .dish-card[aria-pressed="true"] .emo-big{background:#FFF7EA!important}
+
+/* Takkar */
+:root.dark .btn{color:#fff}
+:root.dark .btn.ghost{color:var(--ink);background:var(--surface)}
+:root.dark .wishbtn{color:var(--ink)}
+:root.dark .wishbtn[aria-pressed="true"]{background:var(--tomato);color:#fff}
+:root.dark .btn[disabled]{background:#21362B;color:var(--muted)}
+:root.dark .day[aria-pressed="true"],:root.dark .wday[aria-selected="true"],:root.dark .setseg button[aria-checked="true"],:root.dark .onb-tabs button[aria-selected="true"]{background:var(--emerald);color:#fff}
+:root.dark .chip[aria-pressed="true"],:root.dark .chip[aria-checked="true"],:root.dark .tchip[aria-pressed="true"],:root.dark .tchip[aria-checked="true"]{background:var(--emerald);color:#fff}
+:root.dark .linkbtn{color:var(--brand)}
+:root.dark .onb-prog .bar{background:#21362B}
+:root.dark .inp{background:#0F1F18;color:var(--ink)}
+:root.dark .inp::placeholder{color:#7F9187}
+
+/* Valið atriði: myntu-flötur verður dýpri grænn með ljósri línu */
+:root.dark .deliv-opt[aria-checked="true"],:root.dark .emo-opt[aria-checked="true"],:root.dark .onb-card[aria-pressed="true"],
+:root.dark .onb .avopt[aria-checked="true"],:root.dark .onb-shapes .shape[aria-checked="true"],:root.dark .onb-woods .woodopt[aria-checked="true"],
+:root.dark .onb-person[aria-pressed="true"],:root.dark .wsum-row[aria-current="true"]{background:#1F4A38!important}
+:root.dark .havebtn[aria-pressed="true"]{background:#1F4A38;color:var(--ink)}
+
+/* Stillingar og blöð */
+:root.dark .setgroup{background:#0F1F18}
+:root.dark .setseg{background:var(--surface)}
+:root.dark .setrow .sico{background:#21362B}
+:root.dark .sheet .card{background:var(--surface)}
+:root.dark .onb-note{background:#16303A}
+:root.dark .onb-kids{background:#0F1F18}
+:root.dark .toast{background:#FFF7EA;color:#10231B}
+
+/* Mynstrið á litaflötunum verður aðeins daufara */
+:root.dark .hello-stage::before,:root.dark .dh-stage::before{opacity:.14}
+
+/* ---------- Opnunarskjár (stíllinn sjálfur er í index.html svo hann birtist strax) ---------- */
+#splash.gone{opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s}
+#splash.gone .sp-in{transform:scale(1.08);transition:transform .35s ease}
