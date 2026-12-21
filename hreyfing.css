@@ -1,0 +1,72 @@
+/* =====================================================================
+   HREYFING 2026: appið á að líða eins og alvöru app
+   - Nýr skjár rennur inn frá hægri þegar farið er dýpra, frá vinstri
+     þegar farið er til baka. Spjöldin koma inn eitt af öðru.
+   - Takkar sökkva aðeins þegar ýtt er á þá og „poppa“ þegar staðan breytist.
+   - Stillingablaðið rennur upp, tilkynningar skoppa inn.
+   - Allt er stutt (undir hálfri sekúndu) og slokknar ef síminn biður um
+     minni hreyfingu (Aðgengi → Minni hreyfing).
+   Hlaðin á eftir skjair.css.
+   ===================================================================== */
+:root{
+  --ease-out:cubic-bezier(.2,.8,.25,1);
+  --ease-pop:cubic-bezier(.3,1.5,.5,1);
+}
+
+/* ---------- Skipting milli skjáa ---------- */
+#app.viewin{animation:none}
+#app.viewin > :not(.sheet){animation:vin .42s var(--ease-out) both;animation-delay:var(--vt,0s)}
+#app.vfwd > :not(.sheet){--vx:28px;--vy:0}
+#app.vback > :not(.sheet){--vx:-28px;--vy:0}
+#app.vfade > :not(.sheet){--vx:0;--vy:12px}
+@keyframes vin{from{opacity:0;transform:translate(var(--vx,0),var(--vy,10px))}to{opacity:1;transform:none}}
+/* Spjöldin koma inn eitt af öðru (bara fyrstu sex, restin strax) */
+#app.viewin > :nth-child(2){animation-delay:calc(.04s + var(--vt,0s))}
+#app.viewin > :nth-child(3){animation-delay:calc(.08s + var(--vt,0s))}
+#app.viewin > :nth-child(4){animation-delay:calc(.12s + var(--vt,0s))}
+#app.viewin > :nth-child(5){animation-delay:calc(.16s + var(--vt,0s))}
+#app.viewin > :nth-child(n+6){animation-delay:calc(.2s + var(--vt,0s))}
+/* Nýskráningin er eitt skjal: skrefin renna inn frá hægri */
+#app.viewin > .onb-screen{animation:none}
+#app.viewin .onb > *{animation:vin .4s var(--ease-out) both;animation-delay:var(--vt,0s);--vx:22px;--vy:0}
+#app.viewin .onb > :nth-child(2){animation-delay:calc(.05s + var(--vt,0s))}
+#app.viewin .onb > :nth-child(3){animation-delay:calc(.1s + var(--vt,0s))}
+#app.viewin .onb > :nth-child(n+4){animation-delay:calc(.14s + var(--vt,0s))}
+#app.viewin .onb-foot{animation:vin .4s var(--ease-out) both;animation-delay:calc(.12s + var(--vt,0s));--vx:0;--vy:14px}
+
+/* Annar dagur valinn: efnið skiptist mjúklega í stað þess að hoppa */
+#app.dayswap > :not(.top):not(.days):not(.subtop):not(.sheet):not(.banner){animation:dswap .3s var(--ease-out) both;animation-delay:var(--vt,0s)}
+@keyframes dswap{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- Takkar: sökkva þegar ýtt er, poppa þegar staðan breytist ---------- */
+.chip,.tchip,.dish-card,.tile,.setrow,.wday,.day,.deliv-opt,.emo-opt,.avopt,.nudge-btn,.cbox,.havebtn,
+.onb-card,.iconbtn,.wsum-row,.setseg button,.person,.who-btn,.sweet-opt,.shape,.woodopt,.onb-person,.choice button,.foldhead,.recap-banner{
+  transition:transform .16s var(--ease-out),background-color .18s,border-color .18s,color .18s,box-shadow .16s;
+  -webkit-tap-highlight-color:transparent}
+.chip:active,.tchip:active,.emo-opt:active,.avopt:active,.cbox:active,.havebtn:active,.wday:active,.day:active,.setseg button:active,.shape:active,.woodopt:active{transform:scale(.93)}
+.dish-card:active,.tile:active,.deliv-opt:active,.onb-card:active,.person:active,.who-btn:active,.sweet-opt:active,.onb-person:active,.recap-banner:active{transform:scale(.97)}
+.setrow:active,.wsum-row:active,.foldhead:active{transform:scale(.985)}
+.iconbtn:active{transform:scale(.9)}
+.btn{transition:transform .12s var(--ease-out),box-shadow .12s,background-color .18s,opacity .2s}
+
+.tpop:not(.bump){animation:tpop .38s var(--ease-pop)!important}
+@keyframes tpop{0%{transform:scale(.9)}55%{transform:scale(1.06)}100%{transform:none}}
+/* Hjartað og hakið fá auka skopp */
+.dish-card.tpop .heart-badge,.ci .cbox.tpop{animation:heartpop .45s var(--ease-pop)}
+@keyframes heartpop{0%{transform:scale(.4)}60%{transform:scale(1.35)}100%{transform:none}}
+.switch i,.switch i::after{transition:background-color .2s,transform .28s var(--ease-pop)}
+
+/* ---------- Blöð og tilkynningar ---------- */
+.sheet.sheetin{animation:scrimin .24s ease-out both}
+.sheet.sheetin > .card{animation:sheetup .42s var(--ease-out) both}
+@keyframes scrimin{from{background:transparent}}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+.toast{transition:transform .34s var(--ease-pop),opacity .2s,visibility .2s}
+
+/* Fellanlegt („Allir“): listinn rennur niður */
+.fold.open .plist{animation:vin .32s var(--ease-out) both;--vx:0;--vy:-8px}
+.foldhead .chev{transition:transform .28s var(--ease-pop)}
+
+@media (prefers-reduced-motion:reduce){
+  #app.viewin > *,#app.viewin .onb > *,#app.viewin .onb-foot,#app.dayswap > *,.tpop,.sheet.sheetin,.sheet.sheetin > .card,.fold.open .plist{animation:none!important}
+}
