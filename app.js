@@ -127,6 +127,14 @@ const THANKS = {
 };
 const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
+// Dýpt skjáa: segir til um hvort nýr skjár rennur inn frá hægri eða vinstri
+const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
+// Síðasti takki sem var ýtt á (svo hann geti skoppað eftir að skjárinn er teiknaður upp á nýtt)
+let tapKey = null;
+const TAP_KEYS = ["act", "id", "v", "s", "wd", "date", "t", "e", "key", "p", "f"];
+function tapSel(b) {
+  return TAP_KEYS.filter(k => b.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(b.dataset[k])}"]`).join("");
+}
 // Lítið, mjúkt hljóð (má slökkva í stillingum)
 let actx = null;
 function blip(kind) {
@@ -339,7 +347,31 @@ function render() {
   const tr = app.querySelector(".trow");
   if (tr) { const on = tr.querySelector('[aria-checked="true"]') || tr.querySelector('[data-t="18:00"]'); if (on) tr.scrollLeft = on.offsetLeft - tr.offsetLeft - 70; }
   app.classList.toggle("onbv", UI.view === "onb");
-  if (newView) { app.classList.remove("viewin"); void app.offsetWidth; app.classList.add("viewin"); }
+  // Hreyfingar: nýr skjár rennur inn frá hægri (dýpra) eða vinstri (til baka), spjöldin koma inn eitt af öðru
+  // Hreyfiklasar: ef skjárinn er teiknaður aftur á meðan hreyfingin er í gangi (t.d. þegar gögn berast)
+  // halda nýju spjöldin áfram þar sem þau voru, í stað þess að byrja upp á nýtt.
+  const since = Date.now() - (render.vT || 0);
+  if (newView) {
+    const depth = VIEW_DEPTH[UI.view] ?? 1, prev = render.depth ?? depth;
+    app.classList.remove("viewin", "vfwd", "vback", "vfade", "dayswap"); void app.offsetWidth;
+    app.classList.add("viewin", depth > prev ? "vfwd" : depth < prev ? "vback" : "vfade");
+    app.style.setProperty("--vt", "0ms"); render.vT = Date.now(); render.depth = depth;
+  } else if (render.sel !== UI.sel && UI.view !== "onb") { // nýr dagur valinn: efnið skiptist mjúklega
+    app.classList.remove("viewin", "vfwd", "vback", "vfade", "dayswap"); void app.offsetWidth;
+    app.classList.add("dayswap"); app.style.setProperty("--vt", "0ms"); render.vT = Date.now();
+  } else if (since < 700) app.style.setProperty("--vt", -since + "ms");
+  else app.classList.remove("viewin", "vfwd", "vback", "vfade", "dayswap");
+  render.sel = UI.sel;
+  // Blöð (stillingar o.fl.) renna upp bara þegar þau opnast, ekki við hvert pikk inni í þeim
+  const sheets = app.querySelectorAll(".sheet");
+  if (sheets.length > (render.sheets || 0)) sheets[sheets.length - 1].classList.add("sheetin");
+  render.sheets = sheets.length;
+  // „Popp“: takkinn sem var ýtt á skoppar þegar nýja staðan birtist
+  if (tapKey && Date.now() - tapKey.t < 600) {
+    const el = app.querySelector(tapKey.sel);
+    if (el) { el.classList.remove("tpop"); void el.offsetWidth; el.classList.add("tpop"); }
+    tapKey = null;
+  }
   bakeFigs(app);
   checkAllDone(); checkWishWow();
 }
@@ -1958,6 +1990,7 @@ app.addEventListener("click", async ev => {
   if (b.tagName === "SELECT") return;
   const act = b.dataset.act, id = b.dataset.id;
   { const r = b.getBoundingClientRect ? b.getBoundingClientRect() : null; lastPress = r ? { x: r.left + r.width / 2 - 10, y: r.top + 6 } : null; }
+  if (!b.classList.contains("sheet")) tapKey = { sel: tapSel(b), t: Date.now() };
 
   switch (act) {
     case "retry": UI.view = "loading"; render(); reload(); return;
