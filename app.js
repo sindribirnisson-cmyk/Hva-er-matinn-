@@ -765,7 +765,7 @@ function mainHTML() {
   </section>`;
 
   // Hver ert þú?
-  if (!me) return headerHTML("Kvöldmatur", D.household.name) + daysHTML(k) + dinnerHTML(k) + hero + `<section class="card">
+  if (!me) return headerHTML("Kvöldmatur", D.household.name) + daysHTML(k) + dinnerHTML(k) + menuStripHTML() + hero + `<section class="card">
       <h2>Hver ert þú?</h2>
       <p class="lede">Veldu nafnið þitt. Síminn man það.</p>
       <div class="who-grid">${ppl.map(p => `<button type="button" class="who-btn" data-act="pickme" data-id="${p.id}">${avHTML(p)}${esc(p.name)}</button>`).join("")}</div>
@@ -860,9 +860,9 @@ function mainHTML() {
   return headerHTML("Kvöldmatur", D.household.name)
     + (store.mode === "local" ? `<div class="banner modeline"><b>Prufuhamur</b> · vistast bara í þessum vafra</div>` : "")
     + recapBanner()
-    + daysHTML(k) + dinnerHTML(k) + (admin ? sweetPromptHTML(k) : "")
+    + daysHTML(k) + dinnerHTML(k) + menuStripHTML() + (admin ? sweetPromptHTML(k) : "")
     + (admin ? hero + mine + missing : mine + hero)
-    + menuStripHTML() + weekStreakHTML() + tiles + adminPart
+    + weekStreakHTML() + tiles + adminPart
     + (UI.settings ? settingsHTML() : "");
 }
 // Fjöldi á disk: það sem kokkurinn þarf að vita í einni línu.
@@ -2030,7 +2030,7 @@ const dayWishes = k => allDishes().filter(i => i.id).map(i => ({ ...i, w: wantsO
 function menuStripHTML() {
   const set = DATES.filter(menuOf).length;
   return `<section class="card wmenu" data-act="openmenu" role="button" tabindex="0" aria-label="Opna matseðil vikunnar">
-    <div class="shead"><h2>Matseðill vikunnar</h2><span class="badge${set === DATES.length ? " ok" : ""}">${set} af ${DATES.length}</span></div>
+    <div class="shead"><h2>Matseðill vikunnar</h2><span class="wm-open">${isAdminMe() ? "Breyta" : "Skoða"} ${ICON.go}</span></div>
     <div class="wm-strip">${DATES.map((k, i) => { const m = menuOf(k);
       return `<span class="wm-d${m ? " set" : ""}${k === UI.sel ? " on" : ""}"><i>${m ? dishPic(ideaOf(m) || { name: m }) : "?"}</i><b>${i === 0 ? "Í dag" : WD[fromKey(k).getDay()]}</b></span>`; }).join("")}</div>
     ${set ? "" : `<p class="lede small wm-hint">${isAdminMe() ? "Raðaðu réttum á dagana og innkaupalistinn fyllist sjálfur." : "Hér sérðu hvað verður í matinn alla vikuna."}</p>`}
@@ -2051,7 +2051,9 @@ function menuHTML() {
       ${ICON.go}
     </button></li>`;
   }).join("");
-  return subHeader("Matseðill vikunnar", admin ? "Raðaðu réttum á dagana" : "Hvað er í matinn næstu daga?") + `
+  const am = memberById(adminId());
+  return subHeader("Matseðill vikunnar", admin ? "Pikkaðu á dag til að velja rétt" : "Hvað er í matinn næstu daga?") + `
+  ${admin ? "" : `<p class="wm-who">${am ? esc(am.name) + " raðar" : "Stjórnandinn raðar"} réttunum á dagana. Pikkaðu á rétt til að skoða hann, eða á auðan dag til að óska þér.</p>`}
   <section class="card wm-card">
     <ul class="wm-list">${rows}</ul>
     ${admin && empty ? `<button type="button" class="btn ghost wm-auto" data-act="menuauto">✨ Stinga upp á réttum fyrir ${empty === DATES.length ? "vikuna" : empty === 1 ? "auða daginn" : "auðu dagana"}</button>
