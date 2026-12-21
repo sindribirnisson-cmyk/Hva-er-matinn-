@@ -5,6 +5,7 @@ import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMas
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
 import { foodArt, foodAt } from "./food.js";
+import { DIETS, dietById, dietIcons, dietNames, clashes } from "./ofnaemi.js";
 import { CATS, CAT_EMO, QUICK, guessCat, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
 
 /* ---------- Dagsetningar og texti ---------- */
@@ -140,7 +141,7 @@ const THANKS = {
 const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
 // Dýpt skjáa: segir til um hvort nýr skjár rennur inn frá hægri eða vinstri
-const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, shop: 2, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
+const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, shop: 2, people: 1, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
 // Síðasti takki sem var ýtt á (svo hann geti skoppað eftir að skjárinn er teiknaður upp á nýtt)
 let tapKey = null;
 const TAP_KEYS = ["act", "id", "v", "s", "wd", "date", "t", "e", "key", "p", "f"];
@@ -257,7 +258,7 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "dish", "cook", "shop", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
+    if (!["main", "table", "wish", "dish", "cook", "shop", "people", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -333,6 +334,7 @@ function render() {
     UI.view === "menu"    ? menuHTML() :
     UI.view === "cook"    ? cookHTML() :
     UI.view === "shop"    ? shopHTML() :
+    UI.view === "people"  ? peopleHTML() :
     UI.view === "cart"    ? cartHTML() :
     UI.view === "week"    ? weekHTML() :
     UI.view === "avatar"  ? avatarHTML() :
@@ -743,9 +745,9 @@ function noteChips(act, attrs, cur) {
 }
 
 function mainHTML() {
-  const k = UI.sel, sm = summary(k), plates = sm.in.length + sm.late.length;
+  const k = UI.sel, sm = summary(k), gN = guestCount(k), plates = sm.in.length + sm.late.length + gN;
   const meta = D.meta[k] || {}, ppl = persons(), admin = isAdminMe(), me = UI.me && memberById(UI.me);
-  const kidTxt = sm.kids.length ? "+ " + sm.kids.map(c => c.name).join(" og ") : "";
+  const kidTxt = [sm.kids.length ? "+ " + sm.kids.map(c => c.name).join(" og ") : "", gN ? "þar af " + gN + (gN === 1 ? " gestur" : " gestir") : ""].filter(Boolean).join(", ");
 
   // Hetjan: stór tala og borðið
   const hero = `<section class="hero card" aria-live="polite">
@@ -755,6 +757,7 @@ function mainHTML() {
       <div class="big"><b>${plates}</b><span>${plural(plates)}${kidTxt ? `<br><em>${esc(kidTxt)}</em>` : ""}</span></div>
     </div>
     ${plateLine(sm)}
+    ${guestRowHTML(k)}
     ${tableSVG(k, null, admin)}
     <div class="legend">
       <span><i class="in"></i>${sm.in.length} í mat</span>
@@ -865,7 +868,7 @@ function mainHTML() {
     + daysHTML(k) + dinnerHTML(k) + menuStripHTML() + (admin ? sweetPromptHTML(k) : "")
     + (admin ? hero + mine + missing : mine + hero)
     + weekStreakHTML() + tiles + adminPart
-    + (UI.settings ? settingsHTML() : "");
+    + (UI.settings ? settingsHTML() : "") + (UI.guest ? guestSheetHTML() : "");
 }
 // Fjöldi á disk: það sem kokkurinn þarf að vita í einni línu.
 function plateLine(sm) {
@@ -1320,6 +1323,7 @@ function settingsHTML() {
     <h3 class="setsec">Fjölskyldan</h3>
     <div class="setgroup">
       ${UI.me ? row("openavatar", avatarSVG(figOf(memberById(UI.me) || {}), 34), "Fígúran mín", "Hár, föt, bakgrunnur og fleira") : ""}
+      ${row("openpeople", "👵", "Fólk, gestir og ofnæmi", "Bæta við ömmu, gestum eða sérþörfum")}
       ${row("tbledit", "🪑", "Borðið og sætin", "Lögun, litur og hver situr hvar")}
       ${(D.pets || []).map(x => row("editpet", petSVG(x, 34), esc(x.name), x.archived ? "Í fríi" : "Gæludýr", `data-id="${x.id}"`)).join("")}
       ${livePets().length ? "" : row("mascotedit", mascotSVG(mascotOf(), 34, { anim: false }), esc(mascotOf().name), "Krúttkarakterinn ykkar")}
@@ -1785,8 +1789,9 @@ function dishHTML() {
 
   <section class="card dishing">
     ${head("Hráefni", list.length ? "Fyrir " + pr.people : "")}
-    ${list.length ? `<p class="lede small">${pr.guess ? "Miðað við alla " + when + ", því enginn hefur svarað enn." : "Miðað við þau sem eru í mat " + when + "."}</p>
-      <ul class="ing">${list.map(x => `<li><span>${esc(x.name)}</span><b>${esc(fmtQty(x.qty, x.unit))}</b></li>`).join("")}</ul>
+    ${list.length ? `<p class="lede small">${pr.guess ? "Miðað við alla " + when + ", því enginn hefur svarað enn." : "Miðað við þau sem eru í mat " + when + "."}${pr.guests ? " Gestir taldir með." : ""}</p>
+      ${dietWarnHTML(list, k)}
+      <ul class="ing">${list.map(x => `<li><span>${esc(x.name)}${itemWarn(x)}</span><b>${esc(fmtQty(x.qty, x.unit))}</b></li>`).join("")}</ul>
       ${admin && i.id && !onMenu ? `<p class="lede small">Þegar þú velur „Elda“ fer þetta beint í innkaupalistann.</p>` : onMenu ? `<button type="button" class="btn ghost" data-act="opencart">Skoða innkaupalistann</button>` : ""}`
       : `<p class="lede small">Engin uppskrift enn fyrir þennan rétt. Þegar hann er valinn getur þú bætt hráefninu við sjálf/ur í innkaupalistanum.</p>`}
   </section>
@@ -1841,9 +1846,9 @@ function cartSet(fn) { fn(cart()); saveCart(CART_HID, CART); render(); }
 const isWeekend = k => [5, 6].includes(fromKey(k).getDay());
 // Skammtar: hver fullorðinn/eldri einn skammtur, lítil börn hálfur. Ef enginn hefur svarað er miðað við alla.
 function portionsFor(k) {
-  const sm = summary(k), n = sm.in.length + sm.late.length;
-  if (n) return { n: n + sm.kids.length * 0.5, guess: false, people: n + sm.kids.length };
-  return { n: persons().length + kids().length * 0.5, guess: true, people: persons().length + kids().length };
+  const sm = summary(k), n = sm.in.length + sm.late.length, g = guestCount(k);
+  if (n) return { n: n + g + sm.kids.length * 0.5, guess: false, people: n + g + sm.kids.length, guests: g };
+  return { n: persons().length + g + kids().length * 0.5, guess: true, people: persons().length + g + kids().length, guests: g };
 }
 function cartMeals() {
   const c = cart(), out = [];
@@ -1916,7 +1921,7 @@ function cartHTML() {
   const row = x => { const on = !!c.checked[x.key], have = !!c.have[x.key];
     return `<li class="ci${on ? " on" : ""}${have ? " have" : ""}">
       <button type="button" class="cbox" data-act="cartcheck" data-key="${esc(x.key)}" aria-pressed="${on}" ${have ? "disabled" : ""} aria-label="${esc(x.name)}">${on ? "✓" : ""}</button>
-      <span class="ci-main"><b>${esc(x.name)}</b>${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}</span>
+      <span class="ci-main"><b>${esc(x.name)}</b>${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}${itemWarn(x)}</span>
       ${qtyTxt(x) ? `<span class="qty">${esc(qtyTxt(x))}</span>` : ""}
       ${x.extra ? `<button type="button" class="xbtn" data-act="cartdel" data-id="${x.id}" aria-label="Fjarlægja ${esc(x.name)}">✕</button>`
         : `<button type="button" class="havebtn" data-act="carthave" data-key="${esc(x.key)}" aria-pressed="${have}">${have ? "Á til ✓" : "Á til"}</button>`}
@@ -1995,7 +2000,7 @@ function shopHTML() {
   const left = items.filter(x => !c.checked[x.key]), done = items.filter(x => c.checked[x.key]);
   const pct = items.length ? Math.round(done.length / items.length * 100) : 0;
   const row = x => `<li><button type="button" class="sh-row${c.checked[x.key] ? " on" : ""}" data-act="cartcheck" data-key="${esc(x.key)}" aria-pressed="${!!c.checked[x.key]}">
-    <span class="cbox">${c.checked[x.key] ? "✓" : ""}</span><span class="sh-name">${esc(x.name)}${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}</span>${qtyTxt(x) ? `<b>${esc(qtyTxt(x))}</b>` : ""}</button></li>`;
+    <span class="cbox">${c.checked[x.key] ? "✓" : ""}</span><span class="sh-name">${esc(x.name)}${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}${itemWarn(x)}</span>${qtyTxt(x) ? `<b>${esc(qtyTxt(x))}</b>` : ""}</button></li>`;
   const groups = CATS.map(cat => [cat, left.filter(x => x.cat === cat)]).filter(([, l]) => l.length);
   return `<header class="subtop ck-top">
     <button class="iconbtn" type="button" data-act="shopexit" aria-label="Hætta í búðarham">${ICON.out}</button>
@@ -2062,6 +2067,127 @@ function cookIdea(i) {
   UI.view = "main"; render(); lastPress = null; celebrate("cook");
 }
 
+/* ----- Gestir og ofnæmi ----- */
+// Gestir eru skráðir á dag (D.meta[dagur].guests): nafn, fjöldi og sérþarfir.
+// Þeir teljast með í diskafjöldanum og magninu í innkaupalistanum, og appið varar við
+// hráefnum sem henta ekki gestum eða fjölskyldunni (members[].diet).
+const guestsOf = k => ((D.meta[k] || {}).guests || []).map(g => ({ count: 1, diet: [], note: "", ...g }));
+const guestCount = k => guestsOf(k).reduce((n, g) => n + (+g.count || 1), 0);
+const GUEST_NAMES = ["Amma", "Afi", "Vinur", "Vinkona", "Frænka", "Frændi", "Nágrannar"];
+// Hverjir gætu borðað þennan dag og eru með sérþarfir: allir nema þau sem eru ekki í mat (öruggara að vara of oft)
+function eatersDiet(k) {
+  const notOut = id => eff(id, k).s !== "out";
+  const ppl = [...persons().filter(p => notOut(p.id)), ...kids().filter(c => !(c.guardians || []).length || c.guardians.some(notOut))];
+  const out = ppl.filter(p => (p.diet || []).length).map(p => ({ name: p.name, diet: p.diet }));
+  guestsOf(k).forEach(g => { if (g.diet.length) out.push({ name: g.name, diet: g.diet, guest: true }); });
+  return out;
+}
+// Hvaða hráefni henta ekki hverjum: [{ e: manneskja, bad: hráefni, diets: sérþarfir }]
+function dishClashes(items, k) {
+  return eatersDiet(k).map(e => { const bad = items.filter(it => clashes(it.name, e.diet).length);
+    return bad.length ? { e, bad, diets: [...new Set(bad.flatMap(it => clashes(it.name, e.diet)))] } : null; }).filter(Boolean);
+}
+// Lítil viðvörun við hráefni: "🌾 Amma"
+function itemWarn(x) {
+  const ds = x.dates && x.dates.length ? x.dates : [UI.sel], who = new Map();
+  ds.forEach(k => eatersDiet(k).forEach(e => { const c = clashes(x.name, e.diet); if (c.length) who.set(e.name, c); }));
+  return who.size ? `<em class="dwarn">${[...who].map(([n, c]) => dietIcons(c) + " " + esc(n)).join(" · ")}</em>` : "";
+}
+function dietWarnHTML(list, k) {
+  const cl = dishClashes(list, k); if (!cl.length) return "";
+  return `<div class="dietbox"><b>⚠️ Athugið</b>${cl.map(x => `<p>${esc(x.e.name)}${x.e.guest ? " (gestur)" : ""}: ${esc(dietNames(x.diets).join(", ").toLowerCase())}. Á ekki við: ${esc(x.bad.map(i => i.name).join(", "))}.</p>`).join("")}
+    <small>Skiptu út eða keyptu sér fyrir ${cl.length === 1 ? "viðkomandi" : "þau"}. Lestu alltaf á umbúðirnar.</small></div>`;
+}
+const initialBub = (name, cls = "") => `<span class="gbub ${cls}" aria-hidden="true">${esc((String(name || "?").trim()[0] || "?").toUpperCase())}</span>`;
+function guestRowHTML(k) {
+  const gs = guestsOf(k);
+  return `<div class="guestrow">${gs.map(g => `<button type="button" class="gchip" data-act="guestedit" data-date="${k}" data-id="${g.id}">${initialBub(g.name)}<b>${esc(g.name)}${g.count > 1 ? " +" + (g.count - 1) : ""}</b>${g.diet.length ? `<span class="gdiet">${dietIcons(g.diet)}</span>` : ""}</button>`).join("")}
+    <button type="button" class="gchip add" data-act="guestnew" data-date="${k}">＋ ${gs.length ? "Gestur" : "Bæta við gesti"}</button></div>`;
+}
+const dietChips = (act, cur) => `<div class="dietpick">${DIETS.map(([id, emo, label]) => `<button type="button" class="dchip" data-act="${act}" data-v="${id}" aria-pressed="${cur.includes(id)}"><span>${emo}</span>${label}</button>`).join("")}</div>`;
+function guestSheetHTML() {
+  const G = UI.guest, k = G.date;
+  return `<div class="sheet" data-act="guestclose"><div class="card gsheet" data-stop>
+    <div class="sethead"><h2>${G.isNew ? "Nýr gestur" : esc(G.name || "Gestur")}</h2><button type="button" class="iconbtn sm" data-act="guestclose" aria-label="Loka">${ICON.out}</button></div>
+    <p class="sublabel">Hver kemur?</p>
+    <input class="inp" type="text" data-k="gname" value="${esc(G.name)}" placeholder="T.d. Amma Sigga" maxlength="40" aria-label="Nafn gests" autocomplete="off">
+    <div class="chips hscroll gnames">${GUEST_NAMES.map(n => `<button type="button" class="tchip soft" data-act="gname" data-v="${n}" aria-pressed="${G.name === n}">${n}</button>`).join("")}</div>
+    <p class="sublabel">Hversu mörg?</p>
+    <div class="gcount"><button type="button" class="iconbtn sm" data-act="gcount" data-v="-1" aria-label="Færri" ${G.count <= 1 ? "disabled" : ""}>−</button><b>${G.count}</b><span>${G.count === 1 ? "manneskja" : "manns"}</span><button type="button" class="iconbtn sm" data-act="gcount" data-v="1" aria-label="Fleiri">＋</button></div>
+    <p class="sublabel">Hvaða dag?</p>
+    <div class="chips hscroll">${DATES.map((d, i) => `<button type="button" class="tchip soft" data-act="gday" data-v="${d}" aria-pressed="${d === k}">${dayLabel(d, i).top}</button>`).join("")}</div>
+    <p class="sublabel">Ofnæmi eða sérþarfir? <small>(má sleppa)</small></p>
+    ${dietChips("gdiet", G.diet)}
+    <input class="inp gnote" type="text" data-k="gnote" value="${esc(G.note)}" placeholder="Annað, t.d. borðar ekki lauk" maxlength="80" aria-label="Annað um gestinn" autocomplete="off">
+    <button type="button" class="btn big block" data-act="guestsave" ${G.name.trim() ? "" : "disabled"}>${G.isNew ? "Bæta við gesti" : "Vista"}</button>
+    ${G.isNew ? "" : `<button type="button" class="linkbtn danger gdel" data-act="guestdel">${UI.guestDelAsk ? "Ýttu aftur til að taka gestinn af" : "Taka gestinn af"}</button>`}
+  </div></div>`;
+}
+function saveGuest() {
+  const G = UI.guest, name = G.name.trim(); if (!name) return;
+  const g = { id: G.id, name: name.charAt(0).toUpperCase() + name.slice(1), count: G.count, diet: [...G.diet], note: G.note.trim() };
+  if (G.orig && G.orig !== G.date) setMeta(G.orig, { guests: guestsOf(G.orig).filter(x => x.id !== g.id) });
+  const list = guestsOf(G.date).filter(x => x.id !== g.id); list.push(g);
+  setMeta(G.date, { guests: list });
+  UI.guest = null; render(); lastPress = null; celebrate("wish");
+  toast(g.name + " " + whenTxt(G.date) + " 🎉" + (g.diet.length ? " Við látum vita ef réttur hentar ekki." : ""));
+}
+/* ----- Fólk og ofnæmi ----- */
+function peopleHTML() {
+  const ppl = [...persons(), ...kids()];
+  const up = DATES.filter(k => guestsOf(k).length);
+  const P = UI.person;
+  return subHeader("Fólk og gestir", "Fjölskyldan, gestir og sérþarfir") + `
+  <section class="card">
+    <div class="shead"><h2>Fjölskyldan</h2><span class="badge">${ppl.length}</span></div>
+    <p class="lede small">Pikkaðu á manneskju til að skrá ofnæmi eða sérþarfir.</p>
+    <ul class="pp-list">${ppl.map(p => `<li><button type="button" class="pp-row" data-act="personedit" data-id="${p.id}">${avHTML(p)}<span class="pp-txt"><b>${esc(p.name)}</b><small>${(p.diet || []).length ? esc(dietIcons(p.diet) + " " + dietNames(p.diet).join(", ")) : p.kind === "child" ? "Barn" : "Engar sérþarfir"}${p.diet_note ? " · " + esc(p.diet_note) : ""}</small></span>${ICON.go}</button></li>`).join("")}</ul>
+    <button type="button" class="btn ghost block" data-act="personnew">＋ Bæta við í fjölskylduna</button>
+  </section>
+  <section class="card">
+    <div class="shead"><h2>Gestir næstu daga</h2>${up.length ? `<span class="badge">${up.reduce((n, k) => n + guestCount(k), 0)}</span>` : ""}</div>
+    ${up.length ? up.map(k => `<h3 class="ccat">${heroTitle(k)}</h3>${guestRowHTML(k)}`).join("")
+      : `<p class="empty"><span class="emo-bub">🧑‍🤝‍🧑</span>Engir gestir skráðir<br><small>Gestir teljast með í diskunum og innkaupalistanum.</small></p>
+         <button type="button" class="btn ghost block" data-act="guestnew" data-date="${UI.sel}">＋ Bæta við gesti</button>`}
+  </section>
+  ${P ? `<div class="sheet" data-act="personclose"><div class="card gsheet" data-stop>
+    <div class="sethead"><h2>${P.isNew ? "Nýr í fjölskyldunni" : esc(P.name)}</h2><button type="button" class="iconbtn sm" data-act="personclose" aria-label="Loka">${ICON.out}</button></div>
+    ${P.isNew ? `<p class="sublabel">Nafn</p><input class="inp" type="text" data-k="pname" value="${esc(P.name)}" placeholder="T.d. Amma" maxlength="40" aria-label="Nafn" autocomplete="off">
+      <div class="chips hscroll gnames">${["Amma", "Afi", "Frænka", "Frændi"].map(n => `<button type="button" class="tchip soft" data-act="pnamepick" data-v="${n}" aria-pressed="${P.name === n}">${n}</button>`).join("")}</div>
+      <p class="lede small">Fær sæti við borðið og getur svarað hvort hún/hann sé í mat.</p>` : ""}
+    <p class="sublabel">Ofnæmi eða sérþarfir</p>
+    ${dietChips("pdiet", P.diet)}
+    <input class="inp gnote" type="text" data-k="pnote" value="${esc(P.note)}" placeholder="Annað, t.d. borðar ekki sveppi" maxlength="80" aria-label="Annað" autocomplete="off">
+    <button type="button" class="btn big block" data-act="personsave" ${P.isNew && !P.name.trim() ? "disabled" : ""}>${P.isNew ? "Bæta við" : "Vista"}</button>
+  </div></div>` : ""}${UI.guest ? guestSheetHTML() : ""}`;
+}
+// Nýtt sæti: mitt í stærsta bilinu við borðið, svo enginn þurfi að færa sig
+function freeSeatPos() {
+  const ppl = persons(), pos = Object.values(seatPositions(ppl, tableShape())).sort((a, b) => a - b);
+  if (!pos.length) return 0;
+  let best = 0, at = 0;
+  pos.forEach((p, i) => { const nx = i + 1 < pos.length ? pos[i + 1] : pos[0] + 1, gap = nx - p; if (gap > best) { best = gap; at = (p + gap / 2) % 1; } });
+  return Math.round(at * 10000) / 10000;
+}
+async function savePerson() {
+  const P = UI.person; if (!P) return;
+  const diet = [...P.diet], note = P.note.trim();
+  if (P.isNew) {
+    const name = P.name.trim(); if (!name) return;
+    const ppl = persons(), sp = ppl.every(p => typeof p.seat_pos === "number") ? freeSeatPos() : undefined;
+    const m = { id: uid(), name: name.charAt(0).toUpperCase() + name.slice(1), initials: initialsOf(name), seat: Math.max(-1, ...ppl.map(p => p.seat)) + 1, kind: "person", guardians: [], is_admin: false, diet, diet_note: note };
+    if (sp !== undefined) m.seat_pos = sp;
+    D.members.push({ ...m, household_id: D.household.id, archived: false });
+    UI.person = null; render();
+    try { await store.addMember(m); toast(m.name + " er komin/n við borðið 🎉"); lastPress = null; celebrate("pet"); }
+    catch (e) { console.error(e); toast("Tókst ekki að bæta við. Athugaðu nettenginguna."); }
+    return;
+  }
+  const id = P.id;
+  write("diet:" + id, d => { const m = d.members.find(x => x.id === id); if (m) { m.diet = diet; m.diet_note = note; } }, () => store.updateMember(id, { diet, diet_note: note }));
+  UI.person = null; render(); toast("Vistað ✓");
+}
+
 /* ----- Eldunarhamur ----- */
 // Eitt skref í einu með stóru letri, tímamælar og skjárinn helst vakandi á meðan.
 // Skref 0 er hráefnið (hakað við það sem er komið á borðið), svo skref uppskriftarinnar.
@@ -2092,6 +2218,7 @@ function cookHTML() {
       <p class="ck-kicker">Áður en þú byrjar</p>
       <h2 class="ck-big">Taktu til hráefnið</h2>
       ${list.length ? `<p class="lede small">Fyrir ${pr.people} ${pr.guess ? "(allir)" : "í mat"} · pikkaðu á það sem er komið á borðið</p>
+        ${dietWarnHTML(list, UI.sel)}
         <ul class="ck-list">${list.map(x => `<li><button type="button" class="ck-got" data-act="cookgot" data-key="${esc(x.key)}" aria-pressed="${!!C.got[x.key]}"><span class="cbox">${C.got[x.key] ? "✓" : ""}</span><span class="ck-iname">${esc(x.name)}</span><b>${esc(fmtQty(x.qty, x.unit))}</b></button></li>`).join("")}</ul>
         ${have === list.length ? `<p class="ck-ok">Allt komið! 🎉</p>` : ""}`
       : `<p class="ck-text">Engin uppskrift er til fyrir ${esc(i.name)} enn. Taktu til það sem þú notar venjulega.</p>`}
@@ -2176,9 +2303,10 @@ function menuHTML() {
   const empty = DATES.filter(k => !menuOf(k)).length;
   const rows = DATES.map((k, i) => {
     const m = menuOf(k), idea = m && ideaOf(m), top = dayWishes(k), dl = dayLabel(k, i), t = (D.meta[k] || {}).dinner_time;
-    const wl = m && idea ? wantsOf(idea.id, k).length : 0;
-    const sub = m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
+    const wl = m && idea ? wantsOf(idea.id, k).length : 0, gN = guestCount(k);
+    const base = m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
       : top.length ? "Vinsælast: " + esc(top[0].name) + " ♥ " + top[0].w.length : admin ? "Pikkaðu til að velja rétt" : "Ekki ákveðið enn";
+    const sub = [gN ? "+" + gN + (gN === 1 ? " gestur" : " gestir") : "", base].filter(Boolean).join(" · ");
     return `<li><button type="button" class="wm-row${m ? " set" : ""}${k === TODAY ? " today" : ""}" data-act="${admin ? "menupick" : m ? "opendish" : "menuwish"}" data-date="${k}" ${m ? `data-slug="${esc(slug(m))}"` : ""}>
       <span class="wm-day"><b>${dl.top}</b><small>${dl.bot}</small></span>
       <span class="wm-pic">${m ? dishPic(idea || { name: m }) : `<i class="wm-q">?</i>`}</span>
@@ -2204,11 +2332,13 @@ function menuHTML() {
 // Blað sem rennur upp: velja rétt fyrir einn dag. Óskir dagsins efst, svo allir réttir.
 function menuPickHTML(k) {
   const m = menuOf(k), wl = dayWishes(k), i = DATES.indexOf(k);
-  const opt = (d, extra = "") => `<button type="button" class="wm-opt" data-act="menuset" data-date="${k}" data-name="${esc(d.name)}" aria-pressed="${!!m && slug(m) === d.slug}">
-    <span class="emo-big">${dishPic(d)}</span><b>${esc(d.name)}</b>${extra}</button>`;
+  const opt = (d, extra = "") => { const bad = recipeFor(d.name) ? dishClashes(recipeFor(d.name).items.map(x => ({ name: x[0] })), k) : [];
+    return `<button type="button" class="wm-opt" data-act="menuset" data-date="${k}" data-name="${esc(d.name)}" aria-pressed="${!!m && slug(m) === d.slug}">
+    <span class="emo-big">${dishPic(d)}${bad.length ? `<i class="wm-warn" title="Hentar ekki: ${esc(bad.map(x => x.e.name).join(", "))}">⚠️</i>` : ""}</span><b>${esc(d.name)}</b>${extra}</button>`; };
   return `<div class="sheet" data-act="menuclose"><div class="card wm-sheet" data-stop>
     <div class="sethead"><h2>${heroTitle(k)}</h2><button type="button" class="iconbtn sm" data-act="menuclose" aria-label="Loka">${ICON.out}</button></div>
     <p class="lede small">${i <= 1 ? fmtDate(k) : WDFULL[fromKey(k).getDay()].replace(/^./, x => x.toUpperCase()) + " " + fmtDate(k)}${m ? " · Nú: <b>" + esc(m) + "</b>" : ""}</p>
+    ${eatersDiet(k).length ? `<p class="lede small wm-dietnote">⚠️ merkir rétti sem henta ekki öllum ${whenTxt(k)} (${esc(eatersDiet(k).map(e => e.name + " " + dietIcons(e.diet)).join(", "))}).</p>` : ""}
     ${wl.length ? `<h3 class="ccat">Óskir þennan dag</h3><div class="wm-grid">${wl.map(d => opt(d, `<small class="wm-v">♥ ${d.w.length}</small>`)).join("")}</div>` : ""}
     <h3 class="ccat">Allir réttir</h3>
     <div class="wm-grid">${allDishes().sort((a, b) => a.name.localeCompare(b.name, "is")).map(d => opt(d, d.last_cooked ? `<small>${esc(agoTxt(d.last_cooked).replace(/^Síðast /, ""))}</small>` : "")).join("")}</div>
@@ -2244,7 +2374,9 @@ function buildMessage(k) {
   const d = fromKey(k), sm = summary(k), meta = D.meta[k] || {};
   const lines = [`🍽️ Kvöldmatur, ${WDFULL[d.getDay()]} ${fmtDate(k)}`];
   if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu || "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
-  lines.push(`Í mat (${sm.in.length + sm.late.length}): ${[...sm.in, ...sm.late].map(x => x.p.name).join(", ") || "enginn enn"}${sm.kids.length ? " + " + sm.kids.map(c => c.name).join(", ") : ""}`);
+  lines.push(`Í mat (${sm.in.length + sm.late.length + guestCount(k)}): ${[...sm.in, ...sm.late].map(x => x.p.name).join(", ") || "enginn enn"}${sm.kids.length ? " + " + sm.kids.map(c => c.name).join(", ") : ""}`);
+  const gs = guestsOf(k);
+  if (gs.length) lines.push(`Gestir: ${gs.map(g => g.name + (g.count > 1 ? " (" + g.count + ")" : "") + (g.diet.length ? ", " + dietNames(g.diet).join(", ").toLowerCase() : "")).join("; ")}`);
   if (sm.late.length) lines.push(`Kemur seint: ${sm.late.map(({ p, e }) => p.name + (e.t ? " (" + e.t + ")" : "") + (e.n ? " – " + e.n : "")).join(", ")}`);
   if (sm.out.length) lines.push(`Ekki í mat: ${sm.out.map(x => x.p.name).join(", ")}`);
   if (sm.none.length) lines.push(`Hafa ekki svarað: ${sm.none.map(x => x.p.name).join(", ")} – endilega skráið ykkur!`);
@@ -2497,6 +2629,24 @@ app.addEventListener("click", async ev => {
     case "cookplus": { const t = UI.cook.timers[b.dataset.s]; if (t) { t.end = Math.max(t.end, Date.now()) + 60000; t.rang = false; } render(); return; }
     case "cookstop": delete UI.cook.timers[b.dataset.s]; render(); return;
     case "cookdone": UI.view = "main"; UI.cook = null; wakeOff(); render(); lastPress = null; celebrate("party"); toast("Verði ykkur að góðu! 🍽️"); return;
+    case "guestnew": UI.guest = { isNew: true, id: uid(), date: b.dataset.date || UI.sel, name: "", count: 1, diet: [], note: "" }; UI.guestDelAsk = false; render(); setTimeout(() => app.querySelector('[data-k="gname"]')?.focus(), 60); return;
+    case "guestedit": { const g = guestsOf(b.dataset.date).find(x => x.id === id); if (!g) return;
+      UI.guest = { isNew: false, id: g.id, date: b.dataset.date, orig: b.dataset.date, name: g.name, count: +g.count || 1, diet: [...g.diet], note: g.note || "" }; UI.guestDelAsk = false; render(); return; }
+    case "guestclose": UI.guest = null; render(); return;
+    case "gname": UI.guest.name = b.dataset.v; render(); return;
+    case "gcount": UI.guest.count = Math.max(1, Math.min(20, UI.guest.count + +b.dataset.v)); render(); return;
+    case "gday": UI.guest.date = b.dataset.v; render(); return;
+    case "gdiet": { const d = UI.guest.diet, v = b.dataset.v; UI.guest.diet = d.includes(v) ? d.filter(x => x !== v) : [...d, v]; render(); return; }
+    case "guestsave": saveGuest(); return;
+    case "guestdel": { if (!UI.guestDelAsk) { UI.guestDelAsk = true; render(); return; }
+      const G = UI.guest; setMeta(G.orig, { guests: guestsOf(G.orig).filter(x => x.id !== G.id) }); UI.guest = null; UI.guestDelAsk = false; render(); toast("Gesturinn er tekinn af"); return; }
+    case "openpeople": UI.settings = false; UI.person = null; UI.view = "people"; render(); return;
+    case "personedit": { const m = memberById(id); if (!m) return; UI.person = { id, name: m.name, diet: [...(m.diet || [])], note: m.diet_note || "" }; render(); return; }
+    case "personnew": UI.person = { isNew: true, name: "", diet: [], note: "" }; render(); setTimeout(() => app.querySelector('[data-k="pname"]')?.focus(), 60); return;
+    case "personclose": UI.person = null; render(); return;
+    case "pnamepick": UI.person.name = b.dataset.v; render(); return;
+    case "pdiet": { const d = UI.person.diet, v = b.dataset.v; UI.person.diet = d.includes(v) ? d.filter(x => x !== v) : [...d, v]; render(); return; }
+    case "personsave": savePerson(); return;
     case "openmenu": UI.view = "menu"; UI.menuPick = null; render(); return;
     case "menupick": UI.menuPick = b.dataset.date; render(); return;
     case "menuclose": UI.menuPick = null; render(); return;
@@ -2599,6 +2749,10 @@ app.addEventListener("input", ev => {
     app.querySelectorAll(".onb-nums [data-v]").forEach(x => x.setAttribute("aria-checked", x.dataset.v === v)); return; }
   if (k === "newidea") { UI.newIdea = v; render(); return; }
   if (k === "cartnew") { UI.cartNew = v; return; }
+  if (k === "gname") { UI.guest.name = v; const sb = app.querySelector('[data-act="guestsave"]'); if (sb) sb.disabled = !v.trim(); return; }
+  if (k === "gnote") { UI.guest.note = v; return; }
+  if (k === "pname") { UI.person.name = v; const sb = app.querySelector('[data-act="personsave"]'); if (sb) sb.disabled = !v.trim(); return; }
+  if (k === "pnote") { UI.person.note = v; return; }
   if (k === "petname") { UI.pet.name = v; return; }
   if (k === "mascotname") { UI.mascot.name = v; return; }
   if (k === "menu") setMeta(UI.sel, { menu: v }, 700);

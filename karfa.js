@@ -121,9 +121,10 @@ export function buildList(meals) {
   const map = new Map();
   meals.forEach(m => m.items.forEach(([name, q, unit, cat, fixed]) => {
     const key = name + "|" + unit;
-    const x = map.get(key) || { key, name, unit, cat, raw: 0, fixed: 0, for: [] };
+    const x = map.get(key) || { key, name, unit, cat, raw: 0, fixed: 0, for: [], dates: [] };
     if (fixed) x.fixed += q; else x.raw += q * m.portions;
     if (!x.for.includes(m.label)) x.for.push(m.label);
+    if (m.date && !x.dates.includes(m.date)) x.dates.push(m.date);
     map.set(key, x);
   }));
   return [...map.values()].map(x => ({ ...x, qty: roundQty(x.raw + x.fixed, x.unit) }))

@@ -82,6 +82,8 @@ function localStore() {
     async bulk(fn) { fn(mem); save(); },
     async setAvatar(id, av) { const m = mem.members.find(x => x.id === id); if (m) { m.avatar = av; save(); } },
     async updateMember(id, patch) { const m = mem.members.find(x => x.id === id); if (m) { Object.assign(m, patch); save(); } },
+    // Nýr í fjölskyldunni eftir nýskráningu (t.d. amma sem býr hjá ykkur)
+    async addMember(m) { mem.members.push({ ...m, household_id: mem.household.id, archived: false }); save(); },
     // Gæludýr fjölskyldunnar. Aldrei eytt, bara merkt archived.
     async upsertPet(p) { (mem.pets ||= {})[p.id] = { ...p }; save(); },
     async setMascot(m) { mem.household.mascot = m; save(); },
@@ -199,6 +201,8 @@ async function supabaseStore() {
     async setAvatar(id, av) { ok(await sb.from("members").update({ avatar: av }).eq("id", id)); },
     // Laust sæti fær nafn. (placeholder er bara til í prufuham, svo það fer ekki í gagnagrunninn.)
     async updateMember(id, patch) { const { placeholder, ...p } = patch; ok(await sb.from("members").update(p).eq("id", id)); },
+    // Þarf supabase/008_gestir_og_ofnaemi.sql (dálkarnir diet og diet_note)
+    async addMember(m) { const { placeholder, ...x } = m; ok(await sb.from("members").insert({ ...x, household_id: hid })); },
     async upsertPet(p) { ok(await sb.from("pets").upsert(p)); },
     // Þarf supabase/007_tegundir_og_lukkufigura.sql
     async setMascot(m) { const { error } = await sb.rpc("set_mascot", { p_household: hid, p_mascot: m }); if (error) throw error; },

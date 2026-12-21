@@ -1,0 +1,54 @@
+/* =====================================================================
+   GESTIR OG OFNÆMI 2026: gestir á forsíðunni, blað til að skrá gest,
+   skjárinn "people" (fjölskyldan og sérþarfir) og litlar viðvaranir
+   við hráefni sem henta ekki. Hlaðin á eftir bud.css.
+   ===================================================================== */
+
+/* ---------- Gestir í hetjunni ---------- */
+.guestrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 4px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;border:var(--thin);background:var(--surface);color:var(--ink);font:700 .86rem var(--body);cursor:pointer}
+.gchip b{font-weight:800}
+.gchip .gdiet{font-size:.85rem;letter-spacing:1px}
+.gchip.add{padding:6px 12px;border-style:dashed;border-color:color-mix(in srgb,var(--emerald) 60%,transparent);color:var(--emerald-deep);background:transparent}
+:root.dark .gchip.add{color:var(--brand)}
+.gchip:active{transform:scale(.95)}
+.gbub{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--k);border:1.5px solid var(--edge);font:900 .8rem var(--body)}
+
+/* ---------- Blaðið: nýr gestur / sérþarfir ---------- */
+.gsheet .inp{width:100%}
+.gnames{margin-top:8px}
+.gcount{display:flex;align-items:center;gap:12px}
+.gcount b{font:900 1.8rem/1 var(--display);min-width:32px;text-align:center}
+.gcount span{flex:1;color:var(--muted);font-weight:700}
+.gcount .iconbtn{font-size:1.3rem;font-weight:900}
+.dietpick{display:flex;flex-wrap:wrap;gap:6px}
+.dchip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:999px;border:var(--thin);background:var(--surface);color:var(--ink);font:700 .86rem var(--body);cursor:pointer}
+.dchip span{font-size:1rem}
+.dchip[aria-pressed="true"]{border:2px solid var(--edge);background:var(--butter);color:var(--k)}
+.gnote{margin-top:10px}
+.gsheet .btn.block{margin-top:18px}
+.gdel{display:block;margin:12px auto 0;color:var(--tomato)}
+.sublabel small{font-weight:600;opacity:.75}
+
+/* ---------- Fólk og gestir ---------- */
+.pp-list{list-style:none;margin:6px 0 10px;padding:0}
+.pp-list li + li{border-top:1.5px dashed var(--rule)}
+.pp-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pp-row .av{width:46px;height:46px;flex:0 0 46px}
+.pp-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.pp-txt b{font-weight:800}
+.pp-txt small{font-size:.8rem;color:var(--muted);font-weight:600}
+.pp-row > svg{opacity:.45}
+.ccat + .guestrow{justify-content:flex-start;margin-top:6px}
+
+/* ---------- Viðvaranir ---------- */
+.dwarn{display:block;font-style:normal;font-size:.74rem;font-weight:800;color:#B4411F;margin-top:1px}
+:root.dark .dwarn{color:#FFB27A}
+.ing li span .dwarn{display:inline;margin-left:6px}
+.dietbox{border:2px solid var(--edge);background:var(--butter);color:var(--k);border-radius:18px;padding:12px 14px;margin:10px 0 6px}
+.dietbox b{font-weight:900}
+.dietbox p{margin:4px 0 0;font-weight:700;font-size:.9rem;line-height:1.35}
+.dietbox small{display:block;margin-top:6px;font-weight:600;font-size:.76rem;opacity:.8}
+.wm-opt .emo-big{position:relative;overflow:visible}
+.wm-warn{position:absolute;right:-6px;top:-4px;font-style:normal;font-size:.95rem}
+.wm-dietnote{margin:10px 2px 0}
