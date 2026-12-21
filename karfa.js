@@ -2,8 +2,10 @@
 // Allt hér er sýnishorn í prufu. Engin pöntun fer til Krónunnar fyrr en samstarf er komið á.
 
 // Flokkar í sömu röð og gengið er um búðina
-export const CATS = ["Grænmeti og ávextir", "Kjöt og fiskur", "Mjólkurvörur og egg", "Brauð og bakstur", "Þurrvara og sósur", "Frystivara", "Sætt", "Annað"];
-const [GR, KJ, MJ, BR, TH, FR, SA] = CATS;
+export const CATS = ["Grænmeti og ávextir", "Kjöt og fiskur", "Mjólkurvörur og egg", "Brauð og bakstur", "Þurrvara og sósur", "Drykkir", "Frystivara", "Sætt", "Hreinlæti og heimili", "Barnavörur", "Gæludýr", "Annað"];
+const [GR, KJ, MJ, BR, TH, DR, FR, SA, HR, BV, GD] = CATS;
+// Heiti flokka eins og þau birtast (gögnin geyma gömlu heitin)
+export const CAT_LABEL = { "Sætt": "Sætt og snarl" };
 
 // Hráefni: [nafn, magn, eining, flokkur, "f" ef fast magn fyrir réttinn (annars á mann)]
 // Magn á mann miðast við fullorðinn skammt.
@@ -59,23 +61,56 @@ export const BASIC_STEPS = [["Taktu til allt sem þarf."], ["Eldaðu eins og þ�
 export const recipeFor = name => { const n = String(name || "").toLowerCase(); return RECIPES.find(r => r.re.test(n)) || null; };
 
 // Deildir búðarinnar: tákn fyrir hvern flokk (í búðarham)
-export const CAT_EMO = { "Grænmeti og ávextir": "🥕", "Kjöt og fiskur": "🥩", "Mjólkurvörur og egg": "🥛", "Brauð og bakstur": "🍞", "Þurrvara og sósur": "🥫", "Frystivara": "🧊", "Sætt": "🍫", "Annað": "🧻" };
+export const CAT_EMO = { "Grænmeti og ávextir": "🥕", "Kjöt og fiskur": "🥩", "Mjólkurvörur og egg": "🥛", "Brauð og bakstur": "🍞", "Þurrvara og sósur": "🥫", "Drykkir": "🧃", "Frystivara": "🧊", "Sætt": "🍫", "Hreinlæti og heimili": "🧽", "Barnavörur": "🍼", "Gæludýr": "🐾", "Annað": "🛒" };
 // Algengar vörur sem bætt er við með einu pikki
 export const QUICK = [["🥛", "Mjólk", MJ], ["🍞", "Brauð", BR], ["🥚", "Egg", MJ], ["🧈", "Smjör", MJ], ["🧀", "Ostur", MJ], ["🥣", "Skyr", MJ],
   ["🍌", "Bananar", GR], ["🍎", "Epli", GR], ["🥒", "Gúrka", GR], ["🍅", "Tómatar", GR], ["☕", "Kaffi", TH], ["🌾", "Haframjöl", TH],
-  ["🧃", "Safi", TH], ["🍝", "Pasta", TH], ["🧻", "Klósettpappír", "Annað"], ["🧽", "Uppþvottalögur", "Annað"]];
+  ["🧃", "Safi", TH], ["🍝", "Pasta", TH], ["🧻", "Klósettpappír", HR], ["🧽", "Uppþvottalögur", HR]];
+// Vörulistinn: það sem hægt er að bæta við með einu pikki, eftir deildum. [tákn, heiti]
+export const CATALOG = {
+  [GR]: [["🍌", "Bananar"], ["🍎", "Epli"], ["🍐", "Perur"], ["🍊", "Appelsínur"], ["🍊", "Mandarínur"], ["🍇", "Vínber"], ["🍓", "Jarðarber"], ["🫐", "Bláber"],
+    ["🍋", "Sítrónur"], ["🥝", "Kíví"], ["🍉", "Melóna"], ["🍍", "Ananas"], ["🥑", "Avókadó"], ["🍅", "Tómatar"], ["🍅", "Kirsuberjatómatar"], ["🥒", "Gúrka"],
+    ["🫑", "Paprika"], ["🥕", "Gulrætur"], ["🥔", "Kartöflur"], ["🧅", "Laukur"], ["🧄", "Hvítlaukur"], ["🥦", "Spergilkál"], ["🥬", "Salat"], ["🥬", "Spínat"],
+    ["🍄", "Sveppir"], ["🌽", "Maís"], ["🫚", "Engifer"], ["🌿", "Kryddjurtir"]],
+  [BR]: [["🍞", "Brauð"], ["🍞", "Samlokubrauð"], ["🥖", "Baguette"], ["🥯", "Rúnstykki"], ["🫓", "Flatkökur"], ["🍞", "Rúgbrauð"], ["🌯", "Tortillur"],
+    ["🥐", "Smjördeigshorn"], ["🧇", "Hrökkbrauð"], ["🌾", "Hveiti"], ["🍚", "Sykur"], ["🧁", "Lyftiduft"]],
+  [KJ]: [["🍗", "Kjúklingabringur"], ["🍗", "Kjúklingaleggir"], ["🥩", "Nautahakk"], ["🥩", "Nautasteik"], ["🍖", "Lambakjöt"], ["🍖", "Hangikjöt"],
+    ["🥓", "Beikon"], ["🌭", "Pylsur"], ["🥪", "Skinka"], ["🥪", "Álegg"], ["🐟", "Ýsa"], ["🐟", "Þorskur"], ["🐟", "Lax"], ["🦐", "Rækjur"]],
+  [MJ]: [["🥛", "Mjólk"], ["🥛", "Léttmjólk"], ["🥛", "Haframjólk"], ["🥚", "Egg"], ["🧈", "Smjör"], ["🧀", "Ostur"], ["🧀", "Rifinn ostur"], ["🥣", "Skyr"],
+    ["🥣", "Jógúrt"], ["🥛", "Rjómi"], ["🥛", "Súrmjólk"], ["🥄", "Sýrður rjómi"], ["🧀", "Rjómaostur"], ["🧀", "Kotasæla"], ["🍫", "Kókómjólk"]],
+  [TH]: [["🍝", "Pasta"], ["🍚", "Hrísgrjón"], ["🍜", "Núðlur"], ["🌾", "Haframjöl"], ["🥣", "Morgunkorn"], ["🥫", "Pastasósa"], ["🥫", "Niðursoðnir tómatar"],
+    ["🫘", "Baunir"], ["🥫", "Túnfiskur"], ["🫒", "Ólífuolía"], ["🧂", "Salt"], ["🌶️", "Krydd"], ["🍯", "Hunang"], ["🍓", "Sulta"], ["🥜", "Hnetusmjör"],
+    ["🍅", "Tómatsósa"], ["🌭", "Sinnep"], ["🥚", "Majónes"], ["🥫", "Kraftur"], ["☕", "Kaffi"], ["🍵", "Te"], ["🍫", "Kakó"]],
+  [DR]: [["💧", "Sódavatn"], ["🧃", "Appelsínusafi"], ["🧃", "Eplasafi"], ["🧃", "Djús"], ["🥤", "Gos"], ["🥤", "Sykurlaust gos"], ["🍋", "Engiferöl"]],
+  [FR]: [["🍦", "Ís"], ["🍕", "Frosin pizza"], ["🍟", "Franskar"], ["🫛", "Frosnar baunir"], ["🥦", "Frosið grænmeti"], ["🍓", "Frosin ber"],
+    ["🐟", "Fiskistautar"], ["🍔", "Frosnir borgarar"], ["🧊", "Klakar"]],
+  [SA]: [["🍫", "Súkkulaði"], ["🍬", "Nammi"], ["🍿", "Popp"], ["🥨", "Snakk"], ["🍪", "Kex"], ["🧁", "Kanilsnúðar"], ["🥜", "Hnetur"], ["🍇", "Rúsínur"],
+    ["🍰", "Kaka"], ["🥞", "Vöfflumix"]],
+  [HR]: [["🧻", "Klósettpappír"], ["🧻", "Eldhúsrúllur"], ["🧽", "Uppþvottalögur"], ["🍽️", "Uppþvottavélatöflur"], ["🧺", "Þvottaefni"], ["🧺", "Mýkingarefni"],
+    ["🧼", "Handsápa"], ["🧴", "Sjampó"], ["🪥", "Tannkrem"], ["🪥", "Tannburstar"], ["🗑️", "Ruslapokar"], ["📦", "Álpappír"], ["📦", "Bökunarpappír"],
+    ["🧽", "Svampar"], ["🔋", "Rafhlöður"], ["🕯️", "Kerti"]],
+  [BV]: [["🧷", "Bleyjur"], ["🧻", "Blautklútar"], ["🍼", "Þurrmjólk"], ["🥣", "Barnagrautur"], ["🍐", "Ávaxtaskvísur"], ["🧴", "Barnakrem"]],
+  [GD]: [["🐶", "Hundamatur"], ["🐱", "Kattamatur"], ["🐾", "Kattasandur"], ["🦴", "Dýranammi"]]
+};
+const CAT_OF = {}, EMO_OF = {};
+Object.entries(CATALOG).forEach(([c, l]) => l.forEach(([e, n]) => { CAT_OF[n.toLowerCase()] = c; EMO_OF[n.toLowerCase()] = e; }));
+// Tákn vöru (úr vörulistanum, annars tákn deildarinnar)
+export const itemEmo = (name, cat) => EMO_OF[String(name || "").toLowerCase()] || CAT_EMO[cat] || "🛒";
 // Giskar á deild út frá nafni vöru sem er skrifuð inn
 const GUESS = [
   [GR, /grænm|ávext|banan|epl|appels|mandar|tómat|gúrk|agúrk|kartöfl|lauk|salat|papr|gulræ|sítrón|vínber|jarðarb|avókad|svepp|spergil|kál|ber\b|perur|melón|engifer|hvítlauk/],
   [KJ, /kjöt|kjúkl|hakk|fisk|lax|ýsa|þorsk|pyls|skink|beikon|álegg|rækj|bjúgu/],
   [MJ, /mjólk|ost|smjör|skyr|jógúrt|rjóm|egg|súrmj|kotas/],
   [BR, /brauð|rúnst|flatk|kex|hveiti|ger\b|tortill|bollur|horn/],
-  [FR, /frosi|frysti|\bís\b|klak/],
-  [SA, /nammi|súkkul|snakk|popp|kaka|kök|gos/],
+  [FR, /frosi|frysti|(^|\s)ís($|\s)|(?<!lakkr)ís$|klak/],
+  [SA, /nammi|súkkul|snakk|popp|kaka|kök|lakkr|sælg|tyggj/],
+  [DR, /sódav|safi|djús|gos\b|vatn|öl\b|kókómj/],
+  [BV, /bleyj|blautkl|þurrmj|barnam|barnag|skvís|snuð/],
+  [GD, /hunda|katta|dýra/],
   [TH, /kaff|\bte\b|morgunk|pasta|hrísg|grjón|sósa|olía|sykur|salt|krydd|hafra|sulta|hnetus|safi|dós|baunir|núðl|tómatpúrr|edik/],
-  ["Annað", /klósett|eldhúsr|uppþv|þvotta|sápa|bleyj|tannkr|rusla|sjampó|plast|álpapp|batt|ljósap/]
+  [HR, /klósett|eldhúsr|uppþv|þvotta|sápa|bleyj|tannkr|rusla|sjampó|plast|álpapp|batt|ljósap/]
 ];
-export const guessCat = name => { const n = String(name || "").toLowerCase(); const g = GUESS.find(([, re]) => re.test(n)); return g ? g[0] : "Annað"; };
+export const guessCat = name => { const n = String(name || "").toLowerCase(); if (CAT_OF[n]) return CAT_OF[n]; const g = GUESS.find(([, re]) => re.test(n)); return g ? g[0] : "Annað"; };
 
 // Eitthvað sætt um helgar. Ávextirnir fremst.
 export const SWEETS = [
