@@ -30,6 +30,32 @@ export const RECIPES = [
   R(/graut|grjón|hrísg/, [["Grautargrjón", 60, "g", TH], ["Mjólk", 0.35, "l", MJ], ["Rúsínur", 1, "pk", TH, "f"], ["Kanilsykur", 1, "stk", TH, "f"]]),
   R(/salat/, [["Salatblanda", 1, "poki", GR], ["Kjúklingabringur", 120, "g", KJ], ["Fetaostur", 1, "krukka", MJ, "f"], ["Kirsuberjatómatar", 1, "askja", GR, "f"]])
 ];
+// Eldunarhamur: skrefin í hverjum rétti, í sömu röð og RECIPES. [texti, mínútur fyrir tímamæli]
+const STEPS = [
+  [["Hitaðu ofninn í 220°C og settu franskarnar inn.", 20], ["Skerðu kálið, tómatana og laukinn."], ["Kryddaðu borgarana með salti og pipar."], ["Steiktu borgarana á heitri pönnu, um 4 mínútur á hvorri hlið.", 8], ["Settu ostsneið á hvern borgara síðustu mínútuna og hitaðu brauðin."], ["Raðaðu saman: brauð, sósa, kál, borgari, tómatar og laukur. Verði ykkur að góðu!"]],
+  [["Hitaðu ofninn eins heitt og hann fer, 250°C.", 10], ["Flettu deigið út á bökunarpappír."], ["Smyrðu sósunni á og settu ost, pepperóní og sveppi yfir."], ["Bakaðu þar til osturinn er gylltur og kantarnir stökkir.", 12], ["Láttu pizzuna standa í smá stund áður en þú skerð hana.", 2]],
+  [["Skerðu kál, tómata og agúrku og settu í skálar."], ["Brúnaðu hakkið á pönnu við háan hita.", 6], ["Bættu taco-kryddi og smá vatni út í og láttu malla.", 5], ["Hitaðu tortillurnar í ofni eða á þurri pönnu.", 3], ["Settu allt á borðið. Hver og einn raðar sínu taco sjálfur!"]],
+  [["Hitaðu ofninn í 200°C."], ["Saxaðu lauk og hvítlauk og steiktu í smá olíu.", 3], ["Brúnaðu hakkið, bættu pastasósunni út í og láttu malla.", 10], ["Raðaðu í eldfast mót: sósa, plötur og kotasæla. Endurtaktu og settu ost efst."], ["Bakaðu þar til osturinn er gylltur.", 40], ["Láttu lasagnað standa áður en þú skerð það.", 5]],
+  [["Settu vatn með smá salti í stóran pott og láttu suðuna koma upp."], ["Saxaðu laukinn og steiktu, svo hakkið þar til það er brúnt.", 8], ["Bættu pastasósunni út í og láttu malla.", 10], ["Sjóddu spaghettíið.", 9], ["Helltu vatninu af og berðu fram með rifnum parmesan."]],
+  [["Sjóddu kartöflurnar.", 20], ["Sjóddu ýsuna í léttsöltuðu vatni.", 8], ["Bræddu smjör í potti og steiktu laukinn mjúkan.", 4], ["Stráðu smá hveiti yfir og hrærðu mjólkinni út í smám saman þar til sósan þykknar.", 4], ["Brjóttu fiskinn og kartöflurnar út í og kryddaðu með salti og pipar."], ["Berðu fram með rúgbrauði og smjöri."]],
+  [["Settu kjötið í pott, kalt vatn yfir og láttu suðuna koma upp. Fleyttu froðuna ofan af.", 10], ["Bættu súpujurtunum og lauknum út í og láttu malla.", 40], ["Skerðu kartöflur, gulrætur og rófu í bita."], ["Settu grænmetið út í og sjóddu þar til það er mjúkt.", 25], ["Smakkaðu til með salti og pipar."]],
+  [["Skerðu grænmetið í bita."], ["Settu það í pott með vatni og kraftinum og sjóddu.", 20], ["Maukaðu súpuna og bættu rjómanum út í."], ["Hitaðu brauðið í ofninum.", 5]],
+  [["Sjóddu hrísgrjónin.", 15], ["Kryddaðu kjúklinginn og steiktu á pönnu. Snúðu einu sinni.", 12], ["Sjóddu spergilkálið.", 5], ["Hitaðu sósuna og berðu allt fram."]],
+  [["Skolaðu hrísgrjónin þar til vatnið er tært."], ["Sjóddu hrísgrjónin.", 15], ["Láttu grjónin standa undir loki og kólna aðeins.", 10], ["Skerðu lax, agúrku og avókadó í mjóa strimla."], ["Settu nori-blað á mottu, þunnt lag af grjónum, fyllingu og rúllaðu þétt."], ["Skerðu í bita með blautum hníf og berðu fram með sojasósu."]],
+  [["Láttu suðuna koma upp í potti og slökktu svo undir."], ["Settu pylsurnar út í og láttu þær hitna.", 5], ["Settu í brauð með því sem hver og einn vill."]],
+  [["Hrærðu saman hveiti, egg og mjólk þar til deigið er kekkjalaust."], ["Láttu deigið hvíla.", 10], ["Hitaðu pönnuna vel og smyrðu hana."], ["Steiktu hverja pönnuköku þar til hún losnar og snúðu henni við."], ["Þeyttu rjómann og berðu fram með sultu."]],
+  [["Hitaðu ofninn í 200°C og sjóddu kartöflurnar.", 20], ["Settu laxinn í eldfast mót, saltaðu og kreistu sítrónu yfir."], ["Bakaðu laxinn.", 15], ["Sjóddu spergilkálið.", 5]],
+  [["Sjóddu kartöflurnar.", 20], ["Sjóddu fiskinn í léttsöltuðu vatni.", 8], ["Bræddu smjörið og berðu fram með sítrónu."]],
+  [["Hitaðu ofninn í 180°C."], ["Nuddaðu lærið með salti, pipar og kryddi."], ["Steiktu lærið í ofninum, um 40 mínútur á hvert kíló.", 90], ["Sjóddu kartöflurnar á meðan.", 20], ["Láttu kjötið hvíla undir álpappír.", 15], ["Hitaðu sósuna, baunirnar og rauðkálið."]],
+  [["Taktu steikina úr kæli hálftíma áður.", 30], ["Sjóddu eða bakaðu kartöflurnar.", 20], ["Steiktu steikina á mjög heitri pönnu, 3 mínútur á hvorri hlið.", 6], ["Láttu steikina hvíla.", 5], ["Berðu fram með bernaise-sósu og salati."]],
+  [["Sjóddu hrísgrjónin.", 15], ["Skerðu kjúklinginn í bita og steiktu.", 8], ["Bættu karrísósunni út í og láttu malla.", 10], ["Hitaðu naan-brauðin.", 3]],
+  [["Sjóddu núðlurnar og skolaðu þær.", 4], ["Steiktu kjúklinginn í strimlum á heitri pönnu.", 6], ["Bættu grænmetinu út í.", 4], ["Settu núðlurnar og sojasósuna út í og blandaðu vel."]],
+  [["Settu grjónin í pott með smá vatni og sjóddu.", 10], ["Bættu mjólkinni út í smám saman og hrærðu oft.", 40], ["Bættu rúsínum og smá salti út í."], ["Berðu fram með kanilsykri."]],
+  [["Steiktu kjúklinginn og láttu hann kólna aðeins.", 12], ["Skerðu kjúklinginn og tómatana."], ["Blandaðu öllu saman í stóra skál og settu fetaost efst."]]
+];
+RECIPES.forEach((r, i) => { r.steps = STEPS[i] || []; });
+// Ef rétturinn er ekki þekktur: almenn skref og tímamælir sem velja má sjálf/ur
+export const BASIC_STEPS = [["Taktu til allt sem þarf."], ["Eldaðu eins og þú ert vön/vanur. Settu tímamæli ef þarf."], ["Berðu fram. Verði ykkur að góðu!"]];
 export const recipeFor = name => { const n = String(name || "").toLowerCase(); return RECIPES.find(r => r.re.test(n)) || null; };
 
 // Eitthvað sætt um helgar. Ávextirnir fremst.

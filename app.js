@@ -5,7 +5,7 @@ import { MASCOTS, MASCOT_COLORS, MASCOT_DECO, MASCOT_NAMES, mascotSVG, randomMas
 import { PET_KINDS, PET_COLORS, PET_PATTERNS, PET_BREEDS, PET_FUR, FUR_KINDS, BREED_COLOR, breedOf, defaultFur, petSVG, petLine } from "./pets.js";
 import { makeFakeHistory, mergeHistory } from "./history.js";
 import { foodArt, foodAt } from "./food.js";
-import { CATS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
+import { CATS, BASIC_STEPS, recipeFor, SWEETS, sweetById, DELIVERY, STORES, SLOTS, PROMO, buildList, fmtQty, loadCart, saveCart } from "./karfa.js";
 
 /* ---------- Dagsetningar og texti ---------- */
 const WD = ["Sun","Mán","Þri","Mið","Fim","Fös","Lau"];
@@ -140,7 +140,7 @@ const THANKS = {
 const FLOAT = { in: "🍽️", late: "🕖", out: "👋", nudge: "🔔", wish: "♥", cook: "🎉", avatar: "✨", pet: "🐾" };
 let lastPress = null;
 // Dýpt skjáa: segir til um hvort nýr skjár rennur inn frá hægri eða vinstri
-const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
+const VIEW_DEPTH = { loading: 0, main: 0, onb: 0, error: 0, dish: 2, cook: 3, menu: 1, wish: 1, week: 1, cart: 1, stats: 1, recap: 1, table: 1, avatar: 1, pet: 1, mascot: 1 };
 // Síðasti takki sem var ýtt á (svo hann geti skoppað eftir að skjárinn er teiknaður upp á nýtt)
 let tapKey = null;
 const TAP_KEYS = ["act", "id", "v", "s", "wd", "date", "t", "e", "key", "p", "f"];
@@ -257,7 +257,7 @@ async function reload() {
     for (const fn of pending.values()) fn(D);
     if (!DATES.includes(UI.sel)) UI.sel = TODAY;
     UI.me = ls.get("km-me-" + D.household.id, "");
-    if (!["main", "table", "wish", "dish", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
+    if (!["main", "table", "wish", "dish", "cook", "menu", "week", "avatar", "stats", "recap", "pet", "onb", "cart"].includes(UI.view)) {
       UI.view = "main";
       if (unsub) unsub();
       unsub = store.subscribe(() => { clearTimeout(reloadT); reloadT = setTimeout(reload, 250); });
@@ -331,6 +331,7 @@ function render() {
     UI.view === "wish"    ? wishScreenHTML() :
     UI.view === "dish"    ? dishHTML() :
     UI.view === "menu"    ? menuHTML() :
+    UI.view === "cook"    ? cookHTML() :
     UI.view === "cart"    ? cartHTML() :
     UI.view === "week"    ? weekHTML() :
     UI.view === "avatar"  ? avatarHTML() :
@@ -1768,6 +1769,7 @@ function dishHTML() {
     <div class="dh-acts">
       <button type="button" class="btn big wishbtn" data-act="wantdish" data-id="${i.id}" data-name="${esc(i.name)}" aria-pressed="${!!mine}">${mine ? "♥ Þú óskaðir þér þessa" : "♡ Mig langar í þetta " + when}</button>
       ${admin && i.id && !onMenu ? `<button type="button" class="btn ghost big" data-act="cook" data-id="${i.id}">Elda ${when}</button>` : ""}
+      <button type="button" class="btn ghost big cookgo" data-act="cookmode" data-slug="${esc(i.slug)}">👩‍🍳 Eldunarhamur${r && r.steps.length ? ` <small>${r.steps.length} skref</small>` : ""}</button>
     </div>
     ${daysHTML(k)}
   </section>
@@ -2014,6 +2016,94 @@ function cookIdea(i) {
   toast(i.name + " er í matinn 🎉" + (recipeFor(i.name) ? " Hráefnið er komið í innkaupalistann." : ""));
   UI.view = "main"; render(); lastPress = null; celebrate("cook");
 }
+
+/* ----- Eldunarhamur ----- */
+// Eitt skref í einu með stóru letri, tímamælar og skjárinn helst vakandi á meðan.
+// Skref 0 er hráefnið (hakað við það sem er komið á borðið), svo skref uppskriftarinnar.
+function cookSteps(name) { const r = recipeFor(name); return r && r.steps.length ? r.steps : BASIC_STEPS; }
+function startCook(sl) {
+  const i = dishOf(sl); if (!i) return;
+  if (UI.cook && UI.cook.slug === sl) { UI.cook.from = UI.view; UI.view = "cook"; render(); wakeOn(); return; } // halda áfram þar sem frá var horfið
+  UI.cook = { slug: sl, name: i.name, step: 0, got: {}, timers: {}, from: UI.view === "cook" ? "main" : UI.view };
+  UI.view = "cook"; render(); wakeOn();
+}
+const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ":" + pad(t % 60); };
+const minTxt = m => m >= 60 ? Math.floor(m / 60) + " klst" + (m % 60 ? " " + (m % 60) + " mín" : "") : m + " mín";
+function cookHTML() {
+  const C = UI.cook; if (!C) return "";
+  const i = dishOf(C.slug) || { name: C.name, slug: C.slug }, steps = cookSteps(i.name), n = steps.length;
+  const r = recipeFor(i.name), pr = portionsFor(UI.sel);
+  const list = r ? buildList([{ date: UI.sel, name: i.name, label: i.name, portions: pr.n, items: r.items }]) : [];
+  const now = Date.now();
+  // Tímamælar sem eru í gangi, líka frá öðrum skrefum
+  const running = Object.entries(C.timers).map(([s, t]) => ({ s: +s, ...t })).filter(t => t.s !== C.step);
+  const chips = running.length ? `<div class="ck-timers">${running.map(t => { const left = t.end - now, done = left <= 0;
+    return `<button type="button" class="ck-tchip${done ? " done" : ""}" data-act="cookgoto" data-s="${t.s}"><span>⏱</span><b class="ck-left" data-end="${t.end}">${done ? "Búið!" : mmss(left)}</b><small>Skref ${t.s}</small></button>`; }).join("")}</div>` : "";
+  const dots = `<div class="ck-dots" aria-hidden="true">${Array.from({ length: n + 1 }, (_, x) => `<i class="${x < C.step ? "past" : x === C.step ? "on" : ""}"></i>`).join("")}</div>`;
+  let body;
+  if (C.step === 0) {
+    const have = list.filter(x => C.got[x.key]).length;
+    body = `<section class="card ck-card ck-ing">
+      <p class="ck-kicker">Áður en þú byrjar</p>
+      <h2 class="ck-big">Taktu til hráefnið</h2>
+      ${list.length ? `<p class="lede small">Fyrir ${pr.people} ${pr.guess ? "(allir)" : "í mat"} · pikkaðu á það sem er komið á borðið</p>
+        <ul class="ck-list">${list.map(x => `<li><button type="button" class="ck-got" data-act="cookgot" data-key="${esc(x.key)}" aria-pressed="${!!C.got[x.key]}"><span class="cbox">${C.got[x.key] ? "✓" : ""}</span><span class="ck-iname">${esc(x.name)}</span><b>${esc(fmtQty(x.qty, x.unit))}</b></button></li>`).join("")}</ul>
+        ${have === list.length ? `<p class="ck-ok">Allt komið! 🎉</p>` : ""}`
+      : `<p class="ck-text">Engin uppskrift er til fyrir ${esc(i.name)} enn. Taktu til það sem þú notar venjulega.</p>`}
+    </section>`;
+  } else {
+    const [txt, mins] = steps[C.step - 1], t = C.timers[C.step], last = C.step === n;
+    const left = t ? t.end - now : 0;
+    body = `<section class="card ck-card">
+      <p class="ck-kicker">Skref ${C.step} af ${n}</p>
+      <p class="ck-text">${esc(txt)}</p>
+      ${t ? `<div class="ck-timer${left <= 0 ? " done" : ""}"><b class="ck-left" data-end="${t.end}">${left <= 0 ? "Búið!" : mmss(left)}</b>
+          <div class="ck-tacts"><button type="button" class="btn ghost sm" data-act="cookplus" data-s="${C.step}">+1 mín</button><button type="button" class="btn ghost sm" data-act="cookstop" data-s="${C.step}">${left <= 0 ? "Loka" : "Stöðva"}</button></div></div>`
+        : mins ? `<button type="button" class="btn big ck-start" data-act="cooktimer" data-m="${mins}">⏱ Tímamælir: ${minTxt(mins)}</button>`
+        : `<div class="ck-quick"><span>Tímamælir?</span>${[1, 5, 10, 15].map(m => `<button type="button" class="tchip soft" data-act="cooktimer" data-m="${m}">${m} mín</button>`).join("")}</div>`}
+      ${last && !/góðu/.test(txt) ? `<p class="ck-ok">Síðasta skrefið. Verði ykkur að góðu! 🍽️</p>` : ""}
+    </section>`;
+  }
+  return `<header class="subtop ck-top">
+    <button class="iconbtn" type="button" data-act="cookexit" aria-label="Hætta í eldunarham">${ICON.out}</button>
+    <div><h1>${esc(i.name)}</h1><small>${UI.wake ? "☀️ Skjárinn helst vakandi" : "Eldunarhamur"}</small></div>
+  </header>${chips}${dots}${body}
+  <nav class="ck-nav">
+    <button type="button" class="btn ghost big" data-act="cookprev" ${C.step === 0 ? "disabled" : ""} aria-label="Fyrra skref">${ICON.back}</button>
+    ${C.step < n ? `<button type="button" class="btn big" data-act="cooknext">${C.step === 0 ? "Byrja að elda" : "Næsta skref"} ${ICON.go}</button>`
+      : `<button type="button" class="btn big" data-act="cookdone">Tilbúið! 🎉</button>`}
+  </nav>`;
+}
+// Skjárinn slokknar ekki á meðan eldað er (Wake Lock). Virkar í flestum nýjum símum.
+let wakeLock = null;
+async function wakeOn() {
+  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); UI.wake = true; wakeLock.addEventListener("release", () => { wakeLock = null; UI.wake = false; }); if (UI.view === "cook") render(); } }
+  catch (e) { UI.wake = false; }
+}
+function wakeOff() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; UI.wake = false; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && UI.view === "cook") wakeOn(); });
+// Tímamælarnir: uppfæra bara tölurnar á sekúndu fresti (ekki allan skjáinn), og hringja þegar tíminn er búinn
+function alarm() {
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let k = 0; k < 3; k++) [880, 1175].forEach((f, j) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + k * 0.5 + j * 0.16;
+      o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.32);
+    });
+  } catch (e) {}
+}
+setInterval(() => {
+  const C = UI.cook; if (!C) return;
+  const now = Date.now(); let rang = false;
+  Object.entries(C.timers).forEach(([s, t]) => {
+    if (!t.rang && t.end <= now) { t.rang = true; rang = true; toast("⏰ Tíminn er búinn! Skref " + s); }
+  });
+  if (rang) { alarm(); if (UI.view === "cook") render(); return; }
+  if (UI.view === "cook") document.querySelectorAll(".ck-left[data-end]").forEach(el => { const l = +el.dataset.end - now; el.textContent = l <= 0 ? "Búið!" : mmss(l); });
+}, 1000);
 
 /* ----- Matseðill vikunnar ----- */
 // Stjórnandinn raðar réttum á dagana. Allir sjá vikuna og innkaupalistinn fyllist sjálfkrafa,
@@ -2351,6 +2441,17 @@ app.addEventListener("click", async ev => {
       if (id) { const on = !wantsOf(id).includes(UI.me); toggleWish(id); render(); if (on) { toast("Komið í óskirnar " + whenTxt(UI.sel) + " ♥"); celebrate("wish"); } return; }
       UI.newIdea = b.dataset.name; addIdea(); return;
     }
+    case "cookmode": startCook(b.dataset.slug); return;
+    case "cookexit": UI.view = UI.cook && UI.cook.from && UI.cook.from !== "cook" ? UI.cook.from : "main"; wakeOff(); render(); return;
+    case "cooknext": UI.cook.step++; render(); return;
+    case "cookprev": UI.cook.step = Math.max(0, UI.cook.step - 1); render(); return;
+    case "cookgoto": UI.cook.step = +b.dataset.s; render(); return;
+    case "cookgot": UI.cook.got[b.dataset.key] = !UI.cook.got[b.dataset.key]; render(); return;
+    case "cooktimer": { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {}
+      UI.cook.timers[UI.cook.step] = { end: Date.now() + +b.dataset.m * 60000 }; render(); return; }
+    case "cookplus": { const t = UI.cook.timers[b.dataset.s]; if (t) { t.end = Math.max(t.end, Date.now()) + 60000; t.rang = false; } render(); return; }
+    case "cookstop": delete UI.cook.timers[b.dataset.s]; render(); return;
+    case "cookdone": UI.view = "main"; UI.cook = null; wakeOff(); render(); lastPress = null; celebrate("party"); toast("Verði ykkur að góðu! 🍽️"); return;
     case "openmenu": UI.view = "menu"; UI.menuPick = null; render(); return;
     case "menupick": UI.menuPick = b.dataset.date; render(); return;
     case "menuclose": UI.menuPick = null; render(); return;
