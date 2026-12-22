@@ -133,7 +133,7 @@ body:has(.bnav) .toast{bottom:calc(112px + env(safe-area-inset-bottom))}
 /* ---------- Tölurnar í stikunni og hver og einn ---------- */
 .bnav > div{grid-template-columns:repeat(5,minmax(0,1fr))}
 .bnav button{position:relative}
-.bnav .n-stats[aria-current] i{background:#D9CBFF}
+.bnav .n-stats[aria-current] i{background:#FFCFA8}
 .nbadge{position:absolute;top:-2px;left:calc(50% + 12px);min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--tomato);color:#fff;border:2px solid var(--edge);display:grid;place-items:center;font:800 .78rem/1 var(--body);font-style:normal}
 .bnav [aria-current] .nbadge{top:-24px;left:calc(50% + 16px)}
 :root.dark .bnav .n-stats svg > path[fill="none"],:root.dark .bnav .n-stats svg > path:not([fill]){stroke:#E6D9BF}
