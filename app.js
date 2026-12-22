@@ -244,7 +244,10 @@ function setRoutine(mid, wd, patch, delay = 0) {
   write("r:" + k, d => { d.routines[k] = { ...o }; }, () => store.upsertRoutine(o), delay);
 }
 function setMeta(date, patch, delay = 0) {
-  if ("menu" in patch && !("leftover" in patch)) patch = { ...patch, leftover: false }; // nýr réttur er ekki afgangar
+  if ("menu" in patch && !("leftover" in patch)) { // nýr réttur er ekki afgangar
+    const li = (D.meta[date] || {}).left_info;
+    patch = { ...patch, leftover: false, ...(li && li.use === "dinner" && !("left_info" in patch) ? { left_info: null } : {}) };
+  }
   const o = { household_id: D.household.id, date, menu: "", dinner_time: "", ...(D.meta[date] || {}), ...patch };
   write("m:" + date, d => { d.meta[date] = { ...o }; }, () => store.upsertMeta(o), delay);
 }
@@ -319,6 +322,7 @@ function render() {
   const a = document.activeElement, fk = a && a.dataset ? a.dataset.k : null;
   let ss = null, se = null; try { ss = a.selectionStart; se = a.selectionEnd; } catch (e) {}
   const scroll = document.querySelector(".wscroll")?.scrollTop;
+  const sheetOld = [...app.querySelectorAll(".sheet > .card")].at(-1), sheetPos = sheetOld && [sheetOld.className, sheetOld.scrollTop];
   const viewKey = UI.view + (UI.view === "onb" ? ":" + UI.onb.step : "");
   const newView = render.lastView !== viewKey;
   if (newView) { // nýr skjár byrjar efst
@@ -347,12 +351,15 @@ function render() {
     UI.view === "mascot"  ? mascotEditHTML() :
     mainHTML();
   if (UI.rec && D && UI.view !== "onb" && UI.view !== "loading") app.insertAdjacentHTML("beforeend", recSheetHTML());
+  if (UI.left && D && isAdminMe() && ["main", "menu"].includes(UI.view)) app.insertAdjacentHTML("beforeend", leftSheetHTML());
   app.insertAdjacentHTML("beforeend", navHTML());
 
   if (fk) {
     const el = app.querySelector(`[data-k="${CSS.escape(fk)}"]`);
     if (el) { el.focus(); try { if (ss != null) el.setSelectionRange(ss, se); } catch (e) {} }
   }
+  // Sama blað teiknað aftur: halda stöðunni svo það hoppi ekki efst við hvert pikk
+  if (sheetPos && sheetPos[1]) { const c = [...app.querySelectorAll(".sheet > .card")].at(-1); if (c && c.className === sheetPos[0]) c.scrollTop = sheetPos[1]; }
   if (scroll) { const w = document.querySelector(".wscroll"); if (w) w.scrollTop = scroll; }
   // Valmöguleikar fígúrunnar til hliðar: halda sömu stöðu, eða sýna valinn möguleika ef flokki var skipt
   const avs = document.querySelector(".avscroll");
@@ -728,13 +735,13 @@ const GEAR = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function homeTop(k, me) {
   const t = heroTitle(k);
   return `<header class="htop"><h1 class="${t.length > 12 ? "long" : ""}">${t}<span class="dot">.</span></h1>
-    ${me ? `<button type="button" class="avbtn mebtn" data-act="openme" aria-label="${esc(me.name)}: fígúran mín, vikan, tölur og stillingar">${avHTML(me)}</button>`
+    ${me ? `<button type="button" class="avbtn mebtn" data-act="openme" aria-label="${esc(me.name)}: fígúran mín, vikan og stillingar">${avHTML(me)}</button>`
       : `<button type="button" class="iconbtn" data-act="settings" aria-label="Stillingar">${GEAR}</button>`}
   </header>` + testBanner();
 }
 
 /* ----- Stikan neðst ----- */
-// Fjórar litlar persónur: sofa þangað til ýtt er á þær, þá vakna þær og hoppa upp í litaðan hring.
+// Fimm litlar persónur: sofa þangað til ýtt er á þær, þá vakna þær og hoppa upp í litaðan hring.
 const NAV_FACE = (x, y, on) => on
   ? `<g class="nface"><circle cx="${x - 5}" cy="${y}" r="1.9" fill="#10231B" stroke="none"/><circle cx="${x + 5}" cy="${y}" r="1.9" fill="#10231B" stroke="none"/><path d="M${x - 3} ${y + 3.2}q3 3.4 6 0" stroke-width="1.9"/></g>`
   : `<g class="nface"><path d="M${x - 7} ${y}q2 1.8 4 0M${x + 3} ${y}q2 1.8 4 0" stroke-width="1.7"/><path d="M${x - 1.5} ${y + 4}h3" stroke-width="1.7"/></g>`;
@@ -742,13 +749,15 @@ const NAV_ART = {
   main: on => `<path d="M9 11v9M6 11v5a3 3 0 0 0 6 0v-5M9 20v17M40 37V11c-4 2-5 8-4 14h4"/><circle cx="24" cy="25" r="13" fill="#FFFDF8"/><circle cx="24" cy="25" r="9.5" fill="#C9EFD9" stroke-width="1.4"/>${NAV_FACE(24, 23.5, on)}`,
   menu: on => `<rect x="8" y="11" width="32" height="28" rx="6" fill="#FFFDF8"/><path d="M8 19v-2a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v2z" fill="#6FBFF5"/><path d="M16 7.5v6M32 7.5v6"/>${NAV_FACE(24, 27, on)}`,
   wish: on => `<path d="M24 40S7 30.5 7 18.8C7 13 11.2 9 16.2 9c3.4 0 6.2 1.8 7.8 4.6C25.6 10.8 28.4 9 31.8 9 36.8 9 41 13 41 18.8 41 30.5 24 40 24 40z" fill="#FF8FAB"/>${NAV_FACE(24, 21.5, on)}`,
-  cart: on => `<path d="M14 21l3-11 6 11z" fill="#FF9A3D"/><path d="M17 10c-2-2-3.5-2.5-5-2M17 10c0-2.5 1-4 2.5-4.5" stroke="#0E8F62"/><path d="M27 21l6-12.5c1.5-2.5 5.2-.700 4.2 2L33.5 21z" fill="#F3C98B"/><path d="M7 21h34l-3.2 15.5A4 4 0 0 1 33.9 40H14.1a4 4 0 0 1-3.9-3.5z" fill="#FFD24A"/>${NAV_FACE(24, 28.5, on)}`
+  cart: on => `<path d="M14 21l3-11 6 11z" fill="#FF9A3D"/><path d="M17 10c-2-2-3.5-2.5-5-2M17 10c0-2.5 1-4 2.5-4.5" stroke="#0E8F62"/><path d="M27 21l6-12.5c1.5-2.5 5.2-.700 4.2 2L33.5 21z" fill="#F3C98B"/><path d="M7 21h34l-3.2 15.5A4 4 0 0 1 33.9 40H14.1a4 4 0 0 1-3.9-3.5z" fill="#FFD24A"/>${NAV_FACE(24, 28.5, on)}`,
+  stats: on => `<path d="M13 13H7c0 7 2.5 11 8 11.5M35 13h6c0 7-2.5 11-8 11.5" fill="none"/><path d="M24 31v5" /><path d="M16 40.5a4.5 4.5 0 0 1 4.5-4.5h7a4.5 4.5 0 0 1 4.5 4.5z" fill="#6FBFF5"/><path d="M12.5 8h23v11.5a11.5 11.5 0 0 1-23 0z" fill="#FFB27A"/>${NAV_FACE(24, 17.5, on)}`
 };
-const NAV_TABS = [["main", "Í kvöld"], ["menu", "Matseðill"], ["wish", "Óskir"], ["cart", "Innkaup"]];
+const NAV_TABS = [["main", "Í kvöld"], ["menu", "Matseðill"], ["wish", "Óskir"], ["cart", "Innkaup"], ["stats", "Tölur"]];
 function navHTML() {
   if (!D || !NAV_TABS.some(t => t[0] === UI.view)) return "";
+  const waiting = isAdminMe() ? newAsks().length : 0; // innkaupaóskir sem bíða eftir svari
   return `<nav class="bnav" aria-label="Aðalvalmynd"><div>${NAV_TABS.map(([v, l]) => { const on = UI.view === v;
-    return `<button type="button" class="n-${v}" data-act="nav" data-v="${v}"${on ? ` aria-current="page"` : ""}><i><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="#10231B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ART[v](on)}</svg></i><span>${l}</span></button>`; }).join("")}</div></nav>`;
+    return `<button type="button" class="n-${v}" data-act="nav" data-v="${v}"${on ? ` aria-current="page"` : ""}><i><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="#10231B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ART[v](on)}</svg></i><span>${l}</span>${v === "cart" && waiting ? `<em class="nbadge" aria-label="${waiting} ${waiting === 1 ? "ósk bíður" : "óskir bíða"}">${waiting}</em>` : ""}</button>`; }).join("")}</div></nav>`;
 }
 
 // Stóru takkarnir þrír: Í mat / Seint / Ekki
@@ -771,7 +780,7 @@ function noteChips(act, attrs, cur) {
 // Allt annað er í stikunni neðst eða opnast með því að ýta á fígúruna sína, réttinn eða manneskju við borðið.
 function mainHTML() {
   const k = UI.sel, sm = summary(k), me = UI.me && memberById(UI.me);
-  const sheets = (UI.settings ? settingsHTML() : "") + (UI.guest ? guestSheetHTML() : "") + (UI.left ? leftSheetHTML() : "")
+  const sheets = (UI.settings ? settingsHTML() : "") + (UI.guest ? guestSheetHTML() : "")
     + (UI.menuPick ? menuPickHTML(UI.menuPick) : "") + (me && UI.meOpen ? meSheetHTML(me) : "")
     + (isAdminMe() && UI.eve ? eveSheetHTML(k) : "") + (isAdminMe() && UI.who ? whoSheetHTML(k) : "");
   return homeTop(k, me) + recapBanner() + dishDaysHTML(k) + dinnerHTML(k)
@@ -835,7 +844,6 @@ function meSheetHTML(me) {
     <div class="setgroup">
       ${goRow("openavatar", avatarSVG(figOf(me), 34), "Breyta fígúrunni", "Hár, föt og bakgrunnur")}
       ${goRow("openweek", "🗓️", isAdminMe() ? "Vikan" : "Vikan mín", "Æfingar og fastir dagar")}
-      ${goRow("openstats", "🏆", "Fjölskyldan", "Tölur, titlar og kvöld saman")}
       ${goRow("meswitch", "👋", "Skipta um manneskju", "Ef fleiri nota þennan síma")}
       ${goRow("settings", "⚙️", "Stillingar", "Fólk, ofnæmi, borðið og útlit")}
     </div>
@@ -851,7 +859,7 @@ function eveSheetHTML(k) {
     <p class="sublabel">Matur kl. ${meta.dinner_time ? `<b class="tpick-cur">${esc(meta.dinner_time)}</b>` : ""}</p>
     <div class="tgrid trow" role="radiogroup" aria-label="Matur kl.">${DINNER_TIMES.map(t => `<button type="button" class="tchip${t.endsWith(":00") ? " hour" : ""}" role="radio" data-act="dtime" data-t="${t}" aria-checked="${meta.dinner_time === t}" aria-pressed="${meta.dinner_time === t}">${t}</button>`).join("")}</div>
     ${meta.dinner_time ? `<button type="button" class="linkbtn" data-act="dtime" data-t="">Hreinsa tíma</button>` : ""}
-    ${m ? leftRowHTML(k) : ""}
+    ${leftInRowHTML(k)}${m ? leftRowHTML(k) : ""}
     <div class="actions"><button class="btn ghost" type="button" data-act="copy">Afrita skilaboð fyrir hópinn</button>${UI.copyMsg ? `<span class="copied">${esc(UI.copyMsg)}</span>` : ""}</div>
     ${UI.fallback ? `<textarea class="fallback" readonly aria-label="Skilaboð til að afrita">${esc(UI.fallback)}</textarea>` : ""}
   </div></div>`;
@@ -887,9 +895,9 @@ function dinnerHTML(k) {
       <span class="plate think">${PLATE_THINK}</span>
       <div class="dtxt"><b>Ekki ákveðið enn</b>
       <span>${meta.dinner_time ? "Kl. " + esc(meta.dinner_time) + ". " : ""}${boss ? "Ýttu hér til að velja rétt" : (a ? esc(a.name) + " á eftir að velja. " : "") + "Óskaðu þér einhvers!"}</span></div>
-    </button>`;
+    </button>` + leftLineHTML(k);
   }
-  const idea = ideaOf(meta.menu), mine = UI.me && idea && wantsOf(idea.id, k).includes(UI.me), left = !!meta.leftover;
+  const idea = ideaOf(meta.menu), mine = UI.me && idea && wantsOf(idea.id, k).includes(UI.me), left = !!meta.leftover, LA = leftAt(k);
   const seenKey = "km-seen-" + k + "-" + slug(meta.menu), fresh = !left && ls.get(seenKey) !== "1";
   if (fresh) ls.set(seenKey, "1");
   const info = [left ? "♻️ Afgangar" : "", meta.dinner_time ? "Kl. " + esc(meta.dinner_time) : left ? "" : "Tími kemur síðar", boss ? `<button type="button" class="dedit" data-act="eveopen">Breyta</button>` : ""].filter(Boolean).join(" · ");
@@ -899,10 +907,10 @@ function dinnerHTML(k) {
     <div class="dtxt">
       <button type="button" class="dname" data-act="opendish" data-slug="${esc(slug(meta.menu))}"><b>${esc(meta.menu)}</b></button>
       <span>${info}</span>
-      ${leftWith(k) ? `<em class="withleft">+ ♻️ afgangar: ${esc(leftWith(k))}</em>` : ""}
+      ${LA && LA.use !== "lunch" ? `<em class="withleft">${esc([LA.use === "with" ? "+ ♻️ " + LA.dish : "", LA.n ? amtTxt(LA.n) : "", leftWhoTxt(LA)].filter(Boolean).join(" · "))}</em>` : ""}
       ${mine ? `<em class="wishok">Óskin þín rættist! ♥</em>` : ""}
     </div>
-  </section>` + (dinnerOver(k) ? leftRowHTML(k) : "");
+  </section>` + leftLineHTML(k) + (dinnerOver(k) ? leftRowHTML(k) : "");
 }
 // Hálftíma eftir að maturinn byrjar er tímabært að spyrja um afganga á forsíðunni
 function dinnerOver(k) {
@@ -912,55 +920,141 @@ function dinnerOver(k) {
 }
 
 /* ----- Afgangar ----- */
-// Eftir kvöldmat: „Afgangar á morgun?“ setur sama rétt á næsta dag, merktan sem afganga.
+// Stjórnandinn skráir afganga af rétti á einhvern næstu daga og getur breytt því hvenær sem er.
+// Allt er geymt á deginum sem afgangarnir eru borðaðir, í day_meta.left_info:
+//   { dish, from: dagurinn sem var eldað, use, n: skammtar (0 = nóg fyrir alla), who: [auðkenni] (tómt = allir), moved: { name, to } }
+// use: "dinner" = kvöldmaturinn (leftover), "with" = með öðrum mat (left_with), "lunch" = nesti eða hádegismatur.
 // Afgangar fara ekki í innkaupalistann og teljast ekki sem nýr eldaður réttur.
 const isLeft = k => !!(D.meta[k] || {}).leftover && !!menuOf(k);
 const nextDay = k => { const n = addDays(k, 1); return DATES.includes(n) ? n : null; };
 const dayWord = d => DATES.indexOf(d) === 1 ? "á morgun" : whenTxt(d);
-// Afgangar MEÐ matnum: rétturinn á næsta degi heldur sér og afgangarnir bætast við (day_meta.left_with)
 const leftWith = k => (D.meta[k] || {}).left_with || "";
-const withFrom = (k, nk) => !!leftWith(nk) && slug(leftWith(nk)) === slug(menuOf(k));
-const leftFrom = (k, nk) => isLeft(nk) && slug(menuOf(nk)) === slug(menuOf(k));
+const LEFT_DAYS = 3; // afgangar geymast í mesta lagi þrjá daga í ísskáp
+const LEFT_USES = [["dinner", "🍽️", "Kvöldmatur"], ["with", "🍲", "Með öðrum mat"], ["lunch", "🥪", "Nesti eða hádegi"]];
+const amtTxt = n => n ? n + (n === 1 ? " skammtur" : " skammtar") : "nóg fyrir alla";
+const listAnd = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " og " + a.at(-1);
+const eatersAll = () => [...persons(), ...kids()];
+// Afgangar sem á að borða á degi k. Eldri skráningar hafa ekki left_info og fá sjálfgefin gildi.
+function leftAt(k) {
+  const m = D.meta[k] || {}, i = m.left_info;
+  const base = { from: addDays(k, -1), n: 0, who: [] };
+  if (isLeft(k)) return { ...base, ...(i && i.use === "dinner" ? i : {}), use: "dinner", dish: m.menu };
+  if (m.left_with) return { ...base, ...(i && i.use === "with" ? i : {}), use: "with", dish: m.left_with };
+  return i && i.use === "lunch" ? { ...base, ...i } : null;
+}
+// Dagurinn sem afgangarnir af kvöldmat dags k eru skráðir á
+const leftOf = k => DATES.find(d => { const a = d > k && leftAt(d); return a && a.from === k && slug(a.dish) === slug(menuOf(k)); }) || null;
+// Dagar sem koma til greina: næstu þrír, nema aðrir afgangar séu þar fyrir
+const leftDays = (from, edit) => Array.from({ length: LEFT_DAYS }, (_, i) => addDays(from, i + 1)).filter(d => DATES.includes(d) && (d === edit || !leftAt(d)));
+// Hvað var í matinn daginn áður? Gærdagurinn kemur úr sögunni, svo það má líka skrá afganga morguninn eftir.
+function leftSources(k) {
+  const from = addDays(k, -1), past = from < TODAY && HIST && HIST.meta.find(m => m.date === from);
+  const dish = from < TODAY ? (past && !past.leftover ? past.menu : "") : isLeft(from) ? "" : menuOf(from);
+  return dish && !DATES.some(d => (leftAt(d) || {}).from === from) ? [{ from, dish }] : [];
+}
+function leftWhoTxt(a) {
+  const who = a.who.map(memberById).filter(Boolean);
+  if (who.length === 1 && who[0].id === UI.me) return "Handa þér ♥";
+  if (who.length) return listAnd(who.map(p => p.name)) + (who.length === 1 ? " fær afgangana" : " fá afgangana");
+  return a.n && a.n < persons().length ? "Fyrstur kemur, fyrstur fær" : "";
+}
+// Hve margir borða afganga í staðinn fyrir réttinn þennan dag (minnkar innkaupin)
+function leftEaters(k) {
+  const a = leftAt(k); if (!a || a.use !== "with") return 0;
+  const who = a.who.filter(id => { const p = memberById(id); return p && p.kind !== "child" && eff(id, k).s !== "out"; }).length;
+  return a.who.length ? (a.n ? Math.min(a.n, who) : who) : a.n;
+}
+const leftUseTxt = (a, d) => { const w = d === TODAY && a.use === "lunch" ? "í dag" : dayWord(d);
+  return a.use === "lunch" ? "í nesti " + w : a.use === "with" ? "með matnum " + w : "í matinn " + w; };
+const leftRow = (d, a) => `<div class="leftrow on" role="status"><span>♻️ ${esc(a.dish)}: afgangar ${leftUseTxt(a, d)}<small>${esc([amtTxt(a.n).replace(/^./, x => x.toUpperCase()), leftWhoTxt(a)].filter(Boolean).join(" · "))}</small></span><button type="button" class="linkbtn" data-act="leftedit" data-date="${d}">Breyta</button></div>`;
+// Kvöldið sem var eldað: bjóða að skrá afganga, eða sýna hvað var valið
 function leftRowHTML(k) {
-  const nk = nextDay(k), m = menuOf(k);
-  if (!nk || !m || !isAdminMe()) return "";
-  if (leftFrom(k, nk)) return `<div class="leftrow on" role="status"><span>♻️ Afgangarnir fara á matseðilinn ${dayWord(nk)}</span><button type="button" class="linkbtn" data-act="leftundo" data-date="${nk}">Hætta við</button></div>`;
-  if (withFrom(k, nk)) return `<div class="leftrow on" role="status"><span>♻️ Afgangarnir verða með matnum ${dayWord(nk)}</span><button type="button" class="linkbtn" data-act="leftwithundo" data-date="${nk}">Hætta við</button></div>`;
-  if (isLeft(k)) return "";
-  return `<div class="leftrow"><button type="button" class="leftbtn" data-act="leftask" data-date="${k}"><span aria-hidden="true">♻️</span> Afgangar ${dayWord(nk)}?</button></div>`;
+  if (!menuOf(k) || !isAdminMe()) return "";
+  const d = leftOf(k); if (d) return leftRow(d, leftAt(d));
+  if (isLeft(k) || !leftDays(k).length) return "";
+  return `<div class="leftrow"><button type="button" class="leftbtn" data-act="leftask" data-date="${k}"><span aria-hidden="true">♻️</span> Verða afgangar?</button></div>`;
+}
+// Dagurinn sem afgangarnir eru borðaðir (bara stjórnandinn)
+const leftInRowHTML = k => { const a = isAdminMe() && leftAt(k); return a ? leftRow(k, a) : ""; };
+// Ein lína fyrir alla á forsíðunni þegar afgangarnir sjást ekki á réttinum sjálfum
+function leftLineHTML(k) {
+  const a = leftAt(k); if (!a || (a.use !== "lunch" && menuOf(k))) return "";
+  const txt = [a.n ? amtTxt(a.n) : "", leftWhoTxt(a)].filter(Boolean).join(" · ");
+  return `<div class="leftrow on"><span>${a.use === "lunch" ? "🥪 Í nesti eða hádegismat" : "♻️ Afgangar með matnum"}: ${esc(a.dish)}${txt ? `<small>${esc(txt)}</small>` : ""}</span>${isAdminMe() ? `<button type="button" class="linkbtn" data-act="leftedit" data-date="${k}">Breyta</button>` : ""}</div>`;
 }
 // Fyrsti auði dagurinn eftir dag k (til að færa rétt sem víkur fyrir afgöngum)
 const freeAfter = k => DATES.find(d => d > k && !menuOf(d)) || null;
+function openLeft(from, to, ask) {
+  const days = leftDays(from); if (!days.length) return;
+  const dish = menuOf(from) || (leftSources(addDays(from, 1))[0] || {}).dish; if (!dish) return;
+  const d = days.includes(to) ? to : days[0], use = menuOf(d) ? "with" : "dinner";
+  UI.left = { from, dish, to: d, use, n: use === "dinner" ? 0 : 2, nSet: false, who: [], disp: "move", edit: "", ask: !!ask };
+}
+function editLeft(d) {
+  const a = leftAt(d); if (!a) return;
+  UI.left = { from: a.from, dish: a.dish, to: d, use: a.use, n: a.n, nSet: true, who: [...a.who], disp: a.moved && !a.moved.to ? "drop" : "move", moved: a.moved, edit: d, ask: false };
+}
 function leftSheetHTML() {
-  const L = UI.left, k = L.k, nk = nextDay(k); if (!nk) return "";
-  const m = menuOf(k), other = menuOf(nk), free = other ? freeAfter(nk) : null;
-  const dn = dayWord;
+  const L = UI.left, days = leftDays(L.from, L.edit);
+  // Rétturinn sem er á deginum, eða sem vék fyrir afgöngunum þegar þeir voru skráðir
+  const other = L.edit === L.to && isLeft(L.to) ? (L.moved || {}).name || "" : menuOf(L.to);
+  const free = L.edit === L.to && L.moved && L.moved.to ? L.moved.to : freeAfter(L.to);
+  const pr = summary(L.to), coming = pr.in.length + pr.late.length || persons().filter(p => eff(p.id, L.to).s !== "out").length;
+  const hint = L.who.length && L.n && L.n < L.who.length ? `${amtTxt(L.n)} en ${L.who.length} valin. Það gæti orðið lítið á mann.`
+    : L.use === "dinner" && L.who.length ? "Þá vantar mat handa hinum. „Með öðrum mat“ gæti hentað betur."
+    : L.use === "dinner" && L.n && L.n < coming ? `Dugar fyrir ${L.n} af ${coming}. Veldu „Með öðrum mat“ ef þið þurfið meira.`
+    : L.use === "with" && (L.n || L.who.length) ? "Innkaupalistinn minnkar um það sem afgangarnir duga fyrir."
+    : L.use === "with" && !other ? "Þú velur réttinn sem er með á eftir." : "";
+  const chip = (act, v, on, l) => `<button type="button" class="tchip soft" data-act="${act}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
   return `<div class="sheet" data-act="leftclose"><div class="card left-sheet" data-stop>
-    <div class="sethead"><h2>${L.ask ? "Urðu afgangar?" : "Afgangar " + dn(nk)}</h2><button type="button" class="iconbtn sm" data-act="leftclose" aria-label="Loka">${ICON.out}</button></div>
-    <div class="ls-dish"><span class="emo-big">${dishPic(ideaOf(m) || { name: m })}<i class="left-badge" aria-hidden="true">♻️</i></span>
-      <p class="lede small">${L.ask && !other ? "Ef eitthvað er eftir af kvöldmatnum geta afgangarnir verið matur " + dn(nk) + ". Þá þarf ekkert að kaupa." : other ? dn(nk).replace(/^./, x => x.toUpperCase()) + " er <b>" + esc(other) + "</b> á matseðlinum. Viltu hafa afgangana með, eða bara afganga?" : "Afgangarnir fara á matseðilinn " + dn(nk) + "."}</p></div>
+    <div class="sethead"><h2>${L.edit ? "Breyta afgöngum" : L.ask ? "Urðu afgangar?" : "Afgangar"}</h2><button type="button" class="iconbtn sm" data-act="leftclose" aria-label="Loka">${ICON.out}</button></div>
+    <div class="ls-dish"><span class="emo-big">${dishPic(ideaOf(L.dish) || { name: L.dish })}<i class="left-badge" aria-hidden="true">♻️</i></span><b>${esc(L.dish)}</b></div>
+    ${L.ask ? `<button type="button" class="btn ghost block ls-none" data-act="leftclose">Nei, allt kláraðist</button>` : ""}
+    <p class="sublabel">Í hvað fara þeir?</p>
+    <div class="ls-uses">${LEFT_USES.map(([v, e, l]) => `<button type="button" class="ls-use" data-act="leftuse" data-v="${v}" aria-pressed="${L.use === v}"><span aria-hidden="true">${e}</span><b>${l}</b></button>`).join("")}</div>
+    <p class="sublabel">Hvenær?</p>
+    <div class="chips">${days.map(d => chip("leftto", d, d === L.to, d === TODAY ? "Í dag" : DATES.indexOf(d) === 1 ? "Á morgun" : WDFULL[fromKey(d).getDay()].replace(/ur$/, "").replace(/^./, x => x.toUpperCase()))).join("")}</div>
+    ${L.use === "dinner" && other && slug(other) !== slug(L.dish) ? `<div class="ls-other"><p><b>${esc(other)}</b> er á matseðlinum þennan dag.</p><div class="chips">${free ? chip("leftdisp", "move", L.disp === "move", "Færa " + dayWord(free)) : ""}${chip("leftdisp", "drop", L.disp === "drop" || !free, "Sleppa réttinum")}</div></div>` : ""}
+    <p class="sublabel">Hversu margir skammtar?</p>
+    <div class="chips ls-n">${[1, 2, 3, 4, 5, 6].map(n => chip("leftn", n, L.n === n, n)).join("")}${chip("leftn", 0, L.n === 0, "Nóg fyrir alla")}</div>
+    <p class="sublabel">Fyrir hverja?</p>
+    <div class="ls-who"><button type="button" class="ls-p all" data-act="leftwho" aria-pressed="${!L.who.length}"><span aria-hidden="true">🙌</span><b>Alla</b></button>${eatersAll().map(p => `<button type="button" class="ls-p" data-act="leftwho" data-id="${p.id}" aria-pressed="${L.who.includes(p.id)}">${avHTML(p)}<b>${esc(p.name)}</b></button>`).join("")}</div>
+    ${hint ? `<p class="ls-hint" role="status">${hint}</p>` : ""}
     <div class="ls-acts">
-      ${other ? `<button type="button" class="btn big" data-act="leftwith" data-date="${k}">Hafa afgangana með ${esc(other)}</button>` : ""}
-      ${other && free ? `<button type="button" class="btn big ghost" data-act="leftset" data-date="${k}" data-move="${free}">Bara afgangar, færa ${esc(other)} ${dn(free)}</button>` : ""}
-      <button type="button" class="btn big${other ? " ghost" : ""}" data-act="leftset" data-date="${k}">${other ? "Bara afgangar, skipta " + esc(other) + " út" : "Já, afgangar " + dn(nk)}</button>
-      <button type="button" class="linkbtn" data-act="leftclose">${L.ask ? "Nei, ekkert eftir" : "Hætta við"}</button>
+      <button type="button" class="btn big" data-act="leftsave">Vista</button>
+      ${L.edit ? `<button type="button" class="linkbtn danger" data-act="leftdel">Taka afgangana af</button>` : ""}
     </div>
   </div></div>`;
 }
-function setLeftWith(k) {
-  const nk = nextDay(k), m = menuOf(k); if (!nk || !m || !menuOf(nk)) return;
-  setMeta(nk, { left_with: m });
-  UI.left = null; render();
-  toast("♻️ Afgangarnir verða með " + menuOf(nk) + " " + dayWord(nk)); blip("in");
+// Tekur afganga af degi. Ef réttur vék fyrir þeim kemur hann aftur á sinn stað.
+function clearLeft(k) {
+  const a = leftAt(k); if (!a) return;
+  if (a.use !== "dinner") { setMeta(k, { left_with: "", left_info: null }); return; }
+  let back = "";
+  if (a.moved) {
+    if (!a.moved.to) back = a.moved.name;
+    else if (slug(menuOf(a.moved.to)) === slug(a.moved.name)) { back = a.moved.name; setMeta(a.moved.to, { menu: "" }); }
+  }
+  setMeta(k, { menu: back, leftover: false, left_info: null });
 }
-async function setLeftover(k, move) {
-  const nk = nextDay(k), m = menuOf(k); if (!nk || !m) return;
-  const other = menuOf(nk);
-  if (other && move && !menuOf(move)) await setMenu(move, other);
-  setMeta(nk, { menu: m, leftover: true, left_with: "" });
-  UI.left = null; render();
-  toast("♻️ Afgangar " + dayWord(nk) + (other && move ? ". " + other + " færðist " + whenTxt(move) : ". Ekkert þarf að kaupa"));
-  blip("in");
+function saveLeft() {
+  const L = UI.left; if (!L) return;
+  UI.left = null;
+  if (L.edit) clearLeft(L.edit);
+  const info = { dish: L.dish, from: L.from, use: L.use, n: L.n, who: L.who }, other = menuOf(L.to), free = freeAfter(L.to);
+  let moved = "";
+  if (L.use === "dinner") {
+    if (other && slug(other) !== slug(L.dish)) {
+      const to = L.disp === "move" && free ? free : "";
+      if (to) { setMeta(to, { menu: other }); moved = ". " + other + " færðist " + dayWord(to); }
+      info.moved = { name: other, to };
+    }
+    setMeta(L.to, { menu: L.dish, leftover: true, left_with: "", left_info: info });
+  } else setMeta(L.to, { left_with: L.use === "with" ? L.dish : "", left_info: info });
+  // Afgangar með öðrum mat en enginn réttur kominn: velja hann strax
+  if (L.use === "with" && !other) UI.menuPick = L.to;
+  render();
+  toast("♻️ Afgangar " + leftUseTxt(info, L.to) + moved); blip("in");
 }
 function daysHTML(k) {
   return `<nav class="days" aria-label="Dagar">
@@ -1095,10 +1189,9 @@ function statsHTML() {
   const H = inRange(history(), dayAgo(STAT_DAYS - 1), TODAY);
   const S = computeStats(H);
   if (!S.plates && !S.awards.length) return head + weekStreakHTML() + `<section class="card"><p class="empty"><span class="emo-bub">🏆</span>Engar tölur enn<br><small>Þegar fjölskyldan hefur svarað í nokkra daga og óskað sér rétta birtast titlar og skemmtilegar tölur hér.</small></p></section>`;
-  const me = S.L.find(x => x.p.id === UI.me);
-  const recapBtn = `<button type="button" class="recap-cta" data-act="openrecap"><span>📬</span><b>Samantekt vikunnar</b><small>Opna</small></button>` + weekStreakHTML();
+  const recapBtn = `<button type="button" class="recap-cta" data-act="openrecap"><span>📬</span><b>Samantekt vikunnar</b><small>Opna</small></button>`;
   const who = r => r.who.map(x => `<span class="aw-who">${avHTML(x.p)}<b>${esc(x.p.name)}</b></span>`).join("");
-  return head + recapBtn + `
+  return head + weekStreakHTML() + personStatsHTML(S) + `
   <section class="card fam">
     <div class="famgrid">
       <div><b>${S.together}</b><span>kvöld saman</span></div>
@@ -1114,18 +1207,26 @@ function statsHTML() {
       <div class="aw-whos">${who(a.r)}</div>
       <span class="aw-txt">${esc(a.txt(a.r.v, a.r.who[0]))}</span></div>
   </section>`).join("")}</div>
-  ${me ? `<section class="card mine-stats">
-    <div class="hi">${avHTML(me.p)}<h2>Þínar tölur</h2></div>
-    <div class="famgrid">
-      <div><b>${me.dinners}</b><span>kvöld í mat</span></div>
-      <div><b>${me.wishes}</b><span>óskir</span></div>
-      <div><b>${me.granted}</b><span>rættust</span></div>
-    </div>
-    ${me.favIdea ? `<p class="lede small">Uppáhaldið þitt: <b>${esc(me.favIdea.name)}</b> ${me.favIdea.photo ? "" : `<span class="emo-inl">${dishPic(me.favIdea)}</span>`}</p>` : ""}
-  </section>` : ""}
+  ${recapBtn}
   <p class="lede small" style="text-align:center">Tölurnar uppfærast jafnóðum. Hver nær næsta titli? 😉</p>`;
 }
 
+// Pikkað á manneskju til að sjá tölurnar hennar og titlana. Byrjar á mér.
+function personStatsHTML(S) {
+  const x = S.L.find(y => y.p.id === UI.statP) || S.L.find(y => y.p.id === UI.me) || S.L[0]; if (!x) return "";
+  const won = S.awards.filter(a => a.r.who.includes(x)), has = id => S.awards.some(a => a.r.who.some(y => y.p.id === id));
+  return `<section class="card pstats">
+    <h2>Hver og einn</h2>
+    <div class="ps-row" role="group" aria-label="Veldu manneskju">${S.L.map(y => `<button type="button" class="ps-btn" data-act="statp" data-id="${y.p.id}" aria-pressed="${y === x}">${avHTML(y.p, "", has(y.p.id) ? `<i class="ps-medal" aria-hidden="true">🏅</i>` : "")}<b>${esc(y.p.name)}</b></button>`).join("")}</div>
+    <div class="famgrid" aria-live="polite">
+      <div><b>${x.dinners}</b><span>kvöld í mat</span></div>
+      <div><b>${x.wishes}</b><span>${x.wishes === 1 ? "ósk" : "óskir"}</span></div>
+      <div><b>${x.granted}</b><span>${x.granted === 1 ? "rættist" : "rættust"}</span></div>
+    </div>
+    ${won.length ? `<div class="ps-won">${won.map(a => `<span><i aria-hidden="true">${a.emo}</i>${a.title}</span>`).join("")}</div>` : `<p class="lede small">Næsti titill er alveg að koma 😉</p>`}
+    ${x.favIdea ? `<p class="famtop"><span class="emo-sm">${dishPic(x.favIdea)}</span><span>Uppáhald: <b>${esc(x.favIdea.name)}</b></span></p>` : ""}
+  </section>`;
+}
 
 /* ----- Allir búnir! ----- */
 const allAnswered = k => persons().length > 0 && persons().every(p => eff(p.id, k).src === "day");
@@ -1380,6 +1481,7 @@ function settingsHTML() {
       ${row("addpet", "🐾", "Bæta við gæludýri", "Það fær sæti á forsíðunni")}
     </div>
     ${admin ? `<div class="setgroup">
+      ${others().length ? row("permopen", "🛒", "Hverjir mega bæta á innkaupalistann?", permTxt()) : ""}
       <div class="setrow col"><span class="stxt"><b>Stjórnandi</b><small>Sér alla og ákveður matinn</small></span>
       <div class="chips">${persons().map(p => `<button type="button" class="chip" data-act="setadmin" data-id="${p.id}" aria-pressed="${p.id === adminId()}">${esc(p.name)}</button>`).join("")}</div></div>
       <button type="button" class="setrow" role="switch" data-act="promo" data-v="${promoOn() ? "0" : "1"}" aria-checked="${promoOn()}"><span class="stxt"><b>Tilboð og sætt</b><small>Tilboðsréttir og „Eitthvað sætt?“ um helgar. Bara þú sérð þetta, aldrei börnin.</small></span><span class="switch"><i></i></span></button>
@@ -2001,8 +2103,11 @@ const isWeekend = k => [5, 6].includes(fromKey(k).getDay());
 // Skammtar: hver fullorðinn/eldri einn skammtur, lítil börn hálfur. Ef enginn hefur svarað er miðað við alla.
 function portionsFor(k) {
   const sm = summary(k), n = sm.in.length + sm.late.length, g = guestCount(k);
-  if (n) return { n: n + g + sm.kids.length * 0.5, guess: false, people: n + g + sm.kids.length, guests: g };
-  return { n: persons().length + g + kids().length * 0.5, guess: true, people: persons().length + g + kids().length, guests: g };
+  const pr = n ? { n: n + g + sm.kids.length * 0.5, guess: false, people: n + g + sm.kids.length, guests: g }
+    : { n: persons().length + g + kids().length * 0.5, guess: true, people: persons().length + g + kids().length, guests: g };
+  // Þau sem borða afganga með matnum þurfa ekki skammt af nýja réttinum
+  const eat = Math.min(leftEaters(k), Math.max(0, Math.floor(pr.n) - 1));
+  return eat ? { ...pr, n: pr.n - eat, people: pr.people - eat, eat } : pr;
 }
 function cartMeals() {
   const c = cart(), out = [];
@@ -2023,7 +2128,7 @@ function cartMeals() {
 function cartItems() {
   const c = cart();
   const list = buildList(cartMeals());
-  c.extras.forEach(x => list.push({ key: "x:" + x.id, id: x.id, by: x.by, name: x.name, qty: x.n || 1, unit: "stk", cat: x.cat || guessCat(x.name), for: [], extra: true }));
+  c.extras.forEach(x => list.push({ key: "x:" + x.id, id: x.id, by: x.by, ask: x.ask, name: x.name, qty: x.n || 1, unit: "stk", cat: x.cat || guessCat(x.name), for: [], extra: true }));
   return list.sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat));
 }
 const qtyTxt = x => x.extra ? (x.qty > 1 ? x.qty + " stk" : "") : fmtQty(x.qty, x.unit);
@@ -2056,7 +2161,7 @@ function cartHTML() {
     ${meals.length ? `<ul class="tw-list">${meals.map(m => `<li>
       <span class="emo-sm">${m.sweet ? m.sweet.emo : dishPic(m.idea || { name: m.name })}</span>
       <span class="tw-main"><b>${esc(m.name)}${m.sweet ? ` <span class="ptag">Sætt</span>` : ""}</b>
-      <small class="last">${WDFULL[fromKey(m.date).getDay()].replace(/^./, x => x.toUpperCase())} · ${m.pr.guess ? "fyrir alla (" + m.pr.people + ")" : "fyrir " + m.pr.people}${m.known ? "" : " · engin uppskrift enn, bættu hráefninu við hér fyrir neðan"}</small></span>
+      <small class="last">${WDFULL[fromKey(m.date).getDay()].replace(/^./, x => x.toUpperCase())} · ${m.pr.guess ? "fyrir alla (" + m.pr.people + ")" : "fyrir " + m.pr.people}${m.pr.eat ? ` · ♻️ ${m.pr.eat} ${m.pr.eat === 1 ? "borðar" : "borða"} afganga` : ""}${m.known ? "" : " · engin uppskrift enn, bættu hráefninu við hér fyrir neðan"}</small></span>
       ${m.sweet && admin ? `<button type="button" class="xbtn" data-act="sweet" data-date="${m.date}" data-v="no" aria-label="Taka ${esc(m.name)} af listanum">✕</button>` : ""}
     </li>`).join("")}</ul>
     <p class="lede small">Magnið fylgir því hverjir eru í mat. Ef einhver skráir sig úr mat minnkar listinn sjálfkrafa.</p>`
@@ -2070,9 +2175,9 @@ function cartHTML() {
   const row = x => { const on = !!c.checked[x.key], have = !!c.have[x.key];
     return `<li class="ci${on ? " on" : ""}${have ? " have" : ""}">
       <button type="button" class="cbox" data-act="cartcheck" data-key="${esc(x.key)}" aria-pressed="${on}" ${have ? "disabled" : ""} aria-label="${esc(x.name)}">${on ? "✓" : ""}</button>
-      <span class="ci-main"><b>${esc(x.name)}</b>${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}${x.by && memberById(x.by) ? `<small class="ci-by">${esc(memberById(x.by).name)} sagði „búið“</small>` : ""}${itemWarn(x)}</span>
+      <span class="ci-main"><b>${esc(x.name)}</b>${x.for.length ? `<small>${esc(x.for.join(", "))}</small>` : ""}${x.by && memberById(x.by) ? `<small class="ci-by">${esc(memberById(x.by).name)} ${x.ask ? "óskaði eftir þessu" : "bætti þessu við"}</small>` : ""}${itemWarn(x)}</span>
       ${qtyTxt(x) ? `<span class="qty">${esc(qtyTxt(x))}</span>` : ""}
-      ${x.extra ? `<button type="button" class="xbtn" data-act="cartdel" data-id="${x.id}" aria-label="Fjarlægja ${esc(x.name)}">✕</button>`
+      ${!canAdd() ? (have ? `<span class="qty">Á til ✓</span>` : "") : x.extra ? `<button type="button" class="xbtn" data-act="cartdel" data-id="${x.id}" aria-label="Fjarlægja ${esc(x.name)}">✕</button>`
         : `<button type="button" class="havebtn" data-act="carthave" data-key="${esc(x.key)}" aria-pressed="${have}">${have ? "Á til ✓" : "Á til"}</button>`}
     </li>`; };
   const listCard = `<section class="card">
@@ -2082,6 +2187,7 @@ function cartHTML() {
     ${byCat.length ? byCat.map(([cat, l]) => `<h3 class="ccat cl-cat"><span>${CAT_EMO[cat] || "🛒"}</span>${esc(catName(cat))}</h3><ul class="clist">${l.map(row).join("")}</ul>`).join("") : `<p class="lede small">Listinn er tómur.</p>`}
     ${haveL.length ? `<details class="havefold"><summary>🏠 Á til heima <span class="badge ok">${haveL.length}</span><small>Fer ekki í pöntunina. Pikkaðu til að skoða.</small></summary><ul class="clist">${haveL.map(row).join("")}</ul></details>` : ""}
     ${got ? `<button type="button" class="linkbtn" data-act="cartclear">Taka hök af öllu</button>` : ""}
+    ${asksHTML(true)}
   </section>`;
   const d = DELIVERY.find(x => x.id === c.delivery);
   const days = DATES.slice(0, 4);
@@ -2115,12 +2221,13 @@ function cartHTML() {
         <button type="button" class="btn ghost sm" data-act="reorder" data-id="${o.id}">Afrita listann aftur</button>
       </details>`; }).join("")}
   </section>` : "";
-  return subHeader("Innkaupalisti", "Kvöldmatur næstu daga") + emptyCardHTML() + mealsCard + sweets + listCard + (items.length ? delivCard : "") + histCard + done;
+  return subHeader("Innkaupalisti", "Kvöldmatur næstu daga") + asksHTML() + emptyCardHTML() + mealsCard + sweets + listCard
+    + (canAdd() ? (items.length ? delivCard : "") + histCard : "") + done + (UI.perm && isAdminMe() ? permSheetHTML() : "");
 }
 function cartAdd() {
   const name = (UI.cartNew || "").trim(); if (!name) { toast("Skrifaðu hvað vantar"); return; }
-  UI.cartNew = "";
-  addExtra(name);
+  if (putItem(name)) UI.cartNew = "";
+  render();
   setTimeout(() => app.querySelector("#cartnew")?.focus(), 30);
 }
 // Bætir vöru á listann (ekki tvisvar sama varan) og man hvað fjölskyldan kaupir oft
@@ -2136,28 +2243,102 @@ function addExtra(name, cat, more, by) {
 const extraByName = n => cart().extras.find(x => x.name.toLowerCase() === n.toLowerCase());
 // Algengar vörur með einu pikki. Það sem þið kaupið oft kemur fremst.
 function catOpenHTML() {
-  return `<button type="button" class="cat-open" data-act="opencatalog"><span class="cat-open-emo" aria-hidden="true">🧺</span><span><b>＋ Bæta við vörum</b><small>Leita eða velja úr ${Object.values(CATALOG).flat().length} vörum í ${Object.keys(CATALOG).length} flokkum</small></span>${ICON.go}</button>`;
+  return `<button type="button" class="cat-open" data-act="opencatalog"><span class="cat-open-emo" aria-hidden="true">🧺</span><span><b>＋ ${canAdd() ? "Bæta við vörum" : "Óska eftir vörum"}</b><small>Leita eða velja úr ${Object.values(CATALOG).flat().length} vörum í ${Object.keys(CATALOG).length} flokkum</small></span>${ICON.go}</button>`;
 }
 function quickAddHTML() {
   const f = cart().freq || {}, qn = new Set(QUICK.map(q => q[1]));
   const often = Object.entries(f).filter(([n, k]) => k >= 2 && !qn.has(n)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => ["🔁", n, ""]);
   const all = [...often, ...[...QUICK].sort((a, b) => (f[b[1]] || 0) - (f[a[1]] || 0))];
   return `<p class="sublabel qa-lbl">Algengast</p>
-    <div class="qa-row hscroll">${all.map(([e, n, cat]) => { const on = !!extraByName(n);
+    <div class="qa-row hscroll">${all.map(([e, n, cat]) => { const on = !!extraByName(n) || !!askByName(n);
       return `<button type="button" class="qa-chip" data-act="quickadd" data-name="${esc(n)}" data-cat="${esc(cat)}" aria-pressed="${on}"><span>${on ? "✓" : e}</span>${esc(n)}</button>`; }).join("")}</div>`;
 }
+/* ----- Innkaupaóskir ----- */
+// Stjórnandinn ræður hverjir bæta beint á listann (members.shop = "direct"). Hinir senda ósk ("ask") sem hann
+// samþykkir eða hafnar. Sá sem hefur ekki verið stilltur sendir ósk, svo ekkert laumist óvart á listann.
+const others = () => persons().filter(p => p.id !== adminId());
+const adminName = () => (memberById(adminId()) || { name: "Stjórnandinn" }).name;
+const canAdd = () => isAdminMe() || (memberById(UI.me) || {}).shop === "direct";
+const newAsks = () => cart().asks.filter(a => a.status === "new");
+const myAsks = () => cart().asks.filter(a => a.by.includes(UI.me));
+const askByName = n => myAsks().find(a => a.status === "new" && a.name.toLowerCase() === n.trim().toLowerCase());
+const setShop = (id, v) => write("shop:" + id, d => { const m = d.members.find(x => x.id === id); if (m) m.shop = v; }, () => store.updateMember(id, { shop: v }));
+function permTxt() {
+  const ok = others().filter(p => p.shop === "direct").map(p => esc(p.name)), rest = others().length - ok.length;
+  return ok.length ? listAnd(ok) + (ok.length === 1 ? " bætir" : " bæta") + " beint á listann" + (rest ? ", hin senda ósk" : "") : "Allir aðrir senda þér ósk";
+}
+// Öll viðbót fer hér í gegn: beint á listann eða sem ósk. Skilar false ef ekkert gerðist.
+function putItem(name, cat, more) {
+  if (!UI.me) { toast("Veldu fyrst hver þú ert."); UI.view = "main"; render(); return false; }
+  const nm = name.trim().replace(/^./, x => x.toUpperCase()), had = extraByName(nm);
+  if (had && !(canAdd() && more)) { toast(nm + " er þegar á listanum ✓"); return !!canAdd(); }
+  if (canAdd()) { addExtra(nm, cat, more, isAdminMe() ? "" : UI.me); if (!more) toast(nm + " komið á listann 🛒"); return true; }
+  const low = nm.toLowerCase();
+  cartSet(c => {
+    const day = Date.now() - 3 * 864e5; // svaraðar óskir hverfa eftir þrjá daga
+    c.asks = c.asks.filter(a => a.status === "new" ? true : Date.parse(a.at) > day && a.name.toLowerCase() !== low);
+    const a = c.asks.find(x => x.status === "new" && x.name.toLowerCase() === low);
+    if (!a) c.asks.push({ id: uid(), name: nm, cat: cat || guessCat(nm), n: 1, by: [UI.me], status: "new", at: new Date().toISOString() });
+    else if (!a.by.includes(UI.me)) a.by.push(UI.me);
+    else if (more) a.n++;
+  });
+  if (!more) toast("🙋 " + adminName() + " fær óskina: " + nm);
+  return true;
+}
+function answerAsk(ids, status) {
+  const L = cart().asks.filter(a => ids.includes(a.id)); if (!L.length) return;
+  if (status === "ok") L.forEach(a => {
+    if (!extraByName(a.name)) { addExtra(a.name, a.cat, false, a.by[0]); const x = extraByName(a.name); x.n = a.n; x.ask = true; }
+  });
+  cartSet(c => c.asks.forEach(a => { if (ids.includes(a.id)) { a.status = status; a.at = new Date().toISOString(); } }));
+  toast(status === "no" ? "Allt í lagi, " + L[0].name + " fer ekki á listann" : L.length === 1 ? L[0].name + " komið á listann 🛒" : L.length + " vörur komnar á listann 🛒");
+  if (status === "ok") blip("in");
+}
+// Ósk tekin til baka. Ef fleiri báðu um það sama stendur hún áfram fyrir þau.
+function dropAsk(id) {
+  cartSet(c => { const a = c.asks.find(x => x.id === id); if (!a) return;
+    a.by = a.by.filter(x => x !== UI.me); if (!a.by.length) c.asks = c.asks.filter(x => x !== a); });
+}
+const askRow = (a, sub, btns) => `<li class="ask"><span class="ask-emo" aria-hidden="true">${itemEmo(a.name, a.cat)}</span><span class="ask-txt"><b>${esc(a.name)}${a.n > 1 ? ` <i>${a.n} stk</i>` : ""}</b><small>${sub}</small></span>${btns}</li>`;
+function asksHTML(old) {
+  if (!isAdminMe()) {
+    if (old) return "";
+    const L = UI.me ? myAsks() : []; if (!L.length) return "";
+    const st = { new: "Bíður eftir svari", ok: "Samþykkt, komið á listann ✓", no: "Ekki í þetta sinn" };
+    return `<section class="card askcard mine"><div class="shead"><h2>Óskirnar þínar</h2></div>
+      <ul class="asks">${L.map(a => askRow(a, st[a.status], `<button type="button" class="xbtn" data-act="askdrop" data-id="${a.id}" aria-label="${a.status === "new" ? "Taka óskina til baka" : "Fela"}: ${esc(a.name)}">✕</button>`)).join("")}</ul></section>`;
+  }
+  const L = newAsks(), no = cart().asks.filter(a => a.status === "no"); if (!(old ? no : L).length) return "";
+  const who = a => esc(listAnd(a.by.map(memberById).filter(Boolean).map(p => p.name)) || "Fjölskyldan");
+  // Hafnað nýlega: neðst á listanum, ef stjórnandanum snýst hugur
+  if (old) return `<details class="askold"><summary>Hafnað nýlega (${no.length})</summary><ul class="asks">${no.map(a => askRow(a, who(a), `<button type="button" class="linkbtn" data-act="askok" data-id="${a.id}">Setja samt</button>`)).join("")}</ul></details>`;
+  return `<section class="card askcard">
+    <div class="shead"><h2>Óskir á listann</h2><span class="badge">${L.length}</span></div>
+    <ul class="asks">${L.map(a => askRow(a, who(a), `<button type="button" class="ask-no" data-act="askno" data-id="${a.id}" aria-label="Hafna: ${esc(a.name)}">${ICON.out}</button><button type="button" class="ask-ok" data-act="askok" data-id="${a.id}" aria-label="Setja á listann: ${esc(a.name)}">${ICON.in}</button>`)).join("")}</ul>
+    ${L.length > 1 ? `<button type="button" class="btn ghost block" data-act="askall">Setja allt á listann</button>` : ""}
+  </section>`;
+}
+function permSheetHTML() {
+  return `<div class="sheet" data-act="permclose"><div class="card permsheet" data-stop>${sheetTop("Hverjir mega bæta á listann?", "permclose")}
+    <p class="lede small">Kveikt: fer beint á innkaupalistann. Slökkt: þú færð ósk og ákveður sjálf/ur.</p>
+    <div class="setgroup">${others().map(p => { const on = p.shop === "direct";
+      return `<button type="button" class="setrow" role="switch" data-act="permset" data-id="${p.id}" data-v="${on ? "ask" : "direct"}" aria-checked="${on}">${avHTML(p)}<span class="stxt"><b>${esc(p.name)}</b><small>${on ? "Beint á listann" : "Sendir þér ósk"}</small></span><span class="switch"><i></i></span></button>`; }).join("")}</div>
+    <button type="button" class="btn big block" data-act="permclose">Komið</button>
+  </div></div>`;
+}
 /* ----- „Búið!“ ----- */
-// Hver sem er (líka krakkarnir) pikkar þegar eitthvað klárast heima, og það fer beint á innkaupalistann.
+// Hver sem er (líka krakkarnir) pikkar þegar eitthvað klárast heima. Það fer á listann, eða sem ósk til stjórnandans.
 function emptyCardHTML() {
   const f = cart().freq || {}, qn = new Set(QUICK.map(q => q[1]));
   const often = Object.entries(f).filter(([nm, k]) => k >= 2 && !qn.has(nm)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([nm]) => [itemEmo(nm, guessCat(nm)), nm, guessCat(nm)]);
   const list = [...often, ...QUICK].slice(0, 11);
   return `<section class="card emptycard">
-    <div class="shead"><h2>Eitthvað búið?</h2><span class="ptag">Allir mega</span></div>
-    <p class="lede small">Pikkaðu á það sem kláraðist og það fer beint á innkaupalistann.</p>
-    <div class="empty-grid">${list.map(([e, nm, cat]) => { const on = !!extraByName(nm);
-      return `<button type="button" class="empty-btn" data-act="emptyadd" data-name="${esc(nm)}" data-cat="${esc(cat)}" aria-pressed="${on}"><span>${on ? "✓" : e}</span><b>${esc(nm)}</b></button>`; }).join("")}
+    <div class="shead"><h2>Eitthvað búið?</h2></div>
+    <p class="lede small">${canAdd() ? "Pikkaðu á það sem kláraðist og það fer beint á innkaupalistann." : "Pikkaðu á það sem vantar. " + esc(adminName()) + " fær ósk og setur það á listann."}</p>
+    <div class="empty-grid">${list.map(([e, nm, cat]) => { const on = !!extraByName(nm), asked = !on && !!askByName(nm);
+      return `<button type="button" class="empty-btn${asked ? " asked" : ""}" data-act="emptyadd" data-name="${esc(nm)}" data-cat="${esc(cat)}" aria-pressed="${on || asked}"><span>${on ? "✓" : asked ? "🙋" : e}</span><b>${esc(nm)}</b></button>`; }).join("")}
       <button type="button" class="empty-btn more" data-act="opencatalog"><span>＋</span><b>Annað</b></button></div>
+    ${isAdminMe() && others().length ? `<button type="button" class="permline" data-act="permopen"><span>${permTxt()}</span><b>Breyta</b></button>` : ""}
   </section>`;
 }
 
@@ -2165,8 +2346,9 @@ function emptyCardHTML() {
 // Leit efst, flokkar sem hægt er að hoppa á, og stórir reitir. Pikk bætir við (aftur pikk = einu fleira), − fækkar.
 function catalogHTML() {
   const c = cart(), q = (UI.catQ || "").trim().toLowerCase(), f = c.freq || {};
-  const n = c.extras.reduce((a, x) => a + (x.n || 1), 0);
-  const tile = ([e, name], cat) => { const ex = extraByName(name), k = ex ? ex.n || 1 : 0;
+  const direct = canAdd(), n = direct ? c.extras.reduce((a, x) => a + (x.n || 1), 0) : myAsks().filter(x => x.status === "new").length;
+  const tile = ([e, name], cat) => { const ex = direct ? extraByName(name) : askByName(name), k = ex ? ex.n || 1 : 0, listed = !direct && !!extraByName(name);
+    if (listed) return `<div class="cat-tile on"><button type="button" class="cat-add" data-act="catadd" data-name="${esc(name)}" data-cat="${esc(cat)}" aria-label="${esc(name)} er þegar á listanum"><span class="ct-emo">${e}</span><b>${esc(name)}</b></button><span class="ct-n">✓</span></div>`;
     return `<div class="cat-tile${k ? " on" : ""}">
       <button type="button" class="cat-add" data-act="catadd" data-name="${esc(name)}" data-cat="${esc(cat)}" aria-label="${k ? "Einu fleira: " : "Bæta við: "}${esc(name)}"><span class="ct-emo">${e}</span><b>${esc(name)}</b></button>
       ${k ? `<span class="ct-n">${k}</span><button type="button" class="ct-minus" data-act="catminus" data-name="${esc(name)}" aria-label="Einu færra: ${esc(name)}">−</button>` : ""}
@@ -2185,13 +2367,13 @@ function catalogHTML() {
     body = (often.length ? `<section class="cat-sec" id="cs-often"><h3 class="cat-h"><span>⭐</span>Oft keypt</h3>${grid(often)}</section>` : "")
       + Object.entries(CATALOG).map(([cat, l]) => `<section class="cat-sec" id="cs-${CATS.indexOf(cat)}"><h3 class="cat-h"><span>${CAT_EMO[cat]}</span>${esc(catName(cat))}<small>${l.filter(([, nm]) => extraByName(nm)).length || ""}</small></h3>${grid(l, cat)}</section>`).join("");
   }
-  return subHeader("Bæta við vörum", n ? n + (n === 1 ? " vara á listanum" : " vörur á listanum") : "Pikkaðu á það sem vantar") + `
+  return subHeader(direct ? "Bæta við vörum" : "Óska eftir vörum", n ? n + (direct ? (n === 1 ? " vara á listanum" : " vörur á listanum") : (n === 1 ? " ósk bíður" : " óskir bíða")) : direct ? "Pikkaðu á það sem vantar" : adminName() + " samþykkir áður en það fer á listann") + `
   <div class="cat-top">
     <div class="cat-search"><span aria-hidden="true">🔍</span><input type="text" class="inp" data-k="catq" value="${esc(UI.catQ || "")}" placeholder="Leita, t.d. mjólk eða bleyjur" aria-label="Leita að vöru" autocomplete="off" enterkeyhint="done">${q ? `<button type="button" class="xbtn" data-act="catclear" aria-label="Hreinsa leit">✕</button>` : ""}</div>
     ${q ? "" : `<nav class="cat-tabs hscroll" aria-label="Flokkar">${Object.values(f).some(k => k >= 2) ? `<button type="button" class="cat-tab" data-act="catjump" data-v="often">⭐ Oft keypt</button>` : ""}${Object.keys(CATALOG).map(cat => `<button type="button" class="cat-tab" data-act="catjump" data-v="${CATS.indexOf(cat)}">${CAT_EMO[cat]} ${esc(catName(cat))}</button>`).join("")}</nav>`}
   </div>
   ${body}
-  <nav class="ck-nav"><button type="button" class="btn big" data-act="catdone">${n ? "Komið! " + n + (n === 1 ? " vara" : " vörur") + " á listanum" : "Til baka í listann"}</button></nav>`;
+  <nav class="ck-nav"><button type="button" class="btn big" data-act="catdone">${n ? "Komið! " + n + (direct ? (n === 1 ? " vara" : " vörur") + " á listanum" : (n === 1 ? " ósk" : " óskir") + " send" + (n === 1 ? "" : "ar")) : "Til baka í listann"}</button></nav>`;
 }
 
 /* ----- Í búðinni ----- */
@@ -2499,7 +2681,7 @@ function menuHTML() {
     const wl = m && idea ? wantsOf(idea.id, k).length : 0, gN = guestCount(k);
     const base = m && leftWith(k) && !isLeft(k) ? "+ ♻️ afgangar" + (t ? " · kl. " + esc(t) : "") : m && isLeft(k) ? "♻️ Afgangar" + (t ? " · kl. " + esc(t) : "") : m ? (t ? "Kl. " + esc(t) : "") + (wl ? (t ? " · " : "") + "♥ " + wl + (wl === 1 ? " óskaði sér" : " óskuðu sér") : "")
       : top.length ? "Vinsælast: " + esc(top[0].name) + " ♥ " + top[0].w.length : admin ? "Pikkaðu til að velja rétt" : "Ekki ákveðið enn";
-    const sub = [gN ? "+" + gN + (gN === 1 ? " gestur" : " gestir") : "", base].filter(Boolean).join(" · ");
+    const la = leftAt(k), sub = [la && la.use === "lunch" ? "🥪 Afgangar í nesti" : "", gN ? "+" + gN + (gN === 1 ? " gestur" : " gestir") : "", base].filter(Boolean).join(" · ");
     return `<li><button type="button" class="wm-row${m ? " set" : ""}${k === TODAY ? " today" : ""}" data-act="${admin ? "menupick" : m ? "opendish" : "menuwish"}" data-date="${k}" ${m ? `data-slug="${esc(slug(m))}"` : ""}>
       <span class="wm-day"><b>${dl.top}</b><small>${dl.bot}</small></span>
       <span class="wm-pic">${m ? dishPic(idea || { name: m }) : `<i class="wm-q">?</i>`}</span>
@@ -2532,7 +2714,8 @@ function menuPickHTML(k) {
     <div class="sethead"><h2>${heroTitle(k)}</h2><button type="button" class="iconbtn sm" data-act="menuclose" aria-label="Loka">${ICON.out}</button></div>
     <p class="lede small">${i <= 1 ? fmtDate(k) : WDFULL[fromKey(k).getDay()].replace(/^./, x => x.toUpperCase()) + " " + fmtDate(k)}${m ? " · Nú: <b>" + esc(m) + "</b>" : ""}</p>
     ${eatersDiet(k).length ? `<p class="lede small wm-dietnote">⚠️ merkir rétti sem henta ekki öllum ${whenTxt(k)} (${esc(eatersDiet(k).map(e => e.name + " " + dietIcons(e.diet)).join(", "))}).</p>` : ""}
-    ${(() => { const pk = addDays(k, -1), pm = menuOf(pk); return pm && !isLeft(pk) && !(isLeft(k) && slug(m) === slug(pm)) ? `<button type="button" class="wm-leftopt" data-act="leftset" data-date="${pk}"><span class="emo-sm">${dishPic(ideaOf(pm) || { name: pm })}</span><span><b>♻️ Afgangar: ${esc(pm)}</b><small>Frá deginum áður. Ekkert þarf að kaupa.</small></span></button>` : ""; })()}
+    ${leftInRowHTML(k)}
+    ${leftAt(k) ? "" : leftSources(k).map(x => `<button type="button" class="wm-leftopt" data-act="leftask" data-date="${x.from}" data-to="${k}"><span class="emo-sm">${dishPic(ideaOf(x.dish) || { name: x.dish })}</span><span><b>♻️ Afgangar: ${esc(x.dish)}</b><small>${x.from < TODAY ? "Frá í gær" : "Frá deginum áður"}. Ekkert þarf að kaupa.</small></span></button>`).join("")}
     ${wl.length ? `<h3 class="ccat">Óskir þennan dag</h3><div class="wm-grid">${wl.map(d => opt(d, `<small class="wm-v">♥ ${d.w.length}</small>`)).join("")}</div>` : ""}
     <h3 class="ccat">Allir réttir</h3>
     <div class="wm-grid">${allDishes().sort((a, b) => a.name.localeCompare(b.name, "is")).map(d => opt(d, d.last_cooked ? `<small>${esc(agoTxt(d.last_cooked).replace(/^Síðast /, ""))}</small>` : "")).join("")}</div>
@@ -2567,7 +2750,9 @@ async function menuAuto() {
 function buildMessage(k) {
   const d = fromKey(k), sm = summary(k), meta = D.meta[k] || {};
   const lines = [`🍽️ Kvöldmatur, ${WDFULL[d.getDay()]} ${fmtDate(k)}`];
-  if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu ? (meta.leftover ? "afgangar, " + meta.menu.toLowerCase() : meta.menu + (meta.left_with ? " + afgangar" : "")) : "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
+  if (meta.menu || meta.dinner_time) lines.push(`Í matinn: ${meta.menu ? (meta.leftover ? "afgangar, " + meta.menu.toLowerCase() : meta.menu + (meta.left_with ? " + afgangar (" + meta.left_with.toLowerCase() + ")" : "")) : "óákveðið"}${meta.dinner_time ? ", kl. " + meta.dinner_time : ""}`);
+  const la = leftAt(k);
+  if (la) { const x = [la.n ? amtTxt(la.n) : "", leftWhoTxt(la)].filter(Boolean).join(", "); if (la.use === "lunch" || x) lines.push("Afgangar: " + (la.use === "lunch" ? la.dish + " í nesti eða hádegismat" + (x ? ", " + x : "") : x)); }
   lines.push(`Í mat (${sm.in.length + sm.late.length + guestCount(k)}): ${[...sm.in, ...sm.late].map(x => x.p.name).join(", ") || "enginn enn"}${sm.kids.length ? " + " + sm.kids.map(c => c.name).join(", ") : ""}`);
   const gs = guestsOf(k);
   if (gs.length) lines.push(`Gestir: ${gs.map(g => g.name + (g.count > 1 ? " (" + g.count + ")" : "") + (g.diet.length ? ", " + dietNames(g.diet).join(", ").toLowerCase() : "")).join("; ")}`);
@@ -2618,7 +2803,7 @@ async function seedDemo() {
 
 /* ---------- Atburðir ---------- */
 // Lokar blöðunum sem opnast af forsíðunni
-function closeHome() { UI.meOpen = UI.meSwitch = UI.eve = false; UI.who = UI.ansOpen = UI.menuPick = null; }
+function closeHome() { UI.left = null; UI.meOpen = UI.meSwitch = UI.eve = false; UI.who = UI.ansOpen = UI.menuPick = null; }
 app.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-act]"); if (!b || b.disabled) return;
   if (b.classList.contains("sheet") && ev.target.closest("[data-stop]")) return;
@@ -2670,7 +2855,7 @@ app.addEventListener("click", async ev => {
       if (!UI.onbKeepAsk) { UI.onbKeepAsk = true; render(); return; }
       UI.onbKeepAsk = false; store.dropBackup(); render(); toast("Nýja heimilið er nú þitt heimili"); return;
     case "nav": { const v = b.dataset.v; closeHome(); if (UI.view === v) { window.scrollTo({ top: 0, behavior: "smooth" }); if (v === "main") UI.sel = TODAY; }
-      UI.view = v; UI.cartDone = null; render(); return; }
+      UI.view = v; UI.cartDone = null; UI.left = null; render(); if (v === "stats") loadStats(); return; }
     case "openme": closeHome(); UI.meOpen = true; render(); return;
     case "meswitch": UI.meSwitch = true; render(); return;
     case "eveopen": closeHome(); UI.eve = true; UI.copyMsg = ""; UI.fallback = ""; render(); return;
@@ -2747,8 +2932,8 @@ app.addEventListener("click", async ev => {
       write("av:" + mid, d => { const m = d.members.find(x => x.id === mid); if (m) m.avatar = av; }, () => store.setAvatar(mid, av));
       UI.view = "main"; render(); toast("Flott fígúra! ✨"); lastPress = null; celebrate("avatar"); return;
     }
-    case "openstats": closeHome(); UI.view = "stats"; render(); loadStats(); return;
-    case "openrecap": ls.set("km-recap-" + recapWeek().mon, "1"); UI.settings = false; UI.view = "recap"; render(); loadHist(true); return;
+    case "openrecap": ls.set("km-recap-" + recapWeek().mon, "1"); UI.settings = false; UI.recapFrom = UI.view; UI.view = "recap"; render(); loadHist(true); return;
+    case "statp": UI.statP = id; render(); return;
     case "sound": ls.set("km-sound", b.dataset.v); render(); if (b.dataset.v === "1") blip("in"); return;
     case "fakeon": case "fakeoff": ls.set("km-fakehist", act === "fakeon" ? "1" : "0"); fakeCache = null; render();
       toast(act === "fakeon" ? "Sýnisaga komin á 🧪" : "Sýnisaga slökkt"); return;
@@ -2814,6 +2999,7 @@ app.addEventListener("click", async ev => {
     case "openwish": UI.view = "wish"; render(); return;
     case "openweek": closeHome(); UI.view = "week"; UI.weekP = UI.me; UI.weekD = fromKey(UI.sel).getDay(); render(); return;
     case "back": if (UI.view === "catalog") { UI.view = UI.catFrom === "shop" ? "shop" : "cart"; render(); return; }
+      if (UI.view === "recap" && UI.recapFrom === "stats") { UI.view = "stats"; render(); return; }
       UI.view = UI.view === "dish" && UI.dishFrom && UI.dishFrom !== "dish" ? UI.dishFrom : "main"; render(); return;
     case "weekp": UI.weekP = id; render(); return;
     case "weekd": UI.weekD = +b.dataset.wd; render(); return;
@@ -2839,13 +3025,20 @@ app.addEventListener("click", async ev => {
     case "cookdone": { const ck = UI.cook, k = UI.sel, nk = nextDay(k);
       UI.view = "main"; UI.cook = null; wakeOff();
       // Spyrja kokkinn hvort það verði afgangar, ef rétturinn er í matinn og næsti dagur er ekki þegar afgangar
-      if (ck && isAdminMe() && nk && menuOf(k) && slug(menuOf(k)) === ck.slug && !isLeft(k) && !leftFrom(k, nk) && !withFrom(k, nk)) UI.left = { k, ask: true };
+      if (ck && isAdminMe() && nk && menuOf(k) && slug(menuOf(k)) === ck.slug && !isLeft(k) && !leftOf(k)) openLeft(k, "", true);
       render(); lastPress = null; celebrate("party"); if (!UI.left) toast("Verði ykkur að góðu! 🍽️"); return; }
-    case "leftask": UI.eve = false; UI.left = { k: b.dataset.date, ask: false }; if (!menuOf(nextDay(b.dataset.date) || "")) { await setLeftover(b.dataset.date); return; } render(); return;
-    case "leftset": UI.menuPick = null; await setLeftover(b.dataset.date, b.dataset.move); return;
+    case "leftask": UI.eve = false; UI.menuPick = null; openLeft(b.dataset.date, b.dataset.to || ""); render(); return;
+    case "leftedit": UI.eve = false; UI.menuPick = null; editLeft(b.dataset.date); render(); return;
     case "leftclose": UI.left = null; render(); return;
-    case "leftwith": setLeftWith(b.dataset.date); return;
-    case "leftwithundo": setMeta(b.dataset.date, { left_with: "" }); render(); toast("Afgöngunum sleppt"); return;
+    case "leftuse": UI.left.use = b.dataset.v; if (!UI.left.nSet) UI.left.n = b.dataset.v === "dinner" ? 0 : 2; render(); return;
+    case "leftto": UI.left.to = b.dataset.v; render(); return;
+    case "leftn": UI.left.n = +b.dataset.v; UI.left.nSet = true; render(); return;
+    case "leftwho": { const L = UI.left, all = eatersAll().length;
+      L.who = !id ? [] : L.who.includes(id) ? L.who.filter(x => x !== id) : [...L.who, id];
+      if (L.who.length === all) L.who = []; render(); return; }
+    case "leftdisp": UI.left.disp = b.dataset.v; render(); return;
+    case "leftsave": saveLeft(); return;
+    case "leftdel": { const d = UI.left.edit; UI.left = null; clearLeft(d); render(); toast("Afgangarnir teknir af"); return; }
     case "recopen": recOpen(b.dataset.slug); return;
     case "recedit": { const i = dishOf(b.dataset.slug), R = i && i.recipe; if (!R) return; recOpen(i.slug, "text", { text: recAsText(i.name, R), url: R.src || "" }); return; }
     case "recdel": { const i = dishOf(b.dataset.slug); if (!i || !i.id) return;
@@ -2858,7 +3051,6 @@ app.addEventListener("click", async ev => {
     case "recback": UI.rec.prev = null; UI.rec.busy = false; render(); return;
     case "recsv": { const P = UI.rec.prev; P.servings = Math.max(1, Math.min(40, (P.servings || 4) + +b.dataset.d)); render(); return; }
     case "recsave": recSave(); return;
-    case "leftundo": setMeta(b.dataset.date, { menu: "", leftover: false }); render(); toast("Afgangarnir teknir af matseðlinum"); return;
     case "guestnew": UI.guest = { isNew: true, id: uid(), date: b.dataset.date || UI.sel, name: "", count: 1, diet: [], note: "" }; UI.guestDelAsk = false; render(); setTimeout(() => app.querySelector('[data-k="gname"]')?.focus(), 60); return;
     case "guestedit": { const g = guestsOf(b.dataset.date).find(x => x.id === id); if (!g) return;
       UI.guest = { isNew: false, id: g.id, date: b.dataset.date, orig: b.dataset.date, name: g.name, count: +g.count || 1, diet: [...g.diet], note: g.note || "" }; UI.guestDelAsk = false; render(); return; }
@@ -2899,18 +3091,29 @@ app.addEventListener("click", async ev => {
     case "carthave": cartSet(c => { c.have[b.dataset.key] = !c.have[b.dataset.key]; }); return;
     case "cartadd": cartAdd(); return;
     case "quickadd": { const n = b.dataset.name, ex = extraByName(n);
-      if (ex) cartSet(c => { c.extras = c.extras.filter(x => x.id !== ex.id); });
-      else { addExtra(n, b.dataset.cat); toast(n + " komið á listann"); } return; }
+      if (ex && canAdd()) cartSet(c => { c.extras = c.extras.filter(x => x.id !== ex.id); });
+      else if (!canAdd() && askByName(n)) dropAsk(askByName(n).id);
+      else putItem(n, b.dataset.cat); return; }
     case "emptyadd": { const n = b.dataset.name;
-      if (extraByName(n)) { toast(n + " er þegar á listanum ✓"); return; }
-      addExtra(n, b.dataset.cat, false, UI.me || ""); toast("Takk! " + n + " er komið á innkaupalistann 🛒"); blip("in"); return; }
+      if (!canAdd() && !extraByName(n) && askByName(n)) { dropAsk(askByName(n).id); toast("Óskin tekin til baka"); return; }
+      if (putItem(n, b.dataset.cat)) blip("in"); return; }
+    // Innkaupaóskir og leyfi
+    case "askok": answerAsk([id], "ok"); return;
+    case "askno": answerAsk([id], "no"); return;
+    case "askall": answerAsk(newAsks().map(x => x.id), "ok"); return;
+    case "askdrop": dropAsk(id); return;
+    case "permopen": closeHome(); UI.settings = false; UI.view = "cart"; UI.perm = true; render(); return;
+    case "permclose": UI.perm = false; others().filter(p => !p.shop).forEach(p => setShop(p.id, "ask")); render(); return;
+    case "permset": setShop(id, b.dataset.v); render(); return;
     case "opencatalog": UI.catFrom = UI.view; UI.catQ = ""; UI.view = "catalog"; render(); return;
     case "catdone": UI.view = UI.catFrom === "shop" ? "shop" : "cart"; render(); return;
     case "catclear": UI.catQ = ""; render(); app.querySelector('[data-k="catq"]')?.focus(); return;
-    case "catadd": { const n = b.dataset.name; if (!n || !n.trim()) return; const was = !!extraByName(n); addExtra(n, b.dataset.cat, true);
+    case "catadd": { const n = b.dataset.name; if (!n || !n.trim()) return; const was = !!(extraByName(n) || askByName(n));
+      if (!putItem(n, b.dataset.cat, true)) return;
       if (!was && UI.catQ) { UI.catQ = ""; render(); } blip("in"); return; }
-    case "catminus": { const ex = extraByName(b.dataset.name); if (!ex) return;
-      cartSet(c => { const x = c.extras.find(y => y.id === ex.id); if (x && (x.n || 1) > 1) x.n = (x.n || 1) - 1; else c.extras = c.extras.filter(y => y.id !== ex.id); }); return; }
+    case "catminus": { const nm = b.dataset.name, key = canAdd() ? "extras" : "asks", ex = canAdd() ? extraByName(nm) : askByName(nm); if (!ex) return;
+      if (key === "asks" && (ex.n || 1) <= 1) { dropAsk(ex.id); return; }
+      cartSet(c => { const x = c[key].find(y => y.id === ex.id); if (x && (x.n || 1) > 1) x.n = (x.n || 1) - 1; else c[key] = c[key].filter(y => y.id !== ex.id); }); return; }
     case "catjump": { const el = document.getElementById("cs-" + b.dataset.v); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 130, behavior: "smooth" }); return; }
     case "openshop": UI.view = "shop"; render(); wakeOn(); return;
     case "shopexit": UI.view = "cart"; wakeOff(); render(); return;

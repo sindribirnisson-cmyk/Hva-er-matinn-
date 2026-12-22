@@ -129,3 +129,23 @@ body:has(.bnav) .toast{bottom:calc(112px + env(safe-area-inset-bottom))}
 .sweetq .shead,.promo .shead,.emptycard .shead{flex-wrap:wrap;gap:4px 10px}
 .sweetq .shead .ptag,.promo .shead .ptag,.emptycard .shead .ptag{margin-left:0}
 @media (max-width:359px){.sweet-grid{grid-template-columns:1fr}}
+
+/* ---------- Tölurnar í stikunni og hver og einn ---------- */
+.bnav > div{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bnav button{position:relative}
+.bnav .n-stats[aria-current] i{background:#D9CBFF}
+.nbadge{position:absolute;top:-2px;left:calc(50% + 12px);min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--tomato);color:#fff;border:2px solid var(--edge);display:grid;place-items:center;font:800 .78rem/1 var(--body);font-style:normal}
+.bnav [aria-current] .nbadge{top:-24px;left:calc(50% + 16px)}
+:root.dark .bnav .n-stats svg > path[fill="none"],:root.dark .bnav .n-stats svg > path:not([fill]){stroke:#E6D9BF}
+:root.dark .bnav .n-stats[aria-current] svg > path{stroke:#10231B}
+.pstats .ps-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.ps-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:0;border-radius:16px;background:none;color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.ps-btn .av{width:52px;height:52px;position:relative;overflow:visible}
+.ps-btn b{font-size:.84rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-btn[aria-pressed="true"]{background:var(--mint);box-shadow:inset 0 0 0 2px var(--edge)}
+.ps-btn[aria-pressed="true"] b{font-weight:900}
+.ps-btn:active{transform:scale(.95)}
+.ps-medal{position:absolute;right:-8px;bottom:-4px;font-style:normal;font-size:1.15rem;line-height:1}
+.ps-won{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ps-won span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--butter);color:#10231B;font-weight:800;font-size:.9rem}
+.ps-won i{font-style:normal}
