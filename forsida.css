@@ -1,0 +1,131 @@
+/* =====================================================================
+   FORSÍÐA 2026: einföld forsíða og skemmtileg stika neðst.
+   Forsíðan svarar þremur spurningum: Hvað er í matinn? Kemur þú?
+   Hverjir koma? Bara rétturinn fær gulan lit, þykka útlínu og skugga.
+   Hlaðin síðast.
+   ===================================================================== */
+#app:has(.bnav){padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+#app:has(.htop){padding-left:20px;padding-right:20px}
+
+/* ---------- Haus ---------- */
+.htop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;min-height:48px}
+.htop h1{font-size:2.35rem;font-weight:900;line-height:1;margin:0;letter-spacing:-.03em}
+.htop h1.long{font-size:clamp(1.55rem,7.4vw,2.1rem)}
+.htop .dot{color:var(--tomato)}
+.mebtn .av{width:48px;height:48px}
+
+/* Samantektin: lítil lína svo rétturinn eigi gula litinn einn */
+#app > .recap-banner{background:var(--surface)!important;color:var(--ink)!important;border:var(--thin)!important;box-shadow:none!important;margin-bottom:14px}
+:root.dark #app > .recap-banner b{color:var(--ink)}
+:root.dark #app > .recap-banner small{color:var(--muted)}
+
+/* ---------- Dagarnir og matseðillinn í einni röð ---------- */
+.ddays{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:0 -4px 18px}
+.ddays button{background:none;border:0;padding:2px 0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ddays .wm-d i{border:2.5px solid transparent;background:var(--oat);background:color-mix(in srgb,var(--butter) 24%,var(--bg));transition:transform .16s,border-color .18s}
+.ddays .wm-d:active i{transform:scale(.92)}
+.ddays .wm-d.left i{background:var(--mint)}
+.ddays .wm-d.on i{background:var(--surface);border-color:var(--edge)}
+.ddays .wm-d b{font-size:.76rem;font-weight:600}
+.ddays .wm-d.on b{font-weight:900}
+:root.dark .ddays .wm-d.set i{background:#FFF7EA}
+
+/* ---------- Rétturinn ---------- */
+#app > .dinner{margin-bottom:22px;padding:16px 18px}
+#app > .dinner + .leftrow{margin-top:-10px}
+.dinner .sparks{position:absolute;inset:0;pointer-events:none}
+.dinner .dtxt{min-width:0}
+.dinner .dtxt b{font-size:clamp(1.25rem,6.5vw,1.6rem);line-height:1.1;overflow-wrap:anywhere}
+.dinner.empty .dtxt b{font-size:1.3rem}
+.dinner .dtxt span{font-size:.98rem}
+.dinner .dname{display:block;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.dinner .dedit{background:none;border:0;padding:10px 8px;margin:-10px -8px;font:inherit;font-weight:800;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---------- Svarið mitt ---------- */
+.answer{margin:0 0 26px}
+.answer h2,.thead h2{font-size:1.3rem;font-weight:900;margin:0;letter-spacing:-.02em}
+.answer .planbox{margin:10px 0 0}
+.answer .choice,.whosheet .choice{margin:12px 0 0;gap:10px}
+.answer .choice button,.whosheet .choice button{min-height:78px;border:var(--thin)!important;box-shadow:none!important;border-radius:18px;font-size:.98rem;padding:9px 4px}
+.answer .choice button svg,.whosheet .choice button svg{width:32px;height:32px;padding:7px}
+.answer .choice.plan button[aria-pressed="true"],.whosheet .choice.plan button[aria-pressed="true"]{border:2.5px dashed currentColor!important;background:var(--surface)!important}
+.answer .choice.plan .c-in[aria-pressed="true"],.whosheet .choice.plan .c-in[aria-pressed="true"]{color:var(--in)}
+.answer .choice.plan .c-late[aria-pressed="true"],.whosheet .choice.plan .c-late[aria-pressed="true"]{color:var(--late)}
+.answer .choice.plan .c-out[aria-pressed="true"],.whosheet .choice.plan .c-out[aria-pressed="true"]{color:var(--muted)}
+.answer .who-grid{margin-top:12px}
+.ansline{display:flex;align-items:center;gap:12px}
+.anstxt{flex:1;min-width:0}
+.anstxt b{display:block;font-size:1.2rem;font-weight:900;line-height:1.2}
+.anstxt small{color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+.ansline .linkbtn,.missline .linkbtn{margin:0;padding:12px 0 12px 12px;font-size:1rem;line-height:1}
+.ansend{display:flex;justify-content:space-between;margin-top:10px}
+.ansend .linkbtn{margin:0;padding:10px 0}
+.tick{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--in);color:#fff}
+.tick svg{width:23px;height:23px}
+.tick.late{background:var(--late);color:#10231B}
+.tick.out{background:var(--out);color:#10231B}
+.sweet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.promo .btn.ghost.sm{white-space:normal;max-width:112px}
+:root.dark .tick{color:#10231B}
+.tick.bump{animation:tickin .5s var(--ease-pop) both}
+@keyframes tickin{0%{transform:scale(.2) rotate(-40deg)}60%{transform:scale(1.2)}100%{transform:none}}
+
+/* ---------- Við borðið ---------- */
+.thead{display:flex;align-items:baseline;gap:14px}
+.addguest{background:none;border:0;margin:-10px auto -10px 0;padding:10px 4px;font:800 .95rem var(--body);color:var(--emerald-deep);cursor:pointer}
+.plates{font-weight:600;font-size:1.05rem;white-space:nowrap}
+.plates b{font-size:1.5rem;font-weight:900;color:var(--emerald)}
+:root.dark .plates b{color:var(--brand)}
+.tcard .table{display:block;width:100%;max-width:360px;margin:10px auto 14px}
+.tcard .guestrow{justify-content:flex-start;margin:10px 0 0}
+.latenote{margin:0 0 12px;text-align:center;font-weight:600;font-size:.92rem;color:var(--muted)}
+/* Bara þeir sem eiga eftir að svara kalla á athygli */
+.seat.tap.in .ch,.seat.tap.late .ch,.seat.tap.out .ch{animation:none}
+.seat.tap.in .ch{stroke:var(--in)} .seat.tap.late .ch{stroke:var(--late)} .seat.tap.out .ch{stroke:var(--out-soft)}
+.missline{display:flex;align-items:center;justify-content:space-between;border-top:1.5px solid var(--rule);padding:3px 0;font-weight:600}
+.tcard .petzone{margin:0;padding:12px 0 0;border-top:1.5px solid var(--rule);justify-content:flex-end;gap:14px}
+.tcard .petzone .bubble{flex:1;background:none;border:0!important;padding:0;font-size:1rem;font-weight:600;line-height:1.35}
+.tcard .petzone.stack{flex-direction:column;align-items:flex-start;gap:10px}
+.tcard .petzone.stack .petrow{justify-content:flex-start}
+
+/* ---------- Blöð ---------- */
+.mode{margin:12px 2px 0}
+.whohead{display:flex;align-items:center;gap:14px;font-weight:700}
+.whohead small{display:block;color:var(--muted);font-weight:600;font-size:.86rem}
+.whohead .av{width:56px;height:56px;flex:0 0 56px}
+.whosheet .btn.ghost{width:100%;margin-top:16px}
+.whosheet > .linkbtn{margin-top:14px}
+.sheet .leftrow{margin:14px 0 0}
+.sheet .who-btn[aria-pressed="true"]{background:var(--mint)}
+.kvold > .btn.ghost{width:100%;margin-top:10px}
+
+/* ---------- Stikan neðst: fjórar litlar persónur ---------- */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:var(--bw) solid var(--edge);border-radius:26px 26px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.bnav > div{display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:0 auto}
+.bnav button{background:none;border:0;padding:4px 0 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 .82rem var(--body);color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bnav i{display:grid;place-items:center;width:54px;height:46px;border-radius:50%;border:var(--bw) solid transparent;transition:transform .3s var(--ease-pop),background-color .2s}
+.bnav svg{display:block;overflow:visible}
+.bnav button:active i{transform:scale(.9)}
+.bnav [aria-current]{color:var(--ink);font-weight:900}
+.bnav [aria-current] i{width:60px;height:60px;margin:-24px 0 10px;border-color:var(--edge);box-shadow:var(--hs-sm)}
+.bnav .n-main[aria-current] i{background:#8FDDB4}
+.bnav .n-menu[aria-current] i{background:var(--sky)}
+.bnav .n-wish[aria-current] i{background:var(--pink)}
+.bnav .n-cart[aria-current] i{background:#FFE48F}
+.bnav button.tpop{animation:none!important}
+.bnav [aria-current].tpop i{animation:navhop .5s var(--ease-pop)}
+@keyframes navhop{0%{transform:translateY(22px) scale(.75)}55%{transform:translateY(-7px) rotate(-7deg) scale(1.06)}100%{transform:none}}
+.bnav [aria-current] .nface{transform-box:fill-box;transform-origin:center;animation:blink 4.6s 1.5s infinite}
+#app.viewin > .bnav,#app.dayswap > .bnav,#app.dayswap > .htop,#app.dayswap > .ddays{animation:none!important}
+:root.dark .bnav svg{stroke:#07110C}
+:root.dark .bnav .n-main svg > path{stroke:#E6D9BF}
+:root.dark .bnav .n-main[aria-current] svg > path{stroke:#10231B}
+body:has(.bnav) .toast{bottom:calc(112px + env(safe-area-inset-bottom))}
+/* Lyklaborðið á símanum: stikan víkur á meðan skrifað er */
+@media (pointer:coarse){#app:has(input[type="text"]:focus) .bnav{display:none}}
+@media (prefers-reduced-motion:reduce){.tick.bump,.bnav [aria-current].tpop i,.bnav [aria-current] .nface{animation:none!important}}
+@media (max-width:359px){#app:has(.htop){padding-left:14px;padding-right:14px}.htop h1{font-size:2rem}.addguest{font-size:.88rem}.thead{gap:8px}}
+.nudge-banner + .answer{margin-top:18px}
+.sweetq .shead,.promo .shead,.emptycard .shead{flex-wrap:wrap;gap:4px 10px}
+.sweetq .shead .ptag,.promo .shead .ptag,.emptycard .shead .ptag{margin-left:0}
+@media (max-width:359px){.sweet-grid{grid-template-columns:1fr}}
