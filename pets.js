@@ -82,7 +82,8 @@ function furOf(p, B) {
 export function defaultFur(p) { return ["short", "fluffy", "super"][furOf({ ...p, fur: "" }, breedOf(p))]; }
 
 let n = 0;
-export function petSVG(p, size = 72) {
+// opts.wear = föt úr krutt.js: { back, over, sweater }
+export function petSVG(p, size = 72, opts = {}) {
   p = p || {};
   const B = breedOf(p), fl = furOf(p, B);
   let c = p.color || PET_COLORS[2];
@@ -328,22 +329,14 @@ export function petSVG(p, size = 72) {
     if (url) inner = `${bowl}<image class="av3d${fish ? " pswim" : ""}" width="100" height="100" href="${url}"/>`;
     else { ask3o(k, () => petObjs(p, B, fl), cam); inner = `<g data-k3="${k.replace(/"/g, "&quot;")}" data-sz="${size}"${fish ? ' data-c3="pswim"' : ""}>${known(k) ? "" : ph3(fish ? [[50, 54, 17, 11, c]] : p.kind === "bird" ? [[50, 62, 20, 22, c], [50, 38, 15, 14, c]] : [[50, 70, 26, 18, c], [50, 44, 22, 20, c]])}</g>`; if (fish) inner = bowl + inner; }
   }
-  const out = `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${inner}</g></svg>`;
+  // Föt: fiskurinn í skálinni fær sín inn í hópinn sem syndir, svo þau fylgi honum
+  const w = opts.wear;
+  if (w) {
+    if (w.sweater) inner += w.sweater(body);
+    if (p.kind === "fish" && !use3d()) inner = inner.replace('<g class="pbub"', () => `<g class="pswim">${w.over}</g><g class="pbub"`);
+    else inner += w.over;
+    inner = w.back + inner;
+  }
+  const out = `<svg class="pet-svg" width="${size}" height="${size}" viewBox="0 0 100 100"${w ? ' overflow="visible"' : ""} aria-hidden="true">${defs}<defs>${clayF(id + "c", 2.6, 3.4)}</defs><ellipse class="pshadow" cx="50" cy="94.5" rx="32" ry="5.5" fill="url(#${id}s)"/><g class="pbreath">${inner}</g></svg>`;
   return want3d() ? out : flatSVG(out);
 }
-
-// Hvað segir gæludýrið (eða lukkufígúran)? Alltaf jákvætt.
-export function petLine(pet, st) {
-  const nm = pet.name;
-  const B = breedOf(pet);
-  const sound = pet.kind === "mascot" ? "" : B === "hen" ? "Gagg gagg!" : B === "mouse" ? "Píp!" : B === "unicorn" ? "✨ Hneggj!" : B === "parrot" ? `"Matur! Matur!"` :
-    ({ dog: "Voff!", cat: "Mjá!", rabbit: "*nart nart*", hamster: "*tíst*", bird: "Tíst tíst!", fish: "*blúbb*", turtle: "Hæ hæ…", horse: "Hneggj!", pot: "Blúbb blúbb!" }[pet.kind] || "");
-  const s = sound ? sound + " " : "";
-  if (st.all) return `${s}Allir búnir að svara! Jibbí! 🎉`;
-  if (st.menu) return `${s}Mmm… ${st.menu} í kvöld! 😋`;
-  if (st.n >= 4) return `${s}${st.n} í mat, ég hlakka svo til!`;
-  if (st.n > 0) return `${s}Hverjir fleiri koma? 👀`;
-  if (pet.kind === "mascot") return `Hæ! Ég er ${nm}. Hverjir koma í mat í kvöld? 🍽️`;
-  return pet.kind === "pot" ? "Ég er Potti! Hverjir koma í mat? 🍲" : `${s}${nm} bíður spennt eftir kvöldinu!`;
-}
-
