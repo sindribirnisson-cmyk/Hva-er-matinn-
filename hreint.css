@@ -46,10 +46,6 @@ h2.sec{font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(-
 /* ---------- Í kvöld: borðið fær að anda ---------- */
 .hero .legend{margin-top:6px}
 .hero .plannote{margin-top:6px}
-.petzone{flex-direction:row-reverse;justify-content:center;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1.5px dashed var(--rule)}
-.petzone .bubble{text-align:left;max-width:none;flex:0 1 auto;font-size:.84rem;border-width:1.5px!important}
-.petzone .bubble::after{display:none}
-.petzone .petrow{flex:0 0 auto}
 .pet small .pen{font-style:normal;opacity:.55;font-size:.9em}
 
 /* ---------- Mitt svar ---------- */

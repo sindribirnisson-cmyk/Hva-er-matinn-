@@ -89,6 +89,8 @@ function localStore() {
     // Gæludýr fjölskyldunnar. Aldrei eytt, bara merkt archived.
     async upsertPet(p) { (mem.pets ||= {})[p.id] = { ...p }; save(); },
     async setMascot(m) { mem.household.mascot = m; save(); },
+    // Fataskápur krúttsins: { on: valinn hlutur, n: kvöld saman frá upphafi, upto: síðasti dagur sem var talinn }
+    async setWear(w) { mem.household.wear = w; save(); },
     async upsertRoutine(r) { mem.routines[r.member_id + "_" + r.weekday] = { ...r }; save(); },
     async upsertMeta(m) { mem.meta[m.date] = { ...m }; save(); },
     async insertIdea(i) { mem.ideas[i.id] = { last_cooked: null, archived: false, ...i }; save(); },
@@ -208,6 +210,8 @@ async function supabaseStore() {
     async upsertPet(p) { ok(await sb.from("pets").upsert(p)); },
     // Þarf supabase/007_tegundir_og_lukkufigura.sql
     async setMascot(m) { const { error } = await sb.rpc("set_mascot", { p_household: hid, p_mascot: m }); if (error) throw error; },
+    // Þarf supabase/011_kruttid.sql
+    async setWear(w) { const { error } = await sb.rpc("set_wear", { p_household: hid, p_wear: w }); if (error) throw error; },
     // Þarf supabase/004_aminningar_og_rettir.sql. Seinna sendir Supabase-fall (Edge Function)
     // alvöru tilkynningu í símann þegar ný lína kemur í nudges-töfluna; appið sjálft breytist ekki.
     async sendNudge(n) { ok(await sb.from("nudges").insert(n)); },

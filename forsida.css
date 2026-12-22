@@ -83,10 +83,6 @@
 .seat.tap.in .ch,.seat.tap.late .ch,.seat.tap.out .ch{animation:none}
 .seat.tap.in .ch{stroke:var(--in)} .seat.tap.late .ch{stroke:var(--late)} .seat.tap.out .ch{stroke:var(--out-soft)}
 .missline{display:flex;align-items:center;justify-content:space-between;border-top:1.5px solid var(--rule);padding:3px 0;font-weight:600}
-.tcard .petzone{margin:0;padding:12px 0 0;border-top:1.5px solid var(--rule);justify-content:flex-end;gap:14px}
-.tcard .petzone .bubble{flex:1;background:none;border:0!important;padding:0;font-size:1rem;font-weight:600;line-height:1.35}
-.tcard .petzone.stack{flex-direction:column;align-items:flex-start;gap:10px}
-.tcard .petzone.stack .petrow{justify-content:flex-start}
 
 /* ---------- Blöð ---------- */
 .mode{margin:12px 2px 0}

@@ -542,14 +542,11 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .wow .btn{position:relative;margin-top:14px;min-width:160px}
 
 /* Gæludýrin */
-.petzone{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px}
 .bubble{position:relative;background:var(--bg);border-radius:16px;padding:8px 14px;font-weight:700;font-size:.88rem;max-width:90%;text-align:center}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--bg);border-bottom:0}
 .petrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:flex-end;max-width:100%}
 .pet{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-weight:800;font-size:.72rem;transform-origin:50% 100%}
 .pet small{margin-top:-4px}
-.petzone.happy .pet{animation:petbob 2.2s ease-in-out infinite}
-.petzone.party .pet{animation:petparty .5s ease-in-out infinite alternate}
 @keyframes petbob{0%,100%{transform:none}50%{transform:translateY(-4px) scale(1.02,.98)}}
 @keyframes petparty{0%{transform:translateY(0) rotate(-6deg)}100%{transform:translateY(-10px) rotate(6deg)}}
 .pet-svg .peye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
@@ -622,7 +619,7 @@ small.last{font-size:.74rem;font-weight:700;color:var(--muted)}
 .banner.fake .linkbtn{padding:0;margin-left:4px}
 
 @media (prefers-reduced-motion:reduce){
-  .seat .sitter.pop,.hero.party .seat .sitter,.cheer-avs .fig,.wow-rays,.wow-me,.petzone .pet,.pet-svg *,.rb-emo,.recap-cta > span{animation:none!important}
+  .seat .sitter.pop,.hero.party .seat .sitter,.cheer-avs .fig,.wow-rays,.wow-me,.pet-svg *,.rb-emo,.recap-cta > span{animation:none!important}
 }
 @media (max-width:440px){.stats-tile small{display:none}}
 /* Tímaval fyrir kvöldmatinn */
