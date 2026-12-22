@@ -34,3 +34,35 @@
 .wm-leftopt b{display:block;font-size:.95rem}
 .wm-leftopt small{font-size:.78rem;opacity:.8}
 .dinner .dtxt em.withleft{color:var(--k);opacity:.85}
+
+/* ---------- Línan með því sem var valið ---------- */
+.leftrow.on > span{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.leftrow.on small{display:block;font-size:.8rem;font-weight:600;opacity:.8;margin-top:2px}
+.leftrow.on .linkbtn{padding:12px 0 12px 10px}
+.wm-sheet .leftrow{margin:4px 0 12px}
+
+/* ---------- Blaðið: í hvað, hvenær, hvað mikið og fyrir hverja ---------- */
+.left-sheet .ls-dish b{font:900 1.35rem/1.1 var(--display);font-variation-settings:"SOFT" 100,"WONK" 1;overflow-wrap:anywhere}
+.left-sheet .sublabel{margin:18px 0 8px}
+.left-sheet .chips{gap:8px}
+.ls-none{margin-bottom:4px}
+.ls-uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ls-use,.ls-p{display:flex;flex-direction:column;align-items:center;gap:4px;border:var(--thin);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.ls-use{padding:12px 4px;min-height:84px}
+.ls-use span{font-size:1.6rem;line-height:1.1}
+.ls-use b{font-size:.84rem;font-weight:800;line-height:1.2}
+.ls-use:active,.ls-p:active{transform:scale(.95)}
+.ls-use[aria-pressed="true"],.ls-p[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--edge);background:var(--mint)}
+.ls-n .tchip{min-width:44px;justify-content:center;text-align:center}
+.ls-who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ls-p{padding:8px 2px}
+.ls-p .av{width:44px;height:44px}
+.ls-p.all span{display:grid;place-items:center;height:44px;font-size:1.7rem}
+.ls-p b{font-size:.78rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-other{margin-top:12px}
+.ls-other p{margin:0 0 8px;font-size:.92rem}
+.ls-hint{margin:14px 0 0;font-size:.9rem;font-weight:700;line-height:1.4}
+.left-sheet .ls-acts{margin-top:18px}
+/* Vista-takkinn sést alltaf þótt blaðið sé langt */
+.left-sheet .ls-acts{position:sticky;bottom:0;z-index:2;background:var(--surface);padding:10px 0 calc(20px + env(safe-area-inset-bottom))}
+.sheet .left-sheet{padding-bottom:0}

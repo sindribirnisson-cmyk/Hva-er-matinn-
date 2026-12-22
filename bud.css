@@ -105,3 +105,35 @@ body:has(.ck-nav) .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 /* Heildarskoðun: #app hefur 16px spássíu, ekki 20px. Annars mátti fletta allri síðunni til hliðar. */
 .cat-top{margin:0 -16px 6px;padding:6px 16px 8px}
 .cat-top .hscroll{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important}
+
+/* =====================================================================
+   INNKAUPAÓSKIR: hverjir mega bæta beint á listann, og óskir hinna
+   ===================================================================== */
+.asks{list-style:none;margin:6px 0 0;padding:0}
+.ask{display:flex;align-items:center;gap:10px;padding:10px 0}
+.ask + .ask{border-top:1.5px solid var(--rule)}
+.ask-emo{flex:0 0 38px;font-size:1.6rem;text-align:center;line-height:1}
+.ask-txt{flex:1;min-width:0}
+.ask-txt b{display:block;font-size:1.05rem;font-weight:800;overflow-wrap:anywhere}
+.ask-txt i{font-style:normal;font-weight:700;color:var(--muted);font-size:.88rem}
+.ask-txt small{color:var(--muted);font-size:.84rem;font-weight:600}
+.ask-ok,.ask-no{flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:var(--thin);background:var(--surface);color:var(--ink);cursor:pointer}
+.ask-ok{background:var(--emerald);border:2px solid var(--edge);color:#fff}
+.ask-ok svg,.ask-no svg{width:22px;height:22px}
+.ask-ok:active,.ask-no:active{transform:scale(.92)}
+.ask .linkbtn{margin:0;padding:12px 0;white-space:nowrap}
+.askcard .btn.block{margin-top:10px}
+.askcard.mine{border:var(--thin)!important;box-shadow:none!important}
+.askold summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--muted);padding:8px 0}
+.empty-btn.asked[aria-pressed="true"]{background:color-mix(in srgb,var(--butter) 35%,var(--surface));color:var(--ink)}
+.permline{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:12px;padding:12px 0 0;border:0;border-top:1.5px solid var(--rule);background:none;color:var(--muted);font:600 .88rem/1.35 var(--body);text-align:left;cursor:pointer}
+.permline b{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.permsheet .setrow .av{width:44px;height:44px;flex:0 0 44px}
+.permsheet .btn.block{margin-top:14px}
+.askold{margin-top:12px;border-top:1.5px solid var(--rule)}
+.empty-btn.more b,.empty-btn.more span{text-decoration:none}
+.empty-btn.more{text-decoration:none}
+/* Dökkt: myntu-flöturinn er djúpgrænn, svo textinn þarf að vera ljós */
+:root.dark .empty-btn[aria-pressed="true"],:root.dark .qa-chip[aria-pressed="true"],:root.dark .cat-tile.on,:root.dark .cat-tile.on b,:root.dark .ct-minus{color:var(--ink)}
+@media (max-width:359px){.ask{gap:6px}.ask-emo{flex-basis:28px;font-size:1.3rem}.ask-ok,.ask-no{flex-basis:44px;width:44px;height:44px}}
+:root.dark .cat-open{color:var(--ink)}
